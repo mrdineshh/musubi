@@ -1662,14 +1662,46 @@ crm-contract-form-page .phone .cmp-select { border-radius: 10px !important; }
 crm-agreement-review, crm-signature-pad, crm-contract-review-page { --brand-text: var(--accent-text); }
 
 /* Delete buttons stay red (red text and outline) in both themes */
-.delete-btn, :root[data-theme='dark'] .delete-btn, :root[data-theme='dark'] .btn-danger-ghost, :root[data-theme='dark'] .btn-secondary.delete-btn {
-  background: color-mix(in srgb, var(--danger) 8%, var(--bg-surface)) !important; color: var(--danger) !important; border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent) !important; box-shadow: none !important;
+.delete-btn,
+.btn-delete-record,
+.cmp-btn.cmp-btn--danger,
+:root[data-theme='dark'] .delete-btn,
+:root[data-theme='dark'] .btn-danger-ghost,
+:root[data-theme='dark'] .btn-secondary.delete-btn,
+:root[data-theme='dark'] .btn-ghost.btn-delete-record,
+:root[data-theme='dark'] .cmp-btn.cmp-btn--danger:not(.cmp-btn--primary) {
+  background: color-mix(in srgb, var(--danger) 8%, var(--bg-surface)) !important;
+  color: var(--danger) !important;
+  border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent) !important;
+  box-shadow: none !important;
 }
-.delete-btn svg, .btn-danger-ghost svg { color: var(--danger) !important; }
-.delete-btn:hover:not(:disabled), :root[data-theme='dark'] .delete-btn:hover:not(:disabled), :root[data-theme='dark'] .btn-danger-ghost:hover:not(:disabled) {
-  background: var(--danger) !important; color: #fff !important; border-color: var(--danger) !important;
+.delete-btn svg,
+.btn-danger-ghost svg,
+.btn-delete-record svg,
+.cmp-btn.cmp-btn--danger svg,
+:root[data-theme='dark'] .btn-ghost.btn-delete-record svg,
+:root[data-theme='dark'] .cmp-btn.cmp-btn--danger:not(.cmp-btn--primary) svg {
+  color: var(--danger) !important;
 }
-.delete-btn:hover:not(:disabled) svg, .btn-danger-ghost:hover:not(:disabled) svg { color: #fff !important; }
+.delete-btn:hover:not(:disabled),
+.btn-delete-record:hover:not(:disabled),
+.cmp-btn.cmp-btn--danger:hover:not(:disabled),
+:root[data-theme='dark'] .delete-btn:hover:not(:disabled),
+:root[data-theme='dark'] .btn-danger-ghost:hover:not(:disabled),
+:root[data-theme='dark'] .btn-ghost.btn-delete-record:hover:not(:disabled),
+:root[data-theme='dark'] .cmp-btn.cmp-btn--danger:not(.cmp-btn--primary):hover:not(:disabled) {
+  background: var(--danger) !important;
+  color: #fff !important;
+  border-color: var(--danger) !important;
+}
+.delete-btn:hover:not(:disabled) svg,
+.btn-danger-ghost:hover:not(:disabled) svg,
+.btn-delete-record:hover:not(:disabled) svg,
+.cmp-btn.cmp-btn--danger:hover:not(:disabled) svg,
+:root[data-theme='dark'] .btn-ghost.btn-delete-record:hover:not(:disabled) svg,
+:root[data-theme='dark'] .cmp-btn.cmp-btn--danger:not(.cmp-btn--primary):hover:not(:disabled) svg {
+  color: #fff !important;
+}
 
 /* Role / Allow / Block: the chosen one is clearly filled */
 .pm-tri { background: var(--bg-surface-subtle) !important; border: 1px solid var(--border-dark) !important; }

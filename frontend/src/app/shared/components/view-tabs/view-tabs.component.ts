@@ -34,72 +34,82 @@ export interface PropertyDef {
 // ─── Standard properties per object type ───────────────────────────────────
 
 const COMPANY_STANDARD_PROPS: PropertyDef[] = [
-  { key: 'companyName',         label: 'Company Name',         dataType: 'TEXT' },
-  { key: 'domain',              label: 'Domain',               dataType: 'TEXT' },
-  { key: 'website',             label: 'Website',              dataType: 'TEXT' },
-  { key: 'industry',            label: 'Industry',             dataType: 'ENUM',
-    enumOptions: [...STANDARD_INDUSTRY_OPTIONS] },
-  { key: 'numberOfEmployees',   label: 'Employees',            dataType: 'NUMBER' },
-  { key: 'annualRevenue',       label: 'Annual Revenue',       dataType: 'NUMBER' },
-  { key: 'phone',               label: 'Phone',                dataType: 'TEXT' },
-  { key: 'address',             label: 'Street Address',       dataType: 'TEXT' },
-  { key: 'city',                label: 'City',                 dataType: 'TEXT' },
-  { key: 'stateRegion',         label: 'State / Region',       dataType: 'TEXT' },
-  { key: 'countryRegion',       label: 'Country / Region',     dataType: 'TEXT' },
-  { key: 'postalCode',          label: 'Postal Code',          dataType: 'TEXT' },
-  { key: 'companyType',         label: 'Company Type',         dataType: 'ENUM',
-    enumOptions: ['Prospect', 'Partner', 'Reseller', 'Vendor', 'Customer', 'Other'] },
-  { key: 'lifecycleStage',      label: 'Lifecycle Stage',      dataType: 'LIFECYCLE',
-    enumOptions: ['New', 'Marketing Qualified', 'Sales Qualified', 'Opportunity', 'Customer'] },
-  { key: 'description',         label: 'Description',          dataType: 'TEXT' },
+  { key: 'companyName', label: 'Company Name', dataType: 'TEXT' },
+  { key: 'domain', label: 'Domain', dataType: 'TEXT' },
+  { key: 'website', label: 'Website', dataType: 'TEXT' },
+  {
+    key: 'industry', label: 'Industry', dataType: 'ENUM',
+    enumOptions: [...STANDARD_INDUSTRY_OPTIONS]
+  },
+  { key: 'numberOfEmployees', label: 'Employees', dataType: 'NUMBER' },
+  { key: 'annualRevenue', label: 'Annual Revenue', dataType: 'NUMBER' },
+  { key: 'phone', label: 'Phone', dataType: 'TEXT' },
+  { key: 'address', label: 'Street Address', dataType: 'TEXT' },
+  { key: 'city', label: 'City', dataType: 'TEXT' },
+  { key: 'stateRegion', label: 'State / Region', dataType: 'TEXT' },
+  { key: 'countryRegion', label: 'Country / Region', dataType: 'TEXT' },
+  { key: 'postalCode', label: 'Postal Code', dataType: 'TEXT' },
+  {
+    key: 'companyType', label: 'Company Type', dataType: 'ENUM',
+    enumOptions: ['Prospect', 'Partner', 'Reseller', 'Vendor', 'Customer', 'Other']
+  },
+  {
+    key: 'lifecycleStage', label: 'Lifecycle Stage', dataType: 'LIFECYCLE',
+    enumOptions: ['New', 'Marketing Qualified', 'Sales Qualified', 'Opportunity', 'Customer']
+  },
+  { key: 'description', label: 'Description', dataType: 'TEXT' },
   { key: 'linkedinCompanyPage', label: 'LinkedIn Company Page', dataType: 'TEXT' },
-  { key: 'lastContacted',       label: 'Last Contacted',       dataType: 'DATETIME' },
-  { key: 'owner',               label: 'Owner',                dataType: 'USER' },
-  { key: 'assignedTeam',        label: 'Assigned Team',        dataType: 'TEAM' },
-  { key: 'createdBy',           label: 'Created By',           dataType: 'USER' },
-  { key: 'updatedBy',           label: 'Modified By',          dataType: 'USER' },
-  { key: 'createdAt',           label: 'Create Date',          dataType: 'DATETIME' },
-  { key: 'updatedAt',           label: 'Last Modified Date',   dataType: 'DATETIME' },
+  { key: 'lastContacted', label: 'Last Contacted', dataType: 'DATETIME' },
+  { key: 'owner', label: 'Owner', dataType: 'USER' },
+  { key: 'assignedTeam', label: 'Assigned Team', dataType: 'TEAM' },
+  { key: 'createdBy', label: 'Created By', dataType: 'USER' },
+  { key: 'updatedBy', label: 'Modified By', dataType: 'USER' },
+  { key: 'createdAt', label: 'Create Date', dataType: 'DATETIME' },
+  { key: 'updatedAt', label: 'Last Modified Date', dataType: 'DATETIME' },
 ];
 
 const CONTACT_STANDARD_PROPS: PropertyDef[] = [
-  { key: 'firstName',      label: 'First Name',         dataType: 'TEXT' },
-  { key: 'lastName',       label: 'Last Name',          dataType: 'TEXT' },
-  { key: 'email',          label: 'Email',              dataType: 'TEXT' },
-  { key: 'phone',          label: 'Phone',              dataType: 'TEXT' },
-  { key: 'mobilePhone',    label: 'Mobile Phone',       dataType: 'TEXT' },
-  { key: 'jobTitle',       label: 'Job Title',          dataType: 'TEXT' },
-  { key: 'company',        label: 'Associated Company', dataType: 'TEXT' },
-  { key: 'lifecycleStage', label: 'Lifecycle Stage',    dataType: 'LIFECYCLE',
-    enumOptions: ['New', 'Marketing Qualified', 'Sales Qualified', 'Opportunity', 'Customer'] },
-  { key: 'leadStatus',     label: 'Lead Status',        dataType: 'ENUM',
-    enumOptions: ['New', 'In progress', 'Connected', 'Low engagement', 'High engagement', 'Re-Marketing', 'Unqualified drop'] },
-  { key: 'address',        label: 'Street Address',     dataType: 'TEXT' },
-  { key: 'city',           label: 'City',               dataType: 'TEXT' },
-  { key: 'stateRegion',    label: 'State / Region',     dataType: 'TEXT' },
-  { key: 'country',        label: 'Country',            dataType: 'TEXT' },
-  { key: 'postalCode',     label: 'Postal Code',        dataType: 'TEXT' },
-  { key: 'timeZone',       label: 'Time Zone',          dataType: 'TEXT' },
-  { key: 'owner',          label: 'Owner',              dataType: 'USER' },
-  { key: 'assignedTeam',   label: 'Assigned Team',      dataType: 'TEAM' },
-  { key: 'createdBy',      label: 'Created By',         dataType: 'USER' },
-  { key: 'updatedBy',      label: 'Modified By',        dataType: 'USER' },
-  { key: 'createdAt',      label: 'Create Date',        dataType: 'DATETIME' },
-  { key: 'updatedAt',      label: 'Last Modified Date',  dataType: 'DATETIME' },
+  { key: 'firstName', label: 'First Name', dataType: 'TEXT' },
+  { key: 'lastName', label: 'Last Name', dataType: 'TEXT' },
+  { key: 'email', label: 'Email', dataType: 'TEXT' },
+  { key: 'phone', label: 'Phone', dataType: 'TEXT' },
+  { key: 'mobilePhone', label: 'Mobile Phone', dataType: 'TEXT' },
+  { key: 'jobTitle', label: 'Job Title', dataType: 'TEXT' },
+  { key: 'company', label: 'Associated Company', dataType: 'TEXT' },
+  {
+    key: 'lifecycleStage', label: 'Lifecycle Stage', dataType: 'LIFECYCLE',
+    enumOptions: ['New', 'Marketing Qualified', 'Sales Qualified', 'Opportunity', 'Customer']
+  },
+  {
+    key: 'leadStatus', label: 'Lead Status', dataType: 'ENUM',
+    enumOptions: ['New', 'In progress', 'Connected', 'Low engagement', 'High engagement', 'Re-Marketing', 'Unqualified drop']
+  },
+  { key: 'address', label: 'Street Address', dataType: 'TEXT' },
+  { key: 'city', label: 'City', dataType: 'TEXT' },
+  { key: 'stateRegion', label: 'State / Region', dataType: 'TEXT' },
+  { key: 'country', label: 'Country', dataType: 'TEXT' },
+  { key: 'postalCode', label: 'Postal Code', dataType: 'TEXT' },
+  { key: 'timeZone', label: 'Time Zone', dataType: 'TEXT' },
+  { key: 'owner', label: 'Owner', dataType: 'USER' },
+  { key: 'assignedTeam', label: 'Assigned Team', dataType: 'TEAM' },
+  { key: 'createdBy', label: 'Created By', dataType: 'USER' },
+  { key: 'updatedBy', label: 'Modified By', dataType: 'USER' },
+  { key: 'createdAt', label: 'Create Date', dataType: 'DATETIME' },
+  { key: 'updatedAt', label: 'Last Modified Date', dataType: 'DATETIME' },
 ];
 
 /** Conditions on campaigns, offered for contacts to people who can see campaigns. The server answers them with the audience and unsubscribe lists. */
 const CONTACT_CAMPAIGN_PROPS: PropertyDef[] = [
-  { key: '__campaign__',       label: 'Campaign membership',         dataType: 'CAMPAIGN' },
-  { key: '__campaign_any__',   label: 'In any campaign',             dataType: 'CAMPAIGN_ANY' },
+  { key: '__campaign__', label: 'Campaign membership', dataType: 'CAMPAIGN' },
+  { key: '__campaign_any__', label: 'In any campaign', dataType: 'CAMPAIGN_ANY' },
   { key: '__campaign_unsub__', label: 'Unsubscribed from campaigns', dataType: 'CAMPAIGN_UNSUB' },
 ];
 
 /** Conditions on a company's contracts, offered to people who can see contracts. Cancelled contracts never count. */
 const COMPANY_CONTRACT_PROPS: PropertyDef[] = [
-  { key: '__contract_any__',    label: 'Contracts',       dataType: 'CONTRACT_ANY' },
+  { key: '__contract_any__', label: 'Contracts', dataType: 'CONTRACT_ANY' },
   { key: '__contract_status__', label: 'Contract status', dataType: 'CONTRACT_STATUS' },
-  { key: '__contract_kind__',   label: 'Contract type',   dataType: 'CONTRACT_KIND' },
+  { key: '__contract_kind__', label: 'Contract type', dataType: 'CONTRACT_KIND' },
 ];
 
 /** Value choices for the contract conditions: the code the server expects, and what people read. */
@@ -121,25 +131,29 @@ const CONTRACT_KIND_CHOICES: { value: string; label: string }[] = [
 ];
 
 const DEAL_STANDARD_PROPS: PropertyDef[] = [
-  { key: 'dealName',       label: 'Deal Name',          dataType: 'TEXT' },
-  { key: 'amount',         label: 'Amount',             dataType: 'NUMBER' },
-  { key: 'topLine',        label: 'Top Line',           dataType: 'NUMBER' },
-  { key: 'bottomLine',     label: 'Bottom Line',        dataType: 'NUMBER' },
-  { key: 'currency',       label: 'Currency',           dataType: 'TEXT' },
-  { key: 'pipeline',       label: 'Pipeline',           dataType: 'TEXT' },
-  { key: 'dealStage',      label: 'Stage',              dataType: 'LIFECYCLE',
-    enumOptions: [...STANDARD_DEAL_STAGES] },
-  { key: 'dealType',       label: 'Deal Type',          dataType: 'ENUM',
-    enumOptions: ['New Business', 'Existing Business'] },
-  { key: 'closeDate',      label: 'Close Date',         dataType: 'DATE' },
-  { key: 'company',        label: 'Associated Company', dataType: 'TEXT' },
-  { key: 'owner',          label: 'Deal Owner',         dataType: 'USER' },
-  { key: 'assignedTeam',   label: 'Assigned Team',      dataType: 'TEAM' },
-  { key: 'description',    label: 'Description',        dataType: 'TEXT' },
-  { key: 'createdBy',      label: 'Created By',         dataType: 'USER' },
-  { key: 'updatedBy',      label: 'Modified By',        dataType: 'USER' },
-  { key: 'createdAt',      label: 'Create Date',        dataType: 'DATETIME' },
-  { key: 'updatedAt',      label: 'Last Modified Date',  dataType: 'DATETIME' },
+  { key: 'dealName', label: 'Deal Name', dataType: 'TEXT' },
+  { key: 'amount', label: 'Amount', dataType: 'NUMBER' },
+  { key: 'topLine', label: 'Top Line', dataType: 'NUMBER' },
+  { key: 'bottomLine', label: 'Bottom Line', dataType: 'NUMBER' },
+  { key: 'currency', label: 'Currency', dataType: 'TEXT' },
+  { key: 'pipeline', label: 'Pipeline', dataType: 'TEXT' },
+  {
+    key: 'dealStage', label: 'Stage', dataType: 'LIFECYCLE',
+    enumOptions: [...STANDARD_DEAL_STAGES]
+  },
+  {
+    key: 'dealType', label: 'Deal Type', dataType: 'ENUM',
+    enumOptions: ['New Business', 'Existing Business']
+  },
+  { key: 'closeDate', label: 'Close Date', dataType: 'DATE' },
+  { key: 'company', label: 'Associated Company', dataType: 'TEXT' },
+  { key: 'owner', label: 'Deal Owner', dataType: 'USER' },
+  { key: 'assignedTeam', label: 'Assigned Team', dataType: 'TEAM' },
+  { key: 'description', label: 'Description', dataType: 'TEXT' },
+  { key: 'createdBy', label: 'Created By', dataType: 'USER' },
+  { key: 'updatedBy', label: 'Modified By', dataType: 'USER' },
+  { key: 'createdAt', label: 'Create Date', dataType: 'DATETIME' },
+  { key: 'updatedAt', label: 'Last Modified Date', dataType: 'DATETIME' },
 ];
 
 // ─── Operators by data type ─────────────────────────────────────────────────
@@ -151,120 +165,120 @@ export interface OperatorDef {
 }
 
 const TEXT_OPS: OperatorDef[] = [
-  { value: 'contains',     label: 'contains' },
+  { value: 'contains', label: 'contains' },
   { value: 'not_contains', label: 'does not contain' },
-  { value: 'equals',       label: 'is exactly' },
-  { value: 'not_equals',   label: 'is not' },
-  { value: 'starts_with',  label: 'starts with' },
-  { value: 'ends_with',    label: 'ends with' },
-  { value: 'is_known',     label: 'is known',   noValue: true },
-  { value: 'is_unknown',   label: 'is unknown', noValue: true },
+  { value: 'equals', label: 'is exactly' },
+  { value: 'not_equals', label: 'is not' },
+  { value: 'starts_with', label: 'starts with' },
+  { value: 'ends_with', label: 'ends with' },
+  { value: 'is_known', label: 'is known', noValue: true },
+  { value: 'is_unknown', label: 'is unknown', noValue: true },
 ];
 
 const NUMBER_OPS: OperatorDef[] = [
-  { value: 'equals',     label: 'equals' },
+  { value: 'equals', label: 'equals' },
   { value: 'not_equals', label: 'does not equal' },
-  { value: 'gt',         label: 'is greater than' },
-  { value: 'gte',        label: 'is greater than or equal to' },
-  { value: 'lt',         label: 'is less than' },
-  { value: 'lte',        label: 'is less than or equal to' },
-  { value: 'between',    label: 'is between' },
-  { value: 'is_known',   label: 'is known',   noValue: true },
+  { value: 'gt', label: 'is greater than' },
+  { value: 'gte', label: 'is greater than or equal to' },
+  { value: 'lt', label: 'is less than' },
+  { value: 'lte', label: 'is less than or equal to' },
+  { value: 'between', label: 'is between' },
+  { value: 'is_known', label: 'is known', noValue: true },
   { value: 'is_unknown', label: 'is unknown', noValue: true },
 ];
 
 const DATE_OPS: OperatorDef[] = [
-  { value: 'today',      label: 'is today',      noValue: true },
-  { value: 'yesterday',  label: 'is yesterday',  noValue: true },
-  { value: 'this_week',  label: 'is this week',  noValue: true },
+  { value: 'today', label: 'is today', noValue: true },
+  { value: 'yesterday', label: 'is yesterday', noValue: true },
+  { value: 'this_week', label: 'is this week', noValue: true },
   { value: 'this_month', label: 'is this month', noValue: true },
-  { value: 'this_year',  label: 'is this year',  noValue: true },
-  { value: 'before',     label: 'is before' },
-  { value: 'after',      label: 'is after' },
-  { value: 'equals',     label: 'is exactly' },
-  { value: 'is_known',   label: 'is known',   noValue: true },
+  { value: 'this_year', label: 'is this year', noValue: true },
+  { value: 'before', label: 'is before' },
+  { value: 'after', label: 'is after' },
+  { value: 'equals', label: 'is exactly' },
+  { value: 'is_known', label: 'is known', noValue: true },
   { value: 'is_unknown', label: 'is unknown', noValue: true },
 ];
 
 const BOOLEAN_OPS: OperatorDef[] = [
-  { value: 'is_true',    label: 'is true',    noValue: true },
-  { value: 'is_false',   label: 'is false',   noValue: true },
-  { value: 'is_known',   label: 'is known',   noValue: true },
+  { value: 'is_true', label: 'is true', noValue: true },
+  { value: 'is_false', label: 'is false', noValue: true },
+  { value: 'is_known', label: 'is known', noValue: true },
   { value: 'is_unknown', label: 'is unknown', noValue: true },
 ];
 
 const ENUM_OPS: OperatorDef[] = [
-  { value: 'equals',     label: 'is' },
+  { value: 'equals', label: 'is' },
   { value: 'not_equals', label: 'is not' },
-  { value: 'is_any_of',  label: 'is any of' },
+  { value: 'is_any_of', label: 'is any of' },
   { value: 'is_none_of', label: 'is none of' },
-  { value: 'is_known',   label: 'is known',   noValue: true },
+  { value: 'is_known', label: 'is known', noValue: true },
   { value: 'is_unknown', label: 'is unknown', noValue: true },
 ];
 
 const USER_OPS: OperatorDef[] = [
-  { value: 'is',         label: 'is' },
-  { value: 'is_not',     label: 'is not' },
-  { value: 'is_known',   label: 'is assigned',   noValue: true },
-  { value: 'is_unknown', label: 'is unassigned',  noValue: true },
+  { value: 'is', label: 'is' },
+  { value: 'is_not', label: 'is not' },
+  { value: 'is_known', label: 'is assigned', noValue: true },
+  { value: 'is_unknown', label: 'is unassigned', noValue: true },
 ];
 
 const TEAM_OPS: OperatorDef[] = [
-  { value: 'is',         label: 'is' },
-  { value: 'is_not',     label: 'is not' },
-  { value: 'is_known',   label: 'is assigned to a team',   noValue: true },
+  { value: 'is', label: 'is' },
+  { value: 'is_not', label: 'is not' },
+  { value: 'is_known', label: 'is assigned to a team', noValue: true },
   { value: 'is_unknown', label: 'is unassigned (no team)', noValue: true },
 ];
 
 const CAMPAIGN_OPS: OperatorDef[] = [
-  { value: 'is_in',     label: 'is a member of' },
+  { value: 'is_in', label: 'is a member of' },
   { value: 'is_not_in', label: 'is not a member of' },
 ];
 
 const CAMPAIGN_ANY_OPS: OperatorDef[] = [
-  { value: 'in_any',  label: 'is in at least one campaign', noValue: true },
-  { value: 'in_none', label: 'is in no campaign',           noValue: true },
+  { value: 'in_any', label: 'is in at least one campaign', noValue: true },
+  { value: 'in_none', label: 'is in no campaign', noValue: true },
 ];
 
 const CAMPAIGN_UNSUB_OPS: OperatorDef[] = [
-  { value: 'unsubscribed', label: 'has unsubscribed',        noValue: true },
-  { value: 'subscribed',   label: 'has not unsubscribed',    noValue: true },
+  { value: 'unsubscribed', label: 'has unsubscribed', noValue: true },
+  { value: 'subscribed', label: 'has not unsubscribed', noValue: true },
 ];
 
 const CONTRACT_ANY_OPS: OperatorDef[] = [
-  { value: 'has_contract',     label: 'has at least one contract',        noValue: true },
-  { value: 'no_contract',      label: 'has no contract',                  noValue: true },
+  { value: 'has_contract', label: 'has at least one contract', noValue: true },
+  { value: 'no_contract', label: 'has no contract', noValue: true },
   { value: 'has_active_order', label: 'has a signed order still running', noValue: true },
-  { value: 'no_active_order',  label: 'has no signed order running',      noValue: true },
+  { value: 'no_active_order', label: 'has no signed order running', noValue: true },
 ];
 
 const CONTRACT_STATUS_OPS: OperatorDef[] = [
   { value: 'has_status', label: 'has a contract that is' },
-  { value: 'no_status',  label: 'has no contract that is' },
+  { value: 'no_status', label: 'has no contract that is' },
 ];
 
 const CONTRACT_KIND_OPS: OperatorDef[] = [
   { value: 'has_kind', label: 'has a contract of type' },
-  { value: 'no_kind',  label: 'has no contract of type' },
+  { value: 'no_kind', label: 'has no contract of type' },
 ];
 
 function getOpsForType(dt: PropDataType): OperatorDef[] {
   switch (dt) {
-    case 'CONTRACT_ANY':    return CONTRACT_ANY_OPS;
+    case 'CONTRACT_ANY': return CONTRACT_ANY_OPS;
     case 'CONTRACT_STATUS': return CONTRACT_STATUS_OPS;
-    case 'CONTRACT_KIND':   return CONTRACT_KIND_OPS;
-    case 'CAMPAIGN':        return CAMPAIGN_OPS;
-    case 'CAMPAIGN_ANY':    return CAMPAIGN_ANY_OPS;
-    case 'CAMPAIGN_UNSUB':  return CAMPAIGN_UNSUB_OPS;
-    case 'NUMBER':    return NUMBER_OPS;
+    case 'CONTRACT_KIND': return CONTRACT_KIND_OPS;
+    case 'CAMPAIGN': return CAMPAIGN_OPS;
+    case 'CAMPAIGN_ANY': return CAMPAIGN_ANY_OPS;
+    case 'CAMPAIGN_UNSUB': return CAMPAIGN_UNSUB_OPS;
+    case 'NUMBER': return NUMBER_OPS;
     case 'DATE':
-    case 'DATETIME':  return DATE_OPS;
-    case 'BOOLEAN':   return BOOLEAN_OPS;
+    case 'DATETIME': return DATE_OPS;
+    case 'BOOLEAN': return BOOLEAN_OPS;
     case 'ENUM':
     case 'LIFECYCLE': return ENUM_OPS;
-    case 'USER':      return USER_OPS;
-    case 'TEAM':      return TEAM_OPS;
-    default:          return TEXT_OPS;
+    case 'USER': return USER_OPS;
+    case 'TEAM': return TEAM_OPS;
+    default: return TEXT_OPS;
   }
 }
 
@@ -615,7 +629,14 @@ export interface FormGroup {
                   }
                 }
                 @if (incompleteRules() > 0) {
-                  <p class="ve-side-warn">{{ incompleteRules() }} rule{{ incompleteRules() === 1 ? ' is' : 's are' }} not finished and will be ignored.</p>
+                  <p class="ve-side-warn">
+                    <svg class="ve-side-warn-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                      <line x1="12" y1="9" x2="12" y2="13"/>
+                      <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                    <span>{{ incompleteRules() }} rule{{ incompleteRules() === 1 ? ' is' : 's are' }} not finished and will be ignored.</span>
+                  </p>
                 }
               </aside>
             </div>
@@ -1030,7 +1051,31 @@ export interface FormGroup {
     .ve-side-list em { font-style: normal; color: var(--brand-text); font-weight: 650; }
     .ve-side-and { font-size: 8.5px; font-weight: 800; color: var(--text-muted); margin-right: 3px; text-transform: uppercase; }
     .ve-side-or { text-align: center; font-size: 9px; font-weight: 800; color: var(--warning); text-transform: uppercase; margin: 5px 0; letter-spacing: 0.06em; }
-    .ve-side-warn { font-size: 9.5px; color: var(--warning); background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: 6px; padding: 5px 8px; margin: 10px 0 0; }
+    .ve-side-warn {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      font-size: 10px;
+      line-height: 1.45;
+      color: var(--text-primary);
+      background: color-mix(in srgb, #FDE047 20%, var(--bg-surface));
+      border: 1px solid color-mix(in srgb, #EAB308 45%, var(--border));
+      border-radius: 10px;
+      padding: 7px 9px;
+      margin: 10px 0 0;
+    }
+    .ve-side-warn-icon {
+      flex-shrink: 0;
+      margin-top: 1px;
+      color: #CA8A04;
+    }
+    :host-context([data-theme='dark']) .ve-side-warn {
+      background: color-mix(in srgb, #FACC15 10%, var(--bg-surface-subtle));
+      border-color: color-mix(in srgb, #FACC15 36%, var(--border));
+    }
+    :host-context([data-theme='dark']) .ve-side-warn-icon {
+      color: #FACC15;
+    }
 
     .ve-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 11px 18px; border-top: 1px solid var(--border); background: var(--bg-surface); flex-shrink: 0; }
     .ve-footer-hint { margin-right: auto; font-size: 10px; color: var(--text-muted); }
@@ -1343,27 +1388,27 @@ export class ViewTabsComponent implements OnInit, OnChanges {
   /** Emitted once after the first load of the saved views (and the default one, if any, was selected). */
   @Output() viewsLoaded = new EventEmitter<void>();
 
-  private viewApi  = inject(SavedViewApiService);
-  private toast    = inject(ToastService);
-  private cpApi    = inject(CustomPropertyApiService);
-  private userApi  = inject(UserApiService);
-  private teamApi  = inject(TeamApiService);
-  private cdr      = inject(ChangeDetectorRef);
+  private viewApi = inject(SavedViewApiService);
+  private toast = inject(ToastService);
+  private cpApi = inject(CustomPropertyApiService);
+  private userApi = inject(UserApiService);
+  private teamApi = inject(TeamApiService);
+  private cdr = inject(ChangeDetectorRef);
   private campaignApi = inject(CampaignApiService);
-  private rbac     = inject(RbacService);
+  private rbac = inject(RbacService);
 
-  allViews     = signal<SavedView[]>([]);
-  pinnedViews  = signal<SavedView[]>([]);
+  allViews = signal<SavedView[]>([]);
+  pinnedViews = signal<SavedView[]>([]);
   activeViewId = signal<string | null>(null);
 
-  showEditModal    = signal(false);
-  showManageModal  = signal(false);
-  editingView      = signal<SavedView | null>(null);
-  saving           = signal(false);
+  showEditModal = signal(false);
+  showManageModal = signal(false);
+  editingView = signal<SavedView | null>(null);
+  saving = signal(false);
   deleteTargetView = signal<SavedView | null>(null);
 
   manageSearch = '';
-  manageTab    = signal<'ALL' | 'CUSTOM' | 'SYSTEM'>('ALL');
+  manageTab = signal<'ALL' | 'CUSTOM' | 'SYSTEM'>('ALL');
 
   availableProps: PropertyDef[] = [];
   availableUsers = signal<UserDto[]>([]);
@@ -1442,7 +1487,7 @@ export class ViewTabsComponent implements OnInit, OnChanges {
   loadUsers() {
     this.userApi.listActive().subscribe({
       next: (res) => this.availableUsers.set(res.data ?? []),
-      error: () => {}
+      error: () => { }
     });
   }
 
@@ -1452,14 +1497,14 @@ export class ViewTabsComponent implements OnInit, OnChanges {
     this.campaignApi.list({ page: 0, size: 100 }).subscribe({
       next: (res) => this.availableCampaigns.set(
         (res.data?.content ?? []).map(c => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))),
-      error: () => {}
+      error: () => { }
     });
   }
 
   loadTeams() {
     this.teamApi.getActiveTeamSummaries().subscribe({
       next: (res) => this.availableTeams.set(res.data ?? []),
-      error: () => {}
+      error: () => { }
     });
   }
 
@@ -1496,19 +1541,19 @@ export class ViewTabsComponent implements OnInit, OnChanges {
         ? [...COMPANY_STANDARD_PROPS, ...COMPANY_CONTRACT_PROPS] : COMPANY_STANDARD_PROPS;
       case 'CONTACT': return this.rbac.can('campaign.view')
         ? [...CONTACT_STANDARD_PROPS, ...CONTACT_CAMPAIGN_PROPS] : CONTACT_STANDARD_PROPS;
-      case 'DEAL':    return DEAL_STANDARD_PROPS;
-      default:        return [];
+      case 'DEAL': return DEAL_STANDARD_PROPS;
+      default: return [];
     }
   }
 
   private mapCpDataType(dt: string): PropDataType {
     switch (dt) {
-      case 'NUMBER':   return 'NUMBER';
-      case 'BOOLEAN':  return 'BOOLEAN';
-      case 'DATE':     return 'DATE';
+      case 'NUMBER': return 'NUMBER';
+      case 'BOOLEAN': return 'BOOLEAN';
+      case 'DATE': return 'DATE';
       case 'DATETIME': return 'DATETIME';
-      case 'ENUM':     return 'ENUM';
-      default:         return 'TEXT';
+      case 'ENUM': return 'ENUM';
+      default: return 'TEXT';
     }
   }
 
@@ -1516,8 +1561,8 @@ export class ViewTabsComponent implements OnInit, OnChanges {
     switch (this.objectType) {
       case 'COMPANY': return 'Companies';
       case 'CONTACT': return 'Contacts';
-      case 'DEAL':    return 'Deals';
-      default:        return 'Records';
+      case 'DEAL': return 'Deals';
+      default: return 'Records';
     }
   }
 
@@ -1577,27 +1622,27 @@ export class ViewTabsComponent implements OnInit, OnChanges {
   }
 
   isNoValueOp(op: string): boolean {
-    return ['is_known','is_unknown','is_true','is_false',
-            'today','yesterday','this_week','this_month','this_year',
-            'in_any','in_none','unsubscribed','subscribed',
-            'has_contract','no_contract','has_active_order','no_active_order'].includes(op);
+    return ['is_known', 'is_unknown', 'is_true', 'is_false',
+      'today', 'yesterday', 'this_week', 'this_month', 'this_year',
+      'in_any', 'in_none', 'unsubscribed', 'subscribed',
+      'has_contract', 'no_contract', 'has_active_order', 'no_active_order'].includes(op);
   }
 
   friendlyDataType(dt: PropDataType): string {
     switch (dt) {
-      case 'TEXT':     return 'Text';
-      case 'NUMBER':   return 'Number';
-      case 'DATE':     return 'Date';
+      case 'TEXT': return 'Text';
+      case 'NUMBER': return 'Number';
+      case 'DATE': return 'Date';
       case 'DATETIME': return 'Date & Time';
-      case 'BOOLEAN':  return 'True/False';
+      case 'BOOLEAN': return 'True/False';
       case 'ENUM':
       case 'LIFECYCLE': return 'Option';
-      case 'USER':     return 'User';
+      case 'USER': return 'User';
       case 'CAMPAIGN': return 'Campaign';
       case 'CONTRACT_ANY':
       case 'CONTRACT_STATUS':
       case 'CONTRACT_KIND': return 'Contract';
-      default:         return '';
+      default: return '';
     }
   }
 
@@ -1769,8 +1814,8 @@ export class ViewTabsComponent implements OnInit, OnChanges {
 
   private serializeCondition(cond: FormCondition): { propertyKey: string; operator: string; value?: string } | null {
     if (!cond.propertyKey || !cond._propDef) return null;
-    let key   = cond.propertyKey;
-    let op    = cond.operator;
+    let key = cond.propertyKey;
+    let op = cond.operator;
     let value: string | undefined = cond.value || undefined;
 
     if (cond._propDef.dataType === 'USER') {

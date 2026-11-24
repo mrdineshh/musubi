@@ -46,15 +46,17 @@ import { BugReportModalComponent } from '../../shared/components/bug-report-moda
 
           <!-- Google connection banner — shown when Gmail / Calendar sync cannot run in the background -->
           <div class="gmail-reconnect-banner" *ngIf="showGoogleBanner()" role="alert" aria-live="polite">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;color:var(--warning);">
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-              <line x1="12" y1="9" x2="12" y2="13"></line>
-              <line x1="12" y1="17" x2="12.01" y2="17"></line>
-            </svg>
+            <span class="gmail-banner-icon" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+            </span>
             <span class="gmail-banner-text">
               <strong>Google connection needs attention</strong> — {{ google.attentionMessage() }}
-              Gmail and Calendar sync and <em>campaign emails</em> are paused until you reconnect.
+              Gmail and Calendar sync and campaign emails are paused until you reconnect.
             </span>
             <button class="gmail-banner-btn" (click)="google.connect()" [disabled]="google.connecting()" id="btn-reconnect-gmail">
               <svg *ngIf="google.connecting()" width="11" height="11" viewBox="0 0 24 24" fill="none"
@@ -63,7 +65,12 @@ import { BugReportModalComponent } from '../../shared/components/bug-report-moda
               </svg>
               {{ google.connecting() ? 'Opening Google…' : (google.status()?.reauthRequired ? 'Reconnect Google' : 'Connect Google') }}
             </button>
-            <button class="gmail-banner-dismiss" (click)="dismissGoogleBanner()" title="Dismiss">✕</button>
+            <button class="gmail-banner-dismiss" (click)="dismissGoogleBanner()" title="Dismiss" aria-label="Dismiss alert">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
           </div>
 
           <router-outlet></router-outlet>
@@ -83,46 +90,103 @@ import { BugReportModalComponent } from '../../shared/components/bug-report-moda
     .gmail-reconnect-banner {
       display: flex;
       align-items: center;
-      gap: 9px;
-      padding: 7px 16px;
-      background: var(--warning-bg);
-      border-bottom: 1px solid var(--warning-border);
+      gap: 10px;
+      margin-bottom: 10px;
+      padding: 8px 12px 8px 11px;
+      border-radius: 14px;
+      background: color-mix(in srgb, #FDE047 20%, var(--bg-surface));
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid color-mix(in srgb, #EAB308 45%, var(--border));
+      box-shadow: var(--shadow-sm);
       font-size: 11.5px;
-      color: var(--warning);
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+    :host-context([data-theme='dark']) .gmail-reconnect-banner {
+      background: color-mix(in srgb, #FACC15 10%, var(--bg-surface));
+      border-color: color-mix(in srgb, #FACC15 36%, var(--border));
+    }
+    .gmail-banner-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #CA8A04;
+      background: color-mix(in srgb, #FDE047 35%, transparent);
+      border: 1px solid color-mix(in srgb, #EAB308 45%, transparent);
+    }
+    :host-context([data-theme='dark']) .gmail-banner-icon {
+      color: #FACC15;
+      background: color-mix(in srgb, #FACC15 16%, transparent);
+      border-color: color-mix(in srgb, #FACC15 36%, transparent);
     }
     .gmail-banner-text {
       flex: 1;
+      min-width: 0;
       line-height: 1.45;
+      color: var(--text-secondary);
+    }
+    .gmail-banner-text strong {
+      color: var(--text-heading);
+      font-weight: 700;
     }
     .gmail-banner-btn {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      background: var(--warning);
+      justify-content: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: var(--gradient-primary);
       color: var(--text-on-primary);
-      border: none;
-      border-radius: 6px;
-      padding: 4px 11px;
-      font-size: 11px;
-      font-weight: 600;
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--accent) 70%, transparent);
+      font-size: 11.5px;
+      font-weight: 700;
+      font-family: inherit;
       cursor: pointer;
       white-space: nowrap;
-      transition: background 0.15s;
-    }
-    .gmail-banner-btn:hover:not(:disabled) { background: var(--warning); }
-    .gmail-banner-btn:disabled { opacity: 0.65; cursor: wait; }
-    .gmail-banner-dismiss {
-      background: none;
-      border: none;
-      color: var(--warning);
-      cursor: pointer;
-      font-size: 13px;
-      padding: 2px 5px;
-      opacity: 0.55;
       flex-shrink: 0;
-      line-height: 1;
+      transition: transform 0.18s var(--ease-spring, ease), background 0.18s, box-shadow 0.18s, filter 0.18s;
     }
-    .gmail-banner-dismiss:hover { opacity: 1; }
+    .gmail-banner-btn:hover:not(:disabled) {
+      background: var(--gradient-primary-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--accent) 80%, transparent);
+    }
+    .gmail-banner-btn:active:not(:disabled) {
+      transform: translateY(0) scale(0.97);
+    }
+    .gmail-banner-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+    .gmail-banner-dismiss {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: color-mix(in srgb, var(--text-muted) 10%, transparent);
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+      transition: background 0.16s, color 0.16s, border-color 0.16s, transform 0.22s var(--ease-spring, ease);
+    }
+    .gmail-banner-dismiss:hover {
+      background: var(--danger-light);
+      color: var(--danger);
+      border-color: var(--danger-border);
+      transform: rotate(90deg);
+    }
     .spin { animation: spin 0.9s linear infinite; }
     @keyframes spin { 100% { transform: rotate(360deg); } }
   `]
