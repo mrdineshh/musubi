@@ -27,7 +27,7 @@ import { MusubiSymbolComponent, MusubiWordmarkComponent } from '../../shared/com
         <div class="ml-hero">
           <div class="ml-eyebrow">Everything connected</div>
           <h1>Customers, deals, contracts and revenue, tied together in one workspace.</h1>
-          <p>Musubi is the revenue operations platform for your whole team. Manage relationships, run your pipeline, send campaigns, sign contracts and track revenue without switching tools.</p>
+          <p>Manage relationships, run your pipeline, send campaigns, sign contracts and track revenue without switching tools.</p>
           <div class="ml-cards">
             <div class="ml-card">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c3 0 5.5 2 5.5 5"/></svg>
@@ -88,7 +88,7 @@ import { MusubiSymbolComponent, MusubiWordmarkComponent } from '../../shared/com
             <span *ngIf="loading()" class="ml-busy"><span class="ml-spin" aria-hidden="true"></span>Signing in…</span>
           </button>
 
-          <p class="ml-note">Only Econz workspace accounts can sign in. Trouble signing in? Contact your administrator.</p>
+          <p class="ml-note">Only authorized users can sign in. Trouble signing in? Contact your administrator.</p>
         </div>
       </section>
     </div>
