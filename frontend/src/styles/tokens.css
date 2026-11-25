@@ -127,27 +127,27 @@
   --gradient-brand: linear-gradient(135deg, #7DEBC3 0%, #5BD4EE 55%, #6FA8FF 100%);
   --gradient-surface: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 100%);   /* flat: cards are plain panels */
 
-  /* 9 ─ Data colours (charts, categorical tones, journey steps) ─────────── */
-  --viz-blue: #2F6BFF;
-  --viz-sky: #1A9BE0;
-  --viz-cyan: #0FA5B8;
-  --viz-green: #1FA866;
-  --viz-amber: #D98A06;
-  --viz-violet: #6444E0;
-  --viz-rose: #E0457A;
-  --viz-slate: #64708C;
-  --viz-grid: #E2E7F1;
-  --viz-ink: #0A0E23;
-  --viz-muted: #5F6985;
-  --viz-tooltip-bg: #0B1B2B;
-  --viz-tooltip-ink: #FFFFFF;
-  /* an ordered blue ramp (pipeline stages: early to late) */
-  --viz-ramp-1: #A9C2FF;
-  --viz-ramp-2: #7FA3FF;
-  --viz-ramp-3: #5683FF;
-  --viz-ramp-4: #2F6BFF;
-  --viz-ramp-5: #1F55E6;
-  --viz-ramp-6: #1A44B8;
+  /* 9 ─ Data colours (charts, categorical tones, journey steps — Aurora mint/teal/ocean palette) */
+  --viz-blue: #0E8A8A;
+  --viz-sky: #1496B8;
+  --viz-cyan: #0FA59B;
+  --viz-green: #0E9F6E;
+  --viz-amber: #C98A1C;
+  --viz-violet: #2B7A9E;
+  --viz-rose: #D15262;
+  --viz-slate: #527384;
+  --viz-grid: #D8E9EF;
+  --viz-ink: #08182A;
+  --viz-muted: #4E6879;
+  --viz-tooltip-bg: #082330;
+  --viz-tooltip-ink: #F1FBF8;
+  /* an ordered Aurora seafoam-to-deep-teal ramp (pipeline stages: early to late) */
+  --viz-ramp-1: #96E3D0;
+  --viz-ramp-2: #62D4BA;
+  --viz-ramp-3: #34BEA3;
+  --viz-ramp-4: #16A38C;
+  --viz-ramp-5: #0D8475;
+  --viz-ramp-6: #09645C;
 
   /* Avatars: a person's colour, picked from their name. Tint pairs (background + text) and solid fills (white initials). */
   --avatar-1-bg: #E4ECFE; --avatar-1-fg: #1A44B8;
@@ -292,26 +292,26 @@
   --gradient-brand: linear-gradient(135deg, #12B5C9 0%, #3DDC84 100%);
   --gradient-surface: linear-gradient(180deg, #0F1531 0%, #0F1531 100%);
 
-  /* 9 ─ Data colours: lighter, so they read on a dark panel */
-  --viz-blue: #6E9BFF;
-  --viz-sky: #4CC3F5;
-  --viz-cyan: #3FD0E3;
+  /* 9 ─ Data colours: luminous Aurora mint/aqua/ocean tones for dark surfaces */
+  --viz-blue: #32C9B6;
+  --viz-sky: #46C2EA;
+  --viz-cyan: #2AD6C5;
   --viz-green: #3DDC84;
-  --viz-amber: #FBBF24;
-  --viz-violet: #A58BFF;
-  --viz-rose: #FF7AA5;
-  --viz-slate: #9AA6C4;
-  --viz-grid: #222840;
-  --viz-ink: #F2F5FC;
-  --viz-muted: #8E98B8;
-  --viz-tooltip-bg: #10243A;
+  --viz-amber: #EAB34C;
+  --viz-violet: #58B4DC;
+  --viz-rose: #F0737E;
+  --viz-slate: #82A6B8;
+  --viz-grid: #1E4254;
+  --viz-ink: #F1F7FB;
+  --viz-muted: #8CA3B3;
+  --viz-tooltip-bg: #0A1E2B;
   --viz-tooltip-ink: #F1F7FB;
-  --viz-ramp-1: #3F59B8;
-  --viz-ramp-2: #5575D6;
-  --viz-ramp-3: #6E8EEF;
-  --viz-ramp-4: #7BA3FF;
-  --viz-ramp-5: #95B6FF;
-  --viz-ramp-6: #B4CBFF;
+  --viz-ramp-1: #1E6D66;
+  --viz-ramp-2: #248C82;
+  --viz-ramp-3: #2AAD9E;
+  --viz-ramp-4: #36CAAE;
+  --viz-ramp-5: #52E0BE;
+  --viz-ramp-6: #7FF2D2;
 
   --avatar-1-bg: #1B2750; --avatar-1-fg: #9DB8FF;
   --avatar-2-bg: #26214F; --avatar-2-fg: #B7B0FF;

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { AiChart } from './models/ai-assistant.model';
 
-const PALETTE = ['var(--viz-blue)', 'var(--viz-cyan)', 'var(--viz-amber)', 'var(--viz-violet)', 'var(--viz-rose)', 'var(--viz-sky)', 'var(--viz-green)', 'var(--viz-slate)'];
+const PALETTE = ['var(--viz-cyan)', 'var(--viz-sky)', 'var(--viz-green)', 'var(--viz-blue)', 'var(--viz-violet)', 'var(--viz-slate)', 'var(--viz-amber)', 'var(--viz-rose)'];
 
 interface Bar { x: number; y: number; w: number; h: number; color: string; tip: string; }
 interface Tick { y: number; label: string; }

@@ -27,20 +27,20 @@ const STAGE_COLORS: Record<string, string> = {
   'Qualified to Buy': 'var(--dx-st-4)',
   'Presentation Scheduled': 'var(--dx-st-5)',
   'Decision Maker Bought-In': 'var(--dx-st-6)',
-  'Proposal': 'var(--dx-violet)',
-  'Negotiation': 'var(--dx-amber)',
+  'Proposal': 'var(--dx-cyan)',
+  'Negotiation': 'var(--dx-violet)',
   'Contract Sent': 'var(--dx-teal)',
   'Closed Won': 'var(--dx-green)',
   'Closed Lost': 'var(--dx-rose)'
 };
 const ACTIVITY_COLORS: Record<string, string> = {
-  'Email': 'var(--dx-blue)',
-  'Call': 'var(--dx-amber)',
-  'Meeting': 'var(--dx-teal)',
+  'Email': 'var(--dx-teal)',
+  'Call': 'var(--dx-green)',
+  'Meeting': 'var(--dx-cyan)',
   'Task': 'var(--dx-violet)',
   'Note': 'var(--dx-slate)'
 };
-const SERIES = ['blue', 'teal', 'amber', 'violet', 'rose', 'cyan', 'green', 'slate'].map(n => `var(--dx-${n})`);
+const SERIES = ['teal', 'cyan', 'green', 'blue', 'violet', 'slate', 'amber', 'rose'].map(n => `var(--dx-${n})`);
 
 function applyBrandPalette(node: unknown): void {
   if (Array.isArray(node)) {
@@ -248,12 +248,12 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
               }
               @if (d.contactsCreatedByMeOverTime) {
                 <dx-card title="Contacts created by me" subtitle="My new contact additions">
-                  <dx-area-chart [points]="d.contactsCreatedByMeOverTime" color="var(--dx-teal)" unit="contacts" [height]="88" emptyText="No contacts created by you in this period"/>
+                  <dx-area-chart [points]="d.contactsCreatedByMeOverTime" color="var(--dx-green)" unit="contacts" [height]="88" emptyText="No contacts created by you in this period"/>
                 </dx-card>
               }
               @if (rbac.can('deal.view') && d.dealsCreatedByMeOverTime) {
                 <dx-card title="Deals created by me" subtitle="My new sales opportunities">
-                  <dx-area-chart [points]="d.dealsCreatedByMeOverTime" color="var(--dx-amber)" unit="deals" [height]="88" emptyText="No deals created by you in this period"/>
+                  <dx-area-chart [points]="d.dealsCreatedByMeOverTime" color="var(--dx-cyan)" unit="deals" [height]="88" emptyText="No deals created by you in this period"/>
                 </dx-card>
               }
             </div>
@@ -325,10 +325,10 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
                 <dx-area-chart [points]="d.companiesCreatedOverTime" color="var(--dx-blue)" unit="companies" [height]="88" emptyText="No companies created in this period"/>
               </dx-card>
               <dx-card title="Contacts created" subtitle="New leads and contacts" report="contacts-created-over-time">
-                <dx-area-chart [points]="d.contactsCreatedOverTime ?? []" color="var(--dx-teal)" unit="contacts" [height]="88" emptyText="No contacts created in this period"/>
+                <dx-area-chart [points]="d.contactsCreatedOverTime ?? []" color="var(--dx-green)" unit="contacts" [height]="88" emptyText="No contacts created in this period"/>
               </dx-card>
               <dx-card title="Deals created" subtitle="New sales opportunity volume" report="deals-created-over-time">
-                <dx-area-chart [points]="d.dealsCreatedOverTime ?? []" color="var(--dx-amber)" unit="deals" [height]="88" emptyText="No deals created in this period"/>
+                <dx-area-chart [points]="d.dealsCreatedOverTime ?? []" color="var(--dx-cyan)" unit="deals" [height]="88" emptyText="No deals created in this period"/>
               </dx-card>
             </div>
           </section>
@@ -341,12 +341,12 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
             <div class="grid g2">
               @if (d.usersByRole?.length) {
                 <dx-card title="Users by role" subtitle="Active CRM users per role">
-                  <dx-bar-list [items]="d.usersByRole!" accent="var(--dx-violet)" [fmt]="fmtNum"/>
+                  <dx-bar-list [items]="d.usersByRole!" accent="var(--dx-teal)" [fmt]="fmtNum"/>
                 </dx-card>
               }
               @if (d.activitiesByRole?.length) {
                 <dx-card title="Activities by role" subtitle="Activity logs per role group">
-                  <dx-bar-list [items]="d.activitiesByRole!" accent="var(--dx-blue)" [fmt]="fmtNum"/>
+                  <dx-bar-list [items]="d.activitiesByRole!" accent="var(--dx-cyan)" [fmt]="fmtNum"/>
                 </dx-card>
               }
             </div>
@@ -359,7 +359,7 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
                 }
                 @if (d.contactsCreatedByRole?.length) {
                   <dx-card title="Contacts created by role" subtitle="Contact additions by creator role">
-                    <dx-bar-list [items]="d.contactsCreatedByRole!" accent="var(--dx-teal)" [fmt]="fmtNum"/>
+                    <dx-bar-list [items]="d.contactsCreatedByRole!" accent="var(--dx-green)" [fmt]="fmtNum"/>
                   </dx-card>
                 }
               </div>
@@ -381,12 +381,12 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
                   <h3 crmCountUp class="kpi-value">{{ team.companiesCreated | crmNumber }}</h3>
                   <span class="kpi-sub">Assigned to {{ team.teamName }}</span>
                 </article>
-                <article class="kpi mini" style="--accent: var(--dx-teal)">
+                <article class="kpi mini" style="--accent: var(--dx-green)">
                   <span class="kpi-label">Contacts created</span>
                   <h3 crmCountUp class="kpi-value">{{ team.contactsCreated | crmNumber }}</h3>
                   <span class="kpi-sub">Assigned to {{ team.teamName }}</span>
                 </article>
-                <article class="kpi mini" style="--accent: var(--dx-amber)">
+                <article class="kpi mini" style="--accent: var(--dx-cyan)">
                   <span class="kpi-label">Deals created</span>
                   <h3 crmCountUp class="kpi-value">{{ team.dealsCreated | crmNumber }}</h3>
                   <span class="kpi-sub">Assigned to {{ team.teamName }}</span>
@@ -465,9 +465,9 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
       --dx-hover: color-mix(in srgb, var(--primary) 8%, transparent);
       --dx-shadow: var(--shadow-card);
       --dx-shadow-hover: var(--shadow-card-hover);
-      --dx-link: var(--brand-text);
-      --dx-link-bg: color-mix(in srgb, var(--primary) 10%, transparent);
-      --dx-link-bg-hover: color-mix(in srgb, var(--primary) 18%, transparent);
+      --dx-link: var(--accent-text);
+      --dx-link-bg: color-mix(in srgb, var(--accent) 16%, transparent);
+      --dx-link-bg-hover: color-mix(in srgb, var(--accent) 26%, transparent);
       --dx-tip-bg: var(--viz-tooltip-bg);
       --dx-tip-ink: var(--viz-tooltip-ink);
       --dx-ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -498,8 +498,8 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
     .hero::before {
       content: ''; position: absolute; inset: 0; pointer-events: none;
       background:
-        radial-gradient(333px 102.5px at 0% 0%, color-mix(in srgb, var(--dx-blue) 14%, transparent), transparent 70%),
-        radial-gradient(269px 89.5px at 100% 100%, color-mix(in srgb, var(--dx-teal) 10%, transparent), transparent 70%);
+        radial-gradient(333px 102.5px at 0% 0%, color-mix(in srgb, var(--dx-green) 14%, transparent), transparent 70%),
+        radial-gradient(269px 89.5px at 100% 100%, color-mix(in srgb, var(--dx-cyan) 12%, transparent), transparent 70%);
     }
     .hero > * { position: relative; }
     h1 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -0.03em; color: var(--dx-ink); line-height: 1.15; }
@@ -586,7 +586,7 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
     .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .block { display: flex; flex-direction: column; gap: 7.5px; margin-top: 4px; }
     .block-head { display: flex; flex-direction: column; gap: 2px; padding-left: 7.5px; position: relative; }
-    .block-head::before { content: ''; position: absolute; left: 0; top: 3px; bottom: 3px; width: 3px; border-radius: 3px; background: linear-gradient(var(--dx-blue), var(--dx-teal)); }
+    .block-head::before { content: ''; position: absolute; left: 0; top: 3px; bottom: 3px; width: 3px; border-radius: 3px; background: linear-gradient(var(--dx-green), var(--dx-cyan)); }
     .block-head.row { flex-direction: row; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6.5px; }
     .block-head h3 { margin: 0; font-size: 9.5px; font-weight: 700; letter-spacing: -0.015em; color: var(--dx-ink); }
     .block-head span { font-size: 9px; color: var(--dx-muted); }
@@ -664,8 +664,8 @@ export class DashboardPageComponent implements OnInit {
   });
 
   readonly emailSeries = [
-    { key: 'sentCount', label: 'Sent', color: 'var(--dx-blue)' },
-    { key: 'receivedCount', label: 'Received', color: 'var(--dx-teal)' }
+    { key: 'sentCount', label: 'Sent', color: 'var(--dx-green)' },
+    { key: 'receivedCount', label: 'Received', color: 'var(--dx-cyan)' }
   ];
 
   readonly fmtNum = (n: number) => formatIndianNumber(n, 0);
@@ -710,18 +710,18 @@ export class DashboardPageComponent implements OnInit {
     const n = (v: number | null | undefined) => formatIndianNumber(v || 0, 0);
     const cur = (v: number | null | undefined) => formatCrmCurrency(v ?? 0, 'INR', { showDecimals: false });
     const out: Kpi[] = [
-      { key: 'companies', label: 'Total companies', value: n(k.totalCompanies), sub: 'Active accessible companies', icon: ICONS['company'], accent: 'var(--dx-blue)' },
+      { key: 'companies', label: 'Total companies', value: n(k.totalCompanies), sub: 'Active accessible companies', icon: ICONS['company'], accent: 'var(--dx-teal)' },
       { key: 'contacts', label: 'Total contacts', value: n(k.totalContacts), sub: 'Accessible CRM contacts', icon: ICONS['users'], accent: 'var(--dx-cyan)' }
     ];
     if (this.rbac.can('deal.view')) {
       const win = parseFloat(k.dealWinRateFormatted || '0') || 0;
       out.push(
-        { key: 'deals', label: 'Total deals', value: n(k.totalDeals), sub: 'Pipeline opportunities', icon: ICONS['deal'], accent: 'var(--dx-teal)' },
+        { key: 'deals', label: 'Total deals', value: n(k.totalDeals), sub: 'Pipeline opportunities', icon: ICONS['deal'], accent: 'var(--dx-blue)' },
         { key: 'top', label: 'Total top line', value: cur(k.totalTopLine), sub: 'Pipeline gross revenue', icon: ICONS['trend'], accent: 'var(--dx-green)', title: k.totalTopLineFormatted },
-        { key: 'bottom', label: 'Total bottom line', value: cur(k.totalBottomLine), sub: 'Pipeline net profit', icon: ICONS['wallet'], accent: 'var(--dx-rose)', title: k.totalBottomLineFormatted },
-        { key: 'open', label: 'Open deals', value: n(k.totalOpenDeals), sub: 'Active open pipeline deals', icon: ICONS['clock'], accent: 'var(--dx-amber)' },
-        { key: 'win', label: 'Deal win rate', value: k.dealWinRateFormatted || '0.0%', sub: 'Closed won vs closed lost', icon: ICONS['trophy'], accent: 'var(--dx-violet)', meter: Math.min(100, win) },
-        { key: 'avg', label: 'Average deal value', value: cur(k.averageDealValue), sub: 'Avg amount per accessible deal', icon: ICONS['bars'], accent: 'var(--dx-blue)', title: k.averageDealValueFormatted }
+        { key: 'bottom', label: 'Total bottom line', value: cur(k.totalBottomLine), sub: 'Pipeline net profit', icon: ICONS['wallet'], accent: 'var(--dx-teal)', title: k.totalBottomLineFormatted },
+        { key: 'open', label: 'Open deals', value: n(k.totalOpenDeals), sub: 'Active open pipeline deals', icon: ICONS['clock'], accent: 'var(--dx-cyan)' },
+        { key: 'win', label: 'Deal win rate', value: k.dealWinRateFormatted || '0.0%', sub: 'Closed won vs closed lost', icon: ICONS['trophy'], accent: 'var(--dx-green)', meter: Math.min(100, win) },
+        { key: 'avg', label: 'Average deal value', value: cur(k.averageDealValue), sub: 'Avg amount per accessible deal', icon: ICONS['bars'], accent: 'var(--dx-violet)', title: k.averageDealValueFormatted }
       );
     }
     return out;
@@ -734,8 +734,8 @@ export class DashboardPageComponent implements OnInit {
     const pct = (v: number | null) => v === null ? '—' : (v * 100).toFixed(1) + '%';
     return [
       { key: 'active', label: 'Active campaigns', value: n(c.activeCampaigns), sub: `of ${n(c.totalCampaigns)} campaigns`, icon: ICONS['pulse'], accent: 'var(--dx-green)', link: '/campaigns' },
-      { key: 'sent', label: 'Campaign emails sent', value: n(c.emailsSent), sub: 'Kept out of the email activity charts', icon: ICONS['mail'], accent: 'var(--dx-blue)' },
-      { key: 'open', label: 'Campaign open rate', value: pct(c.openRate), sub: `${n(c.opened)} opened · ${n(c.clicked)} clicked`, icon: ICONS['eye'], accent: 'var(--dx-amber)', meter: c.openRate === null ? undefined : Math.min(100, c.openRate * 100) },
+      { key: 'sent', label: 'Campaign emails sent', value: n(c.emailsSent), sub: 'Kept out of the email activity charts', icon: ICONS['mail'], accent: 'var(--dx-teal)' },
+      { key: 'open', label: 'Campaign open rate', value: pct(c.openRate), sub: `${n(c.opened)} opened · ${n(c.clicked)} clicked`, icon: ICONS['eye'], accent: 'var(--dx-cyan)', meter: c.openRate === null ? undefined : Math.min(100, c.openRate * 100) },
       { key: 'reply', label: 'Campaign replies', value: n(c.replied), sub: `${c.replyRate === null ? 'No emails sent yet' : pct(c.replyRate) + ' reply rate'} · ${n(c.unsubscribed)} unsubscribed`, icon: ICONS['reply'], accent: 'var(--dx-violet)', meter: c.replyRate === null ? undefined : Math.min(100, c.replyRate * 100) }
     ];
   }

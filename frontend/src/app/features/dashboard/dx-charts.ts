@@ -384,7 +384,7 @@ export class DxBarListComponent {
     .seg.dim { opacity: .3; }
     .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
     .center b { font-size: 16px; font-weight: 800; letter-spacing: -0.03em; color: var(--dx-ink); font-variant-numeric: tabular-nums; line-height: 1; }
-    .center span { margin-top: 3px; font-size: 9px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--dx-muted); max-width: 47px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .center span { margin-top: 3px; font-size: 8px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dx-muted); max-width: 68px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .legend { list-style: none; margin: 0; padding: 0; flex: 1 1 109px; min-width: 102.5px; max-width: 179px; display: flex; flex-direction: column; gap: 2px; }
     li { display: flex; align-items: center; gap: 5px; font-size: 9px; padding: 4px 5px; border-radius: 5px; cursor: default; transition: background .15s ease, opacity .2s ease; }
     li.on { background: var(--dx-hover); }

@@ -3,14 +3,14 @@
  * chart follows the theme. Use them in SVG attributes and styles; they cannot be used on a <canvas>.
  */
 export const BRAND_PALETTE: readonly string[] = [
-  'var(--viz-blue)',
-  'var(--viz-amber)',
   'var(--viz-cyan)',
-  'var(--viz-violet)',
-  'var(--viz-green)',
-  'var(--viz-rose)',
   'var(--viz-sky)',
+  'var(--viz-green)',
+  'var(--viz-blue)',
+  'var(--viz-violet)',
   'var(--viz-slate)',
+  'var(--viz-amber)',
+  'var(--viz-rose)',
   'var(--viz-ramp-3)',
   'var(--viz-ramp-6)'
 ];
