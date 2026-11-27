@@ -57,8 +57,31 @@ public class JobRegistry {
     private final ObjectProvider<GmailReconciliationScheduler> gmailReconciliation;
     private final ObjectProvider<CalendarReconciliationScheduler> calendarReconciliation;
 
+    /** The jobs that run rarely enough to record every run; the others would bury everything else in the audit log. */
+    private static final Set<String> AUDITED_RUNS = Set.of("contract-reminders", "gmail-watch-renewal", "gmail-reconciliation",
+            "calendar-watch-renewal", "calendar-reconciliation");
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.econz.crm.audit.AuditLogService auditLogs;
+
+    /** Runs the job and records it: every failure, and each run of the infrequent jobs. */
     public Result run(String name) {
         if (name == null || !NAMES.contains(name)) return Result.UNKNOWN;
+        try {
+            Result result = execute(name);
+            if (result == Result.RAN && AUDITED_RUNS.contains(name)) record("SYSTEM_JOB_RUN", "System job ran: " + name);
+            return result;
+        } catch (RuntimeException e) {
+            record("SYSTEM_JOB_FAILED", "System job failed: " + name + " (" + e.getClass().getSimpleName() + ")");
+            throw e;
+        }
+    }
+
+    private void record(String action, String description) {
+        if (auditLogs != null) auditLogs.log(null, action, "SYSTEM", null, description, null, null, null);
+    }
+
+    private Result execute(String name) {
         long start = System.currentTimeMillis();
         Result result = switch (name) {
             case "outbox-publish" -> { outboxPublisher.publishPendingEvents(); yield Result.RAN; }

@@ -42,6 +42,14 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
             <label class="form-label">Action</label>
             <select class="filter-select" [(ngModel)]="filterAction" (change)="applyFilters()">
               <option value="">All Actions</option>
+              <optgroup label="Activity trail">
+                <option value="RECORD_VIEWED">RECORD_VIEWED</option>
+                <option value="REQUEST_CREATE">REQUEST_CREATE</option>
+                <option value="REQUEST_UPDATE">REQUEST_UPDATE</option>
+                <option value="REQUEST_DELETE">REQUEST_DELETE</option>
+                <option value="SYSTEM_JOB_RUN">SYSTEM_JOB_RUN</option>
+                <option value="SYSTEM_JOB_FAILED">SYSTEM_JOB_FAILED</option>
+              </optgroup>
               <optgroup label="Contacts">
                 <option value="CONTACT_CREATED">CONTACT_CREATED</option>
                 <option value="CONTACT_UPDATED">CONTACT_UPDATED</option>
@@ -168,6 +176,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
               <option value="ACTIVITY">ACTIVITY</option>
               <option value="TEAM">TEAM</option>
               <option value="USER">USER</option>
+              <option value="SYSTEM">SYSTEM</option>
               <option value="ROLE">ROLE</option>
               <option value="MEETING">MEETING</option>
               <option value="ASSOCIATION">ASSOCIATION</option>

@@ -97,7 +97,7 @@ public class RbacServiceUnitTest {
     }
 
     @Test
-    @DisplayName("An address alone grants nothing: with no role there is no access (no hard-coded super admin)")
+    @DisplayName("An address alone grants nothing special: with no role it is view only (no hard-coded super admin)")
     void testNoHardcodedSuperAdmin() {
         User bootstrapUser = User.builder()
                 .id(UUID.randomUUID())
@@ -106,7 +106,7 @@ public class RbacServiceUnitTest {
                 .role(null)
                 .build();
 
-        assertFalse(rbacService.hasPermission(bootstrapUser, "user.view"));
+        assertFalse(rbacService.hasPermission(bootstrapUser, "user.create"));
         assertFalse(rbacService.isSuperAdmin(bootstrapUser));
     }
 
@@ -124,7 +124,7 @@ public class RbacServiceUnitTest {
     }
 
     @Test
-    @DisplayName("User without role has no permissions by default (default deny)")
+    @DisplayName("A user without a role can view, and nothing else")
     void testUserWithoutRoleDefaultDeny() {
         User unassignedUser = User.builder()
                 .id(UUID.randomUUID())
@@ -136,7 +136,8 @@ public class RbacServiceUnitTest {
         when(userPermissionRepository.findByUserIdAndPermissionName(unassignedUser.getId(), "company.view"))
                 .thenReturn(Optional.empty());
 
-        assertFalse(rbacService.hasPermission(unassignedUser, "company.view"));
+        assertTrue(rbacService.hasPermission(unassignedUser, "company.view"));
+        assertFalse(rbacService.hasPermission(unassignedUser, "company.create"));
     }
 
     @Test

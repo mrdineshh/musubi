@@ -2388,3 +2388,46 @@ crm-view-tabs .view-tab .view-tab-badge { padding: 0 5px !important; font-size: 
   background: #06302A !important;
   color: #6FD2A6 !important;
 }
+
+/* ═══ List of changes, round A ═════════════════════════════════════════════════════════════════════════════════ */
+/* View tabs use the same font as the rest of the app (buttons were falling back to the system font) */
+crm-view-tabs .view-tab, crm-view-tabs .view-tab *, .view-tab, .view-tab * { font-family: inherit !important; letter-spacing: normal; }
+crm-view-tabs .view-tab { font-weight: 600; }
+
+/* Activity buttons and tabs: the words keep their colour on hover (they were turning blue) */
+.btn-activity-create:hover, .btn-activity-create:hover .create-label,
+.btn-activity-create--note:hover, .btn-activity-create--call:hover, .btn-activity-create--task:hover, .btn-activity-create--meeting:hover { color: var(--text-heading) !important; }
+.activity-tab-btn:hover, .activity-tab-btn:hover span:not(.tab-badge-count) { color: var(--text-heading) !important; }
+.timeline-entry:hover .ac-title, .ac-title:hover, .activity-card-body:hover .ac-title, .email-card-body:hover .ac-title { color: var(--text-heading) !important; }
+
+/* Campaign create / edit: a wider, more rectangular window with larger contents */
+.rf-modal:has(crm-campaign-form), .crm-modal-container:has(crm-campaign-form) { max-width: 1040px !important; width: min(1040px, 94vw) !important; }
+.rf-modal:has(crm-campaign-form) crm-campaign-form { display: block; zoom: 1.14; }
+
+/* Contracts list: the status drop-down opens above the rows, and the search box is a single pill */
+crm-contracts-page .stf { position: relative; z-index: 60; }
+crm-contracts-page .stf-pop { background: var(--bg-surface) !important; z-index: 61; }
+crm-contracts-page .stf-opt { display: flex !important; flex-direction: row !important; align-items: center; text-transform: none !important; margin: 0 !important; letter-spacing: normal !important; color: var(--text-primary) !important; }
+crm-contracts-page .search { border-radius: 999px !important; background: var(--bg-surface) !important; border: 1px solid var(--border-dark) !important; }
+crm-contracts-page .search:focus-within { border-color: var(--accent) !important; box-shadow: var(--ring-focus) !important; }
+crm-contracts-page .search .search-input, crm-contracts-page .search input.search-input:focus, crm-contracts-page .search input.search-input:hover {
+  border: 0 !important; background: transparent !important; box-shadow: none !important; outline: none !important; border-radius: 0 !important; padding: 0 !important; height: 100% !important; transform: none !important;
+}
+
+/* Template editor: a roomy writing sheet with a tidy toolbar and guide */
+crm-contract-templates-page .editor-card { border-radius: 18px !important; overflow: visible !important; transform: none !important; backdrop-filter: none !important; }
+crm-contract-templates-page .editor-card:hover { transform: none !important; }
+crm-contract-templates-page .toolbar { padding: 10px 14px !important; gap: 10px; border-bottom: 1px solid var(--border) !important; background: var(--bg-surface); border-radius: 18px 18px 0 0; }
+crm-contract-templates-page .tb { height: 30px; padding: 0 12px !important; border-radius: 999px !important; background: var(--bg-surface-subtle) !important; border: 1px solid var(--border-dark) !important; color: var(--text-primary) !important; display: inline-flex; align-items: center; gap: 4px; }
+crm-contract-templates-page .tb:hover, crm-contract-templates-page .tb.on, crm-contract-templates-page .tb[aria-expanded='true'] { background: color-mix(in srgb, var(--accent) 16%, var(--bg-surface)) !important; border-color: var(--accent) !important; color: var(--accent-text) !important; }
+crm-contract-templates-page .menu { border-radius: 16px !important; background: var(--bg-surface) !important; box-shadow: var(--shadow-pop) !important; transform: none !important; backdrop-filter: none !important; }
+crm-contract-templates-page .menu button { border-radius: 10px !important; }
+crm-contract-templates-page .editor-body { background: var(--bg-surface-subtle); padding: 14px; gap: 14px; border-radius: 0 0 18px 18px; }
+crm-contract-templates-page .editor {
+  width: 100%; max-width: 920px; justify-self: center; height: 700px; padding: 34px 40px !important; border: 1px solid var(--border-dark) !important; border-radius: 12px !important;
+  background: var(--bg-surface) !important; color: var(--text-primary) !important; box-shadow: var(--shadow-card); font-size: 13.5px !important; line-height: 1.8 !important; tab-size: 4;
+}
+crm-contract-templates-page .editor:focus { border-color: var(--accent) !important; box-shadow: var(--ring-focus) !important; }
+crm-contract-templates-page .guide { border: 1px solid var(--border) !important; border-radius: 12px; background: var(--bg-surface); max-height: 700px; }
+crm-contract-templates-page .guide dt code { display: inline-block; padding: 2px 8px; border-radius: 8px; background: var(--bg-surface-subtle); border: 1px solid var(--border); }
+crm-contract-templates-page .tabs button.on { color: var(--accent-text) !important; border-bottom-color: var(--accent) !important; }

@@ -20,13 +20,11 @@ public class FirebaseAuthService {
     /**
      * Verifies a Firebase ID token and returns the corresponding CRM user.
      *
-     * Under the controlled onboarding model, this will throw an UnauthorizedException
-     * if the user's email is not pre-registered in the CRM user registry.
-     * Unknown emails are NOT auto-registered.
+     * Someone from the organisation signing in for the first time gets an account with no role (view only).
      *
      * @param idToken raw Bearer token from Authorization header
      * @return authenticated CRM User entity
-     * @throws UnauthorizedException if the token is invalid, expired, or the email is not registered
+     * @throws UnauthorizedException if the token is invalid, expired, or the email is outside the organisation
      */
     public User verifyAndGetUser(String idToken) {
         try {
@@ -38,12 +36,12 @@ public class FirebaseAuthService {
                 log.warn("Login rejected: unverified email {}", decoded.getEmail());
                 throw new UnauthorizedException("Your sign-in email is not verified. Sign in with your Google work account.");
             }
-            return userService.authenticateOAuthUser(
-                    decoded.getUid(),
-                    decoded.getEmail(),
-                    decoded.getName(),
-                    decoded.getPicture()
-            );
+            try {
+                return userService.authenticateOAuthUser(decoded.getUid(), decoded.getEmail(), decoded.getName(), decoded.getPicture());
+            } catch (org.springframework.dao.DataIntegrityViolationException alreadyCreated) {
+                // the page's first requests arrive together, and another one created the account a moment ago
+                return userService.authenticateOAuthUser(decoded.getUid(), decoded.getEmail(), decoded.getName(), decoded.getPicture());
+            }
         } catch (FirebaseAuthException e) {
             log.warn("Firebase token verification failed: {}", e.getMessage());
             throw new UnauthorizedException("Invalid or expired authentication token.");

@@ -182,7 +182,7 @@ public class UserController {
         rbacService.requirePermission(currentUser, "company.view");
         // Marketing users do not own companies, contacts or deals, so they are not offered as owners.
         List<UserDto> users = userRepository.findAllByOrderByNameAsc().stream()
-                .filter(u -> !rbacService.isMarketing(u))
+                .filter(u -> u.getRole() != null && !rbacService.isMarketing(u))
                 .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.getProfilePicture(), u.getRole() != null ? u.getRole().getName() : null))
                 .toList();
         return ApiResponse.of(users);

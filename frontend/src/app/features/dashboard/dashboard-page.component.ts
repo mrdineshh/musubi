@@ -168,23 +168,6 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
           }
         </section>
 
-        @if (campaignKpis().length) {
-          <section class="kpis">
-            @for (k of campaignKpis(); track k.key; let i = $index) {
-              <article class="kpi" [style.--accent]="k.accent" [style.--i]="i">
-                <div class="kpi-top">
-                  <span class="kpi-label">{{ k.label }}</span>
-                  <span class="kpi-icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path [attr.d]="k.icon"/></svg></span>
-                </div>
-                <h2 crmCountUp class="kpi-value">{{ k.value }}</h2>
-                <span class="kpi-sub">{{ k.sub }}
-                  @if (k.link) { · <a [routerLink]="k.link" class="inline-link">Open</a> }
-                </span>
-                @if (k.meter != null) { <div class="meter"><i [style.width.%]="k.meter"></i></div> }
-              </article>
-            }
-          </section>
-        }
 
         <!-- Campaign performance (marketing) -->
         @if (d.userRole === 'MARKETING' && d.campaigns?.topCampaigns?.length) {

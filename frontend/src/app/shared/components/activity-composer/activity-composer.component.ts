@@ -203,7 +203,6 @@ export function replaceSignatureBlock(emailHtml: string, signatureHtml: string |
               <div class="from-info-wrap" title="Sent from your connected Gmail">
                 <crm-user-avatar [name]="currentUserName()" [email]="currentUserEmail()" [picture]="rbac.profile()?.profilePicture" [size]="20"></crm-user-avatar>
                 <span class="from-email-address">{{ currentUserEmail() }}</span>
-                <span class="from-gmail-badge">Gmail</span>
               </div>
             </div>
 
@@ -508,26 +507,22 @@ export function replaceSignatureBlock(emailHtml: string, signatureHtml: string |
                 </div>
 
                 <!-- Add Association Popover Trigger -->
-                <div class="sidebar-assoc-add-wrap" *ngIf="availableCandidates().length > 0">
-                  <button type="button" class="btn-sidebar-assoc-add" (click)="toggleAddDropdown()">
+                <div class="sidebar-assoc-add-wrap" *ngFor="let t of addTypes">
+                  <button type="button" class="btn-sidebar-assoc-add" (click)="openAddType.set(openAddType() === t ? null : t)" [attr.aria-expanded]="openAddType() === t">
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                    <span>Add Company or Deal</span>
+                    <span>Add {{ typeLabel(t) }}</span>
                   </button>
 
-                  <div *ngIf="showAddDropdown()" class="assoc-docked-dropdown">
+                  <div *ngIf="openAddType() === t" class="assoc-docked-dropdown">
                     <div class="assoc-docked-dropdown-header">
-                      <span>Associate Record:</span>
-                      <button type="button" class="btn-close-mini" (click)="toggleAddDropdown()">×</button>
+                      <span>Associate {{ typeLabel(t) }}</span>
+                      <button type="button" class="btn-close-mini" (click)="openAddType.set(null)">×</button>
                     </div>
                     <div class="assoc-docked-dropdown-list">
-                      <button
-                        *ngFor="let cand of availableCandidates()"
-                        type="button"
-                        class="assoc-docked-item"
-                        (click)="addAssociation(cand)">
-                        <span class="assoc-type-badge assoc-type--{{ cand.objectType.toLowerCase() }}">{{ cand.objectType }}</span>
+                      <button *ngFor="let cand of candidatesOf(t)" type="button" class="assoc-docked-item" (click)="addAssociation(cand); openAddType.set(null)">
                         <span class="assoc-item-name">{{ cand.name }}</span>
                       </button>
+                      <div *ngIf="candidatesOf(t).length === 0" class="assoc-docked-item">No related {{ typeLabel(t).toLowerCase() }} to add</div>
                     </div>
                   </div>
                 </div>
@@ -1159,67 +1154,22 @@ export function replaceSignatureBlock(emailHtml: string, signatureHtml: string |
 
             <!-- Add Buttons -->
             <div class="crm-assoc-action-buttons">
-              <!-- + Add Contact Button -->
-              <div class="crm-assoc-add-popover-wrap">
-                <button
-                  type="button"
-                  class="crm-btn-assoc-action"
-                  (click)="showAddContactDropdown.update(v => !v)">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                  <span>Add Contact</span>
+              <div class="crm-assoc-add-popover-wrap" *ngFor="let t of addTypes">
+                <button type="button" class="crm-btn-assoc-action" (click)="openAddType.set(openAddType() === t ? null : t)" [attr.aria-expanded]="openAddType() === t">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  <span>Add {{ typeLabel(t) }}</span>
                 </button>
 
-                <div *ngIf="showAddContactDropdown()" class="crm-assoc-dropdown-menu">
+                <div *ngIf="openAddType() === t" class="crm-assoc-dropdown-menu">
                   <div class="crm-dropdown-header">
-                    <span>Associate Contact</span>
-                    <button type="button" class="crm-btn-close-sm" (click)="showAddContactDropdown.set(false)">×</button>
+                    <span>Associate {{ typeLabel(t) }}</span>
+                    <button type="button" class="crm-btn-close-sm" (click)="openAddType.set(null)">×</button>
                   </div>
                   <div class="crm-dropdown-list">
-                    <button
-                      *ngFor="let cand of availableContactCandidates()"
-                      type="button"
-                      class="crm-dropdown-item"
-                      (click)="addAssociation(cand); showAddContactDropdown.set(false)">
-                      <div class="crm-dropdown-avatar" [ngStyle]="{ 'background-color': getAvatarColor(cand.name).bg, 'color': getAvatarColor(cand.name).color }">
-                        {{ getInitials(cand.name) }}
-                      </div>
+                    <button *ngFor="let cand of candidatesOf(t)" type="button" class="crm-dropdown-item" (click)="addAssociation(cand); openAddType.set(null)">
                       <span class="crm-item-name">{{ cand.name }}</span>
                     </button>
-                    <div *ngIf="availableContactCandidates().length === 0" class="crm-dropdown-empty">
-                      No more related contacts available
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- + Add Company or Deal Button -->
-              <div class="crm-assoc-add-popover-wrap">
-                <button
-                  type="button"
-                  class="crm-btn-assoc-action"
-                  (click)="showAddCompanyDealDropdown.update(v => !v)">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M9 8h1"></path><path d="M9 12h1"></path><path d="M9 16h1"></path><path d="M14 8h1"></path><path d="M14 12h1"></path><path d="M14 16h1"></path><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path></svg>
-                  <span>Add Company or Deal</span>
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </button>
-
-                <div *ngIf="showAddCompanyDealDropdown()" class="crm-assoc-dropdown-menu">
-                  <div class="crm-dropdown-header">
-                    <span>Associate Company / Deal</span>
-                    <button type="button" class="crm-btn-close-sm" (click)="showAddCompanyDealDropdown.set(false)">×</button>
-                  </div>
-                  <div class="crm-dropdown-list">
-                    <button
-                      *ngFor="let cand of availableCompanyDealCandidates()"
-                      type="button"
-                      class="crm-dropdown-item"
-                      (click)="addAssociation(cand); showAddCompanyDealDropdown.set(false)">
-                      <span class="crm-assoc-type-tag" style="margin-right:6px;">{{ cand.objectType }}</span>
-                      <span class="crm-item-name">{{ cand.name }}</span>
-                    </button>
-                    <div *ngIf="availableCompanyDealCandidates().length === 0" class="crm-dropdown-empty">
-                      No more companies or deals available
-                    </div>
+                    <div *ngIf="candidatesOf(t).length === 0" class="crm-dropdown-empty">No related {{ typeLabel(t).toLowerCase() }} to add</div>
                   </div>
                 </div>
               </div>
@@ -1533,6 +1483,14 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
   availableContactCandidates = computed(() => {
     return this.availableCandidates().filter(c => c.objectType === 'CONTACT');
   });
+
+  /** The record types that can be added from this page: the two that are not the page's own. */
+  get addTypes(): ObjectType[] {
+    return (['CONTACT', 'COMPANY', 'DEAL'] as ObjectType[]).filter(t => t !== this.entityType);
+  }
+  readonly openAddType = signal<ObjectType | null>(null);
+  typeLabel(t: ObjectType): string { return t === 'CONTACT' ? 'Contact' : t === 'COMPANY' ? 'Company' : 'Deal'; }
+  candidatesOf(t: ObjectType): AssociatedRecordItem[] { return this.availableCandidates().filter(c => c.objectType === t); }
 
   availableCompanyDealCandidates = computed(() => {
     return this.availableCandidates().filter(c => c.objectType === 'COMPANY' || c.objectType === 'DEAL');
@@ -2147,13 +2105,15 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
   }
 
   private loadCandidatesForEntity(type: ObjectType, id: string, isCurrentBase = false) {
+    // Only the current record's own related records are offered to associate; other lookups just feed the recipient pickers.
+    const add = (items: AssociatedRecordItem[]) => { if (isCurrentBase) this.appendCandidates(items); };
     if (type === 'COMPANY') {
       this.companyApi.get(id).subscribe({
         next: (res) => {
           if (res.data) {
             const compName = res.data.companyName || 'Company';
             if (isCurrentBase) this.updateCurrentRecordName(compName);
-            this.appendCandidates([{ objectType: 'COMPANY', recordId: id, name: compName }]);
+            add([{ objectType: 'COMPANY', recordId: id, name: compName }]);
           }
         }
       });
@@ -2169,7 +2129,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
               companyName: c.companyName || (c as any).company?.companyName
             }));
           this.appendRelatedContacts(withEmails);
-          this.appendCandidates(contacts.map(c => ({
+          add(contacts.map(c => ({
             objectType: 'CONTACT' as ObjectType,
             recordId: c.id,
             name: `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.email!
@@ -2179,7 +2139,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
       this.companyApi.getDeals(id).subscribe({
         next: (res) => {
           const deals = (res.data || []) as Deal[];
-          this.appendCandidates(deals.map(d => ({
+          add(deals.map(d => ({
             objectType: 'DEAL' as ObjectType,
             recordId: d.id,
             name: d.dealName
@@ -2198,11 +2158,6 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
                     companyName: c.companyName || (c as any).company?.companyName
                   }));
                 this.appendRelatedContacts(withEmails);
-                this.appendCandidates(dContacts.map(c => ({
-                  objectType: 'CONTACT' as ObjectType,
-                  recordId: c.id,
-                  name: `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.email!
-                })));
               }
             });
           });
@@ -2243,10 +2198,10 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
                 companyName: contact.companyName || contact.company?.companyName
               }]);
             }
-            this.appendCandidates([{ objectType: 'CONTACT', recordId: id, name: name }]);
+            add([{ objectType: 'CONTACT', recordId: id, name: name }]);
             const companyId = contact.companyId || contact.company?.id;
             if (companyId) {
-              this.appendCandidates([{ objectType: 'COMPANY', recordId: companyId, name: compName }]);
+              add([{ objectType: 'COMPANY', recordId: companyId, name: compName }]);
               this.companyApi.getContacts(companyId).subscribe({
                 next: (compRes) => {
                   const contacts = (compRes.data || []) as Contact[];
@@ -2259,7 +2214,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
                       companyName: c.companyName || compName
                     }));
                   this.appendRelatedContacts(withEmails);
-                  this.appendCandidates(contacts.map(c => ({
+                  add(contacts.map(c => ({
                     objectType: 'CONTACT' as ObjectType,
                     recordId: c.id,
                     name: `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.email!
@@ -2273,7 +2228,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
       this.contactApi.getDeals(id).subscribe({
         next: (res) => {
           const deals = (res.data || []) as Deal[];
-          this.appendCandidates(deals.map(d => ({
+          add(deals.map(d => ({
             objectType: 'DEAL' as ObjectType,
             recordId: d.id,
             name: d.dealName
@@ -2292,11 +2247,6 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
                     companyName: c.companyName || (c as any).company?.companyName
                   }));
                 this.appendRelatedContacts(withEmails);
-                this.appendCandidates(dContacts.map(c => ({
-                  objectType: 'CONTACT' as ObjectType,
-                  recordId: c.id,
-                  name: `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.email!
-                })));
               }
             });
           });
@@ -2308,11 +2258,11 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
           if (res.data) {
             const deal = res.data;
             if (isCurrentBase) this.updateCurrentRecordName(deal.dealName);
-            this.appendCandidates([{ objectType: 'DEAL', recordId: id, name: deal.dealName }]);
+            add([{ objectType: 'DEAL', recordId: id, name: deal.dealName }]);
             const compId = deal.companyId || deal.company?.id;
             const compName = deal.companyName || deal.company?.companyName || 'Company';
             if (compId) {
-              this.appendCandidates([{ objectType: 'COMPANY', recordId: compId, name: compName }]);
+              add([{ objectType: 'COMPANY', recordId: compId, name: compName }]);
               this.companyApi.getContacts(compId).subscribe({
                 next: (compRes) => {
                   const contacts = (compRes.data || []) as Contact[];
@@ -2325,11 +2275,6 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
                       companyName: c.companyName || compName
                     }));
                   this.appendRelatedContacts(withEmails);
-                  this.appendCandidates(contacts.map(c => ({
-                    objectType: 'CONTACT' as ObjectType,
-                    recordId: c.id,
-                    name: `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.email!
-                  })));
                 }
               });
             }
@@ -2348,7 +2293,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
               companyName: c.companyName || (c as any).company?.companyName
             }));
           this.appendRelatedContacts(withEmails);
-          this.appendCandidates(contacts.map(c => ({
+          add(contacts.map(c => ({
             objectType: 'CONTACT' as ObjectType,
             recordId: c.id,
             name: `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.email!

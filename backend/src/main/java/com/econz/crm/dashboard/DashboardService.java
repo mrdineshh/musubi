@@ -43,7 +43,7 @@ public class DashboardService {
             effectiveTo = temp;
         }
 
-        String userRole = currentUser.getRole() != null ? currentUser.getRole().getName().toUpperCase() : "UNKNOWN";
+        String userRole = currentUser.getRole() != null ? currentUser.getRole().getName().toUpperCase() : "VIEWER";
 
         log.info("Loading role-based dashboard: user={} role={} from={} to={}",
                 currentUser.getEmail(), userRole, effectiveFrom, effectiveTo);
@@ -127,7 +127,7 @@ public class DashboardService {
                 teamAnalytics = queryService.computeTeamAnalytics(allActiveTeams, effectiveFrom, effectiveTo, currentUser);
             }
 
-            case "ADMIN" -> {
+            case "ADMIN", "VIEWER" -> {
                 // Activity & Email
                 actByType = queryService.computeActivitiesByType(effectiveFrom, effectiveTo, currentUser);
                 emailOverTime = queryService.computeEmailActivityOverTime(effectiveFrom, effectiveTo, currentUser);
@@ -207,6 +207,16 @@ public class DashboardService {
             }
         }
 
+        // Who holds which role is administration: not shown to someone without a role
+        if ("VIEWER".equals(userRole)) {
+            usersByRole = null;
+            activitiesByRole = null;
+            compByRole = null;
+            contByRole = null;
+            dealsByRole = null;
+            recordsCreatedByRole = null;
+        }
+
         String scopeNotice = buildScopeNotice(userRole);
         CampaignStatsDto campaignStats = campaignStats(currentUser);
 
@@ -282,6 +292,8 @@ public class DashboardService {
                 "You have organization-wide system access. Metrics reflect the complete CRM dataset available to your role.";
             case "ADMIN" ->
                 "You have organization-wide operational access. Dashboard metrics and visualizations reflect all accessible CRM records and activities.";
+            case "VIEWER" ->
+                "View-only access. You can see all records; an administrator will assign your role.";
             case "SALES_MANAGER" ->
                 "Manager Dashboard. Metrics reflect records within your visibility scope and active managed teams.";
             case "SALES_REPRESENTATIVE" ->

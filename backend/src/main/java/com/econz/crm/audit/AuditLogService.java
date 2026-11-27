@@ -56,6 +56,20 @@ public class AuditLogService {
         }
     }
 
+    /** An entry of the request trail ({@link AuditTrailInterceptor}): also where it came from. Never breaks the request. */
+    @Transactional
+    public void logRequest(User actor, String action, String objectType, UUID recordId, String description,
+                           Map<String, Object> metadata, String ipAddress, String userAgent) {
+        try {
+            auditLogRepository.save(AuditLog.builder()
+                    .actor(actor).action(action).objectType(objectType).recordId(recordId).description(description)
+                    .metadata(serializeSanitized(metadata)).ipAddress(ipAddress).userAgent(userAgent)
+                    .build());
+        } catch (Exception e) {
+            log.warn("Failed to record the request trail: action={} type={}", action, objectType, e);
+        }
+    }
+
     @Transactional(readOnly = true)
     public Page<AuditLogDto> getAuditLogs(
             LocalDateTime from,

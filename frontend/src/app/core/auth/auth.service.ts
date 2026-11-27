@@ -1,3 +1,4 @@
+import { clearLocalCache } from '../services/local-cache.interceptor';
 import { Injectable, inject, signal, computed } from '@angular/core';
 import {
   Auth,
@@ -141,6 +142,7 @@ export class AuthService {
   }
 
   async signOut(): Promise<void> {
+    clearLocalCache();   // nothing cached for one person is ever shown to the next
     this.clearGmailTokenCache();
     await signOut(this.auth);
   }

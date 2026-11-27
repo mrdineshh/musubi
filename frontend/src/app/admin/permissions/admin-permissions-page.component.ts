@@ -97,10 +97,6 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
                   </div>
                   <p class="pm-role-desc" *ngIf="role.description">{{ role.description }}</p>
                 </div>
-                <div class="pm-role-head-actions" *ngIf="!isSuperAdmin()">
-                  <button type="button" class="btn btn-ghost btn-sm" (click)="selectAllForCurrentRole()">Turn all on</button>
-                  <button type="button" class="btn btn-ghost btn-sm" (click)="clearAllForCurrentRole()">Turn all off</button>
-                </div>
               </div>
 
               <div class="pm-progress-row">

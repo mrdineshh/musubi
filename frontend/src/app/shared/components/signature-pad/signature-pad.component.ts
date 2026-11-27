@@ -212,11 +212,45 @@ export class SignaturePadComponent implements OnChanges {
     return { x: ((e.clientX - r.left) / r.width) * c.width, y: ((e.clientY - r.top) / r.height) * c.height };
   }
 
+  /** Canvas pixels per CSS pixel. */
+  private readonly density = 2;
+
+  /**
+   * Gives the canvas the same shape as the box it is shown in. Without this the drawing surface is stretched to the box on
+   * screen but saved at its own shape, so the signature in the document looks squeezed compared with what was drawn.
+   */
+  private matchScreenSize(c: HTMLCanvasElement): void {
+    const w = Math.round(c.clientWidth * this.density), h = Math.round(c.clientHeight * this.density);
+    if (w > 0 && h > 0 && (c.width !== w || c.height !== h)) { c.width = w; c.height = h; }
+  }
+
+  /** The strokes only (the empty space around them cut away), in the same proportions, no larger than 600 x 200. */
+  private inkPng(c: HTMLCanvasElement): string {
+    const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+    let minX = c.width, minY = c.height, maxX = -1, maxY = -1;
+    for (let y = 0; y < c.height; y++) {
+      for (let x = 0; x < c.width; x++) {
+        if (data[(y * c.width + x) * 4 + 3] > 24) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+      }
+    }
+    if (maxX < 0) return c.toDataURL('image/png');
+    const pad = 4 * this.density;
+    minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+    maxX = Math.min(c.width - 1, maxX + pad); maxY = Math.min(c.height - 1, maxY + pad);
+    const cw = maxX - minX + 1, ch = maxY - minY + 1;
+    const fit = Math.min(1, 600 / cw, 200 / ch);
+    const out = document.createElement('canvas');
+    out.width = Math.max(1, Math.round(cw * fit)); out.height = Math.max(1, Math.round(ch * fit));
+    out.getContext('2d')!.drawImage(c, minX, minY, cw, ch, 0, 0, out.width, out.height);
+    return out.toDataURL('image/png');
+  }
+
   down(e: PointerEvent): void {
     const c = this.canvasRef?.nativeElement;
     if (!c) return;
     e.preventDefault();
     c.setPointerCapture?.(e.pointerId);
+    if (!this.hasInk()) this.matchScreenSize(c);
     this.drawing = true;
     this.last = this.point(e);
     this.dot(this.last);
@@ -228,7 +262,7 @@ export class SignaturePadComponent implements OnChanges {
     const p = this.point(e);
     const ctx = this.canvasRef!.nativeElement.getContext('2d')!;
     ctx.strokeStyle = '#0a2342';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.2 * this.density;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -250,7 +284,7 @@ export class SignaturePadComponent implements OnChanges {
     const ctx = this.canvasRef!.nativeElement.getContext('2d')!;
     ctx.fillStyle = '#0a2342';
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 1.6, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, 1.1 * this.density, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -267,7 +301,7 @@ export class SignaturePadComponent implements OnChanges {
   private emitDrawn(): void {
     const c = this.canvasRef?.nativeElement;
     if (!c || !this.hasInk()) { this.changed.emit(null); return; }
-    this.changed.emit({ type: 'DRAWN', typedName: this.typed.trim() || this.defaultName || null, pngBase64: c.toDataURL('image/png') });
+    this.changed.emit({ type: 'DRAWN', typedName: this.typed.trim() || this.defaultName || null, pngBase64: this.inkPng(c) });
   }
 
   emitTyped(): void {

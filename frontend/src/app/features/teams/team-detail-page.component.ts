@@ -141,12 +141,13 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
                     <div class="action-buttons">
                       <!-- Set as primary -->
                       <button
-                        *ngIf="!member.isPrimary && (isAdmin || isCurrentUser(member.userId))"
+                        *ngIf="isAdmin || isCurrentUser(member.userId)"
                         class="btn btn-secondary btn-sm"
+                        [attr.aria-pressed]="member.isPrimary"
                         (click)="setAsPrimary(member)"
-                        title="Set this team as member's primary team"
+                        [title]="member.isPrimary ? 'Unset this as the primary team of this member' : 'Set this team as the primary team of this member'"
                       >
-                        Set Primary
+                        {{ member.isPrimary ? 'Unset Primary' : 'Set Primary' }}
                       </button>
 
                       <!-- Remove member -->
@@ -1130,9 +1131,10 @@ export class TeamDetailPageComponent implements OnInit {
 
   setAsPrimary(member: TeamMemberDto): void {
     if (!this.team) return;
-    this.teamApi.setPrimaryTeam(member.userId, { teamId: this.team.id }).subscribe({
+    const unset = member.isPrimary;
+    this.teamApi.setPrimaryTeam(member.userId, { teamId: unset ? null : this.team.id }).subscribe({
       next: () => {
-        this.toast.success(`Set ${this.team?.name} as primary team for ${member.name}`);
+        this.toast.success(unset ? `Primary team unset for ${member.name}` : `Set ${this.team?.name} as primary team for ${member.name}`);
         this.loadTeam();
       },
       error: (err) => {

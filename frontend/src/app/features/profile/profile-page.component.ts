@@ -126,13 +126,6 @@ interface VisibilityDimension {
               </div>
             </div>
 
-            <!-- Right Summary Stat Pills -->
-            <div class="hero-stats">
-              <div class="stat-box" *ngIf="user.role !== 'MARKETING'">
-                <span class="stat-value">{{ user.teams.length }}</span>
-                <span class="stat-label">Teams</span>
-              </div>
-            </div>
           </div>
 
           <!-- Navigation Tabs Bar -->
@@ -297,23 +290,20 @@ interface VisibilityDimension {
 
                 <div class="team-card-actions">
                   <button
-                    *ngIf="!team.isPrimary"
-                    class="btn btn-outline-primary btn-sm w-full"
+                    type="button"
+                    class="btn btn-sm w-full primary-toggle"
+                    [class.btn-outline-primary]="!team.isPrimary"
+                    [class.is-on]="team.isPrimary"
                     [disabled]="settingPrimary()"
-                    (click)="setAsPrimaryTeam(team.teamId)"
+                    [attr.aria-pressed]="team.isPrimary"
+                    [title]="team.isPrimary ? 'Click to unset your primary team' : 'Make this your primary team'"
+                    (click)="setAsPrimaryTeam(team.isPrimary ? null : team.teamId)"
                   >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg width="12" height="12" viewBox="0 0 24 24" [attr.fill]="team.isPrimary ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2">
                       <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                     </svg>
-                    Set as Primary Team
+                    {{ team.isPrimary ? 'Primary Team · click to unset' : 'Set as Primary Team' }}
                   </button>
-
-                  <div *ngIf="team.isPrimary" class="primary-active-box">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    <span>Default Team for New Records</span>
-                  </div>
                 </div>
               </div>
             </div>
@@ -815,12 +805,12 @@ interface VisibilityDimension {
                   </div>
                   <div class="sig-actions-row">
                     <button
-                      *ngIf="!sig.isDefault"
                       type="button"
                       class="btn btn-ghost btn-sm"
-                      (click)="setDefaultSignature(sig.id)"
-                      title="Set as Default">
-                      Set Default
+                      [attr.aria-pressed]="sig.isDefault"
+                      (click)="toggleDefaultSignature(sig)"
+                      [title]="sig.isDefault ? 'Stop using this as the default' : 'Set as Default'">
+                      {{ sig.isDefault ? 'Unset Default' : 'Set Default' }}
                     </button>
                     <button
                       type="button"
@@ -1021,7 +1011,8 @@ interface VisibilityDimension {
           </div>
 
           <form (ngSubmit)="saveSignature()">
-            <div class="crm-modal-body">
+            <div class="crm-modal-body sig-split">
+              <div class="sig-col sig-col--edit">
               <div class="crm-form-group">
                 <label class="crm-form-label">Signature Name <span class="required-star">*</span></label>
                 <input
@@ -1058,13 +1049,19 @@ interface VisibilityDimension {
                 </span>
               </label>
 
+              </div>
+
               <!-- Live preview, shown the way a recipient sees it -->
-              @if (signatureFormHtml()) {
-                <div class="sig-preview-modal-box sig-field">
+              <div class="sig-col sig-col--preview">
+                <div class="sig-preview-modal-box sig-live">
                   <div class="sig-preview-label">Live preview</div>
-                  <div class="sig-rendered-html" [innerHTML]="sanitizeSig(signatureFormHtml())"></div>
+                  @if (signatureFormHtml()) {
+                    <div class="sig-rendered-html" [innerHTML]="sanitizeSig(signatureFormHtml())"></div>
+                  } @else {
+                    <div class="sig-live-empty">Your signature appears here as you write it.</div>
+                  }
                 </div>
-              }
+              </div>
             </div>
 
             <div class="crm-modal-footer">
@@ -2398,7 +2395,13 @@ interface VisibilityDimension {
     .sig-preview-modal-box .sig-rendered-html { color: var(--text-primary); font-size: 12px; }
 
     /* Signature dialog: form column, scrollable body, footer with proper padding */
-    .sig-modal { max-width: 544px; }
+    .sig-modal { max-width: 980px; width: min(980px, 96vw); }
+    .sig-modal .crm-modal-body.sig-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: stretch; overflow-y: auto; }
+    .sig-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .sig-modal .sig-preview-modal-box.sig-live { flex: 1; max-height: none; min-height: 300px; overflow: auto; margin: 0; }
+    .sig-live-empty { color: var(--email-muted); font-size: 11px; padding: 24px 0; text-align: center; }
+    .primary-toggle.is-on { background: color-mix(in srgb, var(--accent) 18%, var(--bg-surface)); color: var(--accent-text); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); font-weight: 700; }
+    @media (max-width: 820px) { .sig-modal .crm-modal-body.sig-split { grid-template-columns: 1fr; } }
     .sig-modal form, .crm-modal-container form { display: flex; flex-direction: column; min-height: 0; flex: 1; overflow: hidden; }
     .sig-modal .crm-modal-body { display: flex; flex-direction: column; gap: 13px; padding: 14.5px 17.5px; }
     .sig-modal .crm-form-label { font-size: 9.5px; font-weight: 600; color: var(--text-label, var(--text-secondary)); margin-bottom: 5px; display: block; }
@@ -2719,14 +2722,16 @@ export class ProfilePageComponent implements OnInit {
     }
   }
 
-  setDefaultSignature(id: string): void {
-    this.userSignatureApi.setDefault(id).subscribe({
+  toggleDefaultSignature(sig: { id: string; isDefault: boolean }): void {
+    const unset = sig.isDefault;
+    const call = unset ? this.userSignatureApi.update(sig.id, { isDefault: false }) : this.userSignatureApi.setDefault(sig.id);
+    call.subscribe({
       next: () => {
-        this.toast.success('Default signature updated');
+        this.toast.success(unset ? 'Default signature unset' : 'Default signature updated');
         this.loadSignatures();
       },
       error: (err) => {
-        this.toast.error(err, 'Failed to set default signature');
+        this.toast.error(err, unset ? 'Failed to unset the default signature' : 'Failed to set default signature');
       }
     });
   }
@@ -2935,7 +2940,8 @@ export class ProfilePageComponent implements OnInit {
     });
   }
 
-  setAsPrimaryTeam(teamId: string): void {
+  /** teamId null clears the primary team. */
+  setAsPrimaryTeam(teamId: string | null): void {
     const user = this.profile();
     if (!user) return;
 
@@ -2943,7 +2949,7 @@ export class ProfilePageComponent implements OnInit {
     this.userApi.setPrimaryTeam(user.id, teamId).subscribe({
       next: () => {
         this.settingPrimary.set(false);
-        this.toast.success('Primary team updated');
+        this.toast.success(teamId ? 'Primary team updated' : 'Primary team unset');
         if (this.profile()) {
           const updatedTeams = this.profile()!.teams.map(t => ({
             ...t,
@@ -2963,6 +2969,7 @@ export class ProfilePageComponent implements OnInit {
   formatRole(role: string | null | undefined): string {
     if (!role) return 'User';
     switch (role) {
+      case 'NO_ROLE': return 'View only';
       case 'SUPER_ADMIN': return 'Super Administrator';
       case 'ADMIN': return 'Administrator';
       case 'SALES_MANAGER': return 'Sales Manager';

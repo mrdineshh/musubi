@@ -606,6 +606,9 @@ public class OwnershipService {
      * companies, contacts and deals never go to Marketing.
      */
     private void requireCanOwn(String type, User owner) {
+        if (rbacService.hasNoRole(owner)) {
+            throw new IllegalArgumentException(owner.getDisplayName() + " has no role yet and cannot own records. Assign a role first.");
+        }
         if ("CAMPAIGN".equals(type)) {
             if (!rbacService.canRunCampaigns(owner)) {
                 throw new IllegalArgumentException(owner.getDisplayName() + " cannot own a campaign: only admins and Marketing users can.");

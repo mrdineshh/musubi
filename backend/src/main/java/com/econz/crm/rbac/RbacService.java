@@ -75,8 +75,29 @@ public class RbacService {
             }
         }
 
+        // A person who has signed in but has no role yet may look at everything and change nothing
+        if (hasNoRole(user)) {
+            return isViewPermission(permissionName);
+        }
+
         // 5. Default deny - no fallback to legacy permissions
         return false;
+    }
+
+    /** Signed in from the organisation, but an administrator has not given them a role yet. This is not a role anyone can assign. */
+    public boolean hasNoRole(User user) {
+        return user != null && user.getRole() == null;
+    }
+
+    /** The work areas someone without a role may look at. The administration screens and audit logs are not among them. */
+    private static final Set<String> OPEN_AREAS = Set.of("company", "contact", "deal", "contract", "campaign", "activity", "report", "dashboard", "team");
+
+    /** The permissions that only let someone read, in those areas. */
+    public static boolean isViewPermission(String name) {
+        if (name == null || name.indexOf('.') < 0) return false;
+        String area = name.substring(0, name.indexOf('.'));
+        String what = name.substring(name.indexOf('.') + 1);
+        return OPEN_AREAS.contains(area) && (what.equals("view") || what.equals("view_all_records") || name.equals("team.view_members"));
     }
 
     /**
@@ -97,6 +118,12 @@ public class RbacService {
         }
 
         Set<String> effective = new HashSet<>();
+
+        if (hasNoRole(user)) {
+            for (Permission p : permissionRepository.findAll()) {
+                if (isViewPermission(p.getName())) effective.add(p.getName());
+            }
+        }
 
         // Role permissions
         if (user.getRole() != null && user.getRole().getPermissionNames() != null) {
@@ -167,7 +194,7 @@ public class RbacService {
 
     /** Roles that always see every company, contact and deal, whatever a stored visibility row says. */
     public boolean seesEverything(User user) {
-        return isMarketing(user) || isRevOps(user);
+        return hasNoRole(user) || isMarketing(user) || isRevOps(user);
     }
 
     /** Only admins and Marketing may own a campaign or send its emails, whatever else they were granted. */

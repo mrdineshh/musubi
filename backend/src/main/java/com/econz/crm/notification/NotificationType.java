@@ -15,7 +15,8 @@ public enum NotificationType {
     MEETING_UPDATED("Meeting updated", "MEETING"),
     MEETING_CANCELLED("Meeting cancelled", "MEETING"),
     CONTRACT_SUBMITTED("Contract waiting for your approval", "CONTRACT"),
-    CONTRACT_UPDATED("Contract status changed", "CONTRACT");
+    CONTRACT_UPDATED("Contract status changed", "CONTRACT"),
+    NEW_USER("New person waiting for a role (admins)", "GENERAL");
 
     private final String label;
     private final String defaultModule;

@@ -129,10 +129,24 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
             }
 
             request.setAttribute("authenticatedUser", user);
+
+            // No role yet: reading only. Checked here so that no endpoint can be forgotten.
+            if (user.getRole() == null && !isReadRequest(request.getMethod(), path)) {
+                sendError(request, response, HttpServletResponse.SC_FORBIDDEN, "VIEW_ONLY",
+                        "You have view-only access until an administrator assigns your role.");
+                return;
+            }
             chain.doFilter(request, response);
         } catch (UnauthorizedException ex) {
             sendError(request, response, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED", ex.getMessage());
         }
+    }
+
+    /** GET and HEAD, and the report screens, which send their filters with POST but change nothing. */
+    static boolean isReadRequest(String method, String path) {
+        if ("GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method)) return true;
+        return "POST".equalsIgnoreCase(method)
+                && (path.equals("/api/v1/reports/execute") || path.equals("/api/v1/reports/drilldown") || path.equals("/api/v1/report-builder/run"));
     }
 
     static boolean looksLikePathTrickery(String rawUri) {

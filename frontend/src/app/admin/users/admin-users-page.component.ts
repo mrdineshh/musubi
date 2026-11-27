@@ -26,20 +26,8 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
             <span class="breadcrumb-current">User Management</span>
           </div>
           <h1 class="page-title">User Management</h1>
-          <p class="page-subtitle">Control user onboarding, roles, teams, and account status across the CRM.</p>
+          <p class="page-subtitle">Anyone in the organisation can sign in. New people are view only until you give them a role here.</p>
         </div>
-        <button
-          *ngIf="rbac.can('user.create')"
-          class="btn btn-primary"
-          (click)="openCreateUserModal()"
-          id="btn-add-user"
-        >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-          Add User
-        </button>
       </div>
 
       <!-- KPI Summary Metric Strip -->
@@ -153,6 +141,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
                       <div class="user-name-line">
                         <span class="user-name">{{ user.name || 'Invited User' }}</span>
                         <span *ngIf="user.roleName === 'SUPER_ADMIN'" class="super-admin-pill">Super Admin</span>
+                        <span *ngIf="!user.roleName" class="pending-pill">Awaiting role</span>
                       </div>
                       <div class="user-email">{{ user.email }}</div>
                     </div>
@@ -169,7 +158,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
                     title="Select role"
                     class="crm-form-select table-role-select"
                   >
-                    <option value="" disabled>— Select Role —</option>
+                    <option value="" disabled>{{ user.roleId ? '— Select Role —' : 'View only · assign a role' }}</option>
                     <option
                       *ngFor="let role of assignableRoles(user)"
                       [value]="role.id">
@@ -234,97 +223,6 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
         </div>
       </div>
 
-      <!-- ── ADD USER MODAL ─────────────────────────────────────────────────── -->
-      <div *ngIf="showCreateModal()" class="modal-backdrop" (click)="closeCreateUserModal()">
-        <div class="crm-modal-container crm-modal-container--sm" (click)="$event.stopPropagation()">
-          <div class="crm-modal-header">
-            <div class="crm-modal-header-left">
-              <div class="crm-modal-header-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                  <circle cx="8.5" cy="7" r="4"></circle>
-                  <line x1="20" y1="8" x2="20" y2="14"></line>
-                  <line x1="23" y1="11" x2="17" y2="11"></line>
-                </svg>
-              </div>
-              <div class="crm-modal-header-text">
-                <h3 class="crm-modal-title">Pre-register User</h3>
-                <p class="crm-modal-subtitle">Authorize Google Workspace login access and assign initial role</p>
-              </div>
-            </div>
-            <button type="button" class="crm-modal-close-btn" (click)="closeCreateUserModal()" title="Close">✕</button>
-          </div>
-
-          <form (ngSubmit)="executeCreateUser()">
-            <div class="crm-modal-body">
-              <!-- Email -->
-              <div class="crm-form-group">
-                <label class="crm-form-label">
-                  Email Address <span class="required-star">*</span>
-                </label>
-                <input
-                  type="email"
-                  class="crm-form-input"
-                  [(ngModel)]="newUserEmail"
-                  name="email"
-                  required
-                  placeholder="user@econz.net"
-                />
-                <span class="field-hint">The user will authenticate using this Google Workspace email address.</span>
-              </div>
-
-              <!-- Name -->
-              <div class="crm-form-group" style="margin-top: 12px;">
-                <label class="crm-form-label">
-                  Full Name (Optional)
-                </label>
-                <input
-                  type="text"
-                  class="crm-form-input"
-                  [(ngModel)]="newUserName"
-                  name="name"
-                  placeholder="e.g. Jane Doe"
-                />
-                <span class="field-hint">Display name shown across CRM modules and timelines.</span>
-              </div>
-
-              <!-- Role -->
-              <div class="crm-form-group" style="margin-top: 12px;">
-                <label class="crm-form-label">
-                  Assigned Role <span class="required-star">*</span>
-                </label>
-                <select
-                  class="crm-form-select"
-                  [(ngModel)]="newUserRoleId"
-                  name="roleId"
-                  required
-                >
-                  <option value="" disabled selected>— Select a Role —</option>
-                  <option *ngFor="let role of creatableRoles()" [value]="role.id">
-                    {{ formatRoleName(role.name) }}
-                  </option>
-                </select>
-                <span class="field-hint">Determines initial access permissions and visibility rules.</span>
-              </div>
-            </div>
-
-            <!-- Modal Actions -->
-            <div class="crm-modal-footer">
-              <button type="button" class="btn btn-secondary" (click)="closeCreateUserModal()" [disabled]="creatingUser()">
-                Cancel
-              </button>
-              <button
-                type="submit"
-                class="btn btn-primary"
-                [disabled]="creatingUser() || !newUserEmail.trim() || !newUserRoleId"
-              >
-                {{ creatingUser() ? 'Creating User...' : 'Create User' }}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-
       <!-- ── DELETE CONFIRMATION MODAL ─────────────────────────────────────── -->
       <div *ngIf="userToDelete()" class="modal-backdrop" (click)="cancelDelete()">
         <div class="crm-modal-container crm-modal-container--sm" (click)="$event.stopPropagation()">
@@ -347,7 +245,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
           <div class="crm-modal-body">
             <p class="delete-confirm-text">
               Are you sure you want to permanently delete <strong>{{ userToDelete()?.name || userToDelete()?.email }}</strong> ({{ userToDelete()?.email }})?
-              Any records owned by this user will be safely reassigned to the primary administrator.
+              Any records owned by this user will be safely reassigned to the primary administrator. If their organisation account still works, signing in again creates a new view-only account.
             </p>
           </div>
 
@@ -364,6 +262,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     </div>
   `,
   styles: [`
+    .pending-pill { margin-left: 6px; font-size: 9px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
     .users-page-container {
       padding: 0 0 24px;
     }

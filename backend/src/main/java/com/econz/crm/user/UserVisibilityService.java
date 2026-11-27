@@ -113,7 +113,7 @@ public class UserVisibilityService {
     }
 
     private static boolean seesEverything(User user) {
-        if (user.getRole() == null) return false;
+        if (user.getRole() == null) return true;   // no role yet: view only, of everything
         String role = user.getRole().getName();
         return "MARKETING".equalsIgnoreCase(role) || "REVOPS".equalsIgnoreCase(role) || "REVOPS_ADMIN".equalsIgnoreCase(role);
     }

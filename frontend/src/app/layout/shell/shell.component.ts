@@ -44,8 +44,14 @@ import { BugReportModalComponent } from '../../shared/components/bug-report-moda
 
         <main class="app-content" role="main">
 
+          <!-- Signed in, no role yet: say so on every page -->
+          <div class="viewonly-banner" *ngIf="viewOnly()" role="status">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <span><strong>View-only access.</strong> You can look at everything. An administrator will assign your role; then you can make changes and connect Gmail and Calendar. Reload the page after that.</span>
+          </div>
+
           <!-- Google connection banner — shown when Gmail / Calendar sync cannot run in the background -->
-          <div class="gmail-reconnect-banner" *ngIf="showGoogleBanner()" role="alert" aria-live="polite">
+          <div class="gmail-reconnect-banner" *ngIf="showGoogleBanner() && !viewOnly()" role="alert" aria-live="polite">
             <span class="gmail-banner-icon" aria-hidden="true">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -87,6 +93,8 @@ import { BugReportModalComponent } from '../../shared/components/bug-report-moda
     <crm-global-confirm-dialog></crm-global-confirm-dialog>
   `,
   styles: [`
+    .viewonly-banner { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 8px 14px; border-radius: 999px; font-size: 11.5px; line-height: 1.4; background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
+    .viewonly-banner svg { flex: none; }
     .gmail-reconnect-banner {
       display: flex;
       align-items: center;
@@ -193,6 +201,8 @@ import { BugReportModalComponent } from '../../shared/components/bug-report-moda
 })
 export class ShellComponent implements OnInit, OnDestroy {
   private rbac = inject(RbacService);
+  /** Signed in from the organisation but not given a role yet. */
+  viewOnly(): boolean { return this.rbac.profile()?.role === 'NO_ROLE'; }
   readonly google = inject(GoogleConnectionService);
   readonly bugReport = inject(BugReportUiService);
   private toast = inject(ToastService);

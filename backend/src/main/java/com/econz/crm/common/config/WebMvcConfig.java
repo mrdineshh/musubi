@@ -1,5 +1,6 @@
 package com.econz.crm.common.config;
 
+import com.econz.crm.audit.AuditTrailInterceptor;
 import com.econz.crm.auth.CurrentUserArgumentResolver;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -8,6 +9,7 @@ import org.springframework.web.filter.CorsFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.util.List;
@@ -21,8 +23,16 @@ public class WebMvcConfig implements WebMvcConfigurer {
      */
     private final AllowedOrigins allowedOrigins;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AuditTrailInterceptor auditTrail;
+
     public WebMvcConfig(AllowedOrigins allowedOrigins) {
         this.allowedOrigins = allowedOrigins;
+    }
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        if (auditTrail != null) registry.addInterceptor(auditTrail).addPathPatterns("/api/**");
     }
 
     @Override

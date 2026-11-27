@@ -223,9 +223,9 @@ export class LoginPageComponent {
         if (rawMsg && !rawMsg.includes('Http failure') && !rawMsg.includes('http://') && !rawMsg.includes('https://') && !rawMsg.includes('0 Unknown Error')) {
           cleanMsg = rawMsg;
         } else if (userEmail) {
-          cleanMsg = `The email (${userEmail}) is not registered in the CRM. Please contact an administrator to request access.`;
+          cleanMsg = `The email (${userEmail}) cannot use this application. Sign in with your @econz.net account.`;
         } else {
-          cleanMsg = 'Your account is not registered in the CRM. Please contact an administrator to request access.';
+          cleanMsg = 'Sign in with your @econz.net account to use this application.';
         }
 
         this.accessDeniedMessage.set(cleanMsg);

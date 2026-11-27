@@ -98,7 +98,7 @@ public class UserServiceUnitTest {
     }
 
     @Test
-    @DisplayName("Unregistered email is rejected with UnauthorizedException")
+    @DisplayName("An address outside the organisation is rejected")
     void testUnregisteredEmailThrowsUnauthorizedException() {
         String email = "unknown@randomdomain.com";
         String firebaseUid = "fb-uid-99999";
@@ -109,8 +109,30 @@ public class UserServiceUnitTest {
         UnauthorizedException ex = assertThrows(UnauthorizedException.class, () ->
                 userService.authenticateOAuthUser(firebaseUid, email, "Random Guy", null));
 
-        assertTrue(ex.getMessage().contains("not registered in the CRM"));
+        assertTrue(ex.getMessage().contains("organisation account"));
         verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("Someone from the organisation gets an account with no role on first sign-in; a sub-domain does not count")
+    void testOrganisationEmailJoinsWithoutRole() {
+        when(userRepository.findByFirebaseUid("fb-new")).thenReturn(Optional.empty());
+        when(userRepository.findByEmailIgnoreCase("new.person@econz.net")).thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
+        var notifications = org.mockito.Mockito.mock(com.econz.crm.notification.NotificationService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(userService, "notifications", notifications);
+        User admin = User.builder().id(java.util.UUID.randomUUID()).email("admin@econz.net").build();
+        when(userRepository.findByRole_NameOrderByCreatedAtAsc("SUPER_ADMIN")).thenReturn(java.util.List.of());
+        when(userRepository.findByRole_NameOrderByCreatedAtAsc("ADMIN")).thenReturn(java.util.List.of(admin));
+
+        User joined = userService.authenticateOAuthUser("fb-new", "new.person@econz.net", "New Person", null);
+
+        assertNotNull(joined);
+        org.junit.jupiter.api.Assertions.assertNull(joined.getRole());
+        // the admin is told, once
+        verify(notifications).notify(org.mockito.ArgumentMatchers.eq(admin), org.mockito.ArgumentMatchers.isNull(), any());
+        assertThrows(UnauthorizedException.class, () ->
+                userService.authenticateOAuthUser("fb-other", "someone@demo.econz.net", "Someone", null));
     }
 
     @Test
