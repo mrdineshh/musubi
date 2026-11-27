@@ -147,6 +147,18 @@ public class ContractService {
                 .filter(c -> canView(actor, c)).map(this::toSummary).toList();
     }
 
+    /** The contracts one contact signs (a contact page lists only these). Needs access to the contact, like the contact itself. */
+    @Transactional(readOnly = true)
+    public List<ContractSummary> forContact(UUID contactId, User actor) {
+        Contact contact = contactRepository.findById(contactId)
+                .orElseThrow(() -> ResourceNotFoundException.of("Contact", "id", contactId));
+        if (!rbac.isAdmin(actor) && !(rbac.hasPermission(actor, "contact.view") && access.canViewContact(actor, contact))) {
+            throw new ForbiddenException("You do not have access to this contact.");
+        }
+        return contracts.findBySignatoryContactIdOrderByCreatedAtDesc(contactId).stream()
+                .filter(c -> canView(actor, c)).map(this::toSummary).toList();
+    }
+
     // ─── Create / update / delete ──────────────────────────────────────────────
 
     @Transactional

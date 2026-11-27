@@ -683,16 +683,19 @@ export class RelatedRecordsPanelComponent implements OnInit, OnChanges {
     if (changes['company'] && !changes['company'].firstChange) this.loadContracts();
   }
 
-  /** A company's contracts; a contact shows the contracts of its company, and a deal only its own. */
+  /** A company's contracts; a contact only those it is the signing authority of; a deal only its own. */
   private loadContracts(force = false): void {
     if (!this.rbac.can('contract.view')) { this.contractsLoaded = true; return; }
-    // a deal's contracts need only the deal's id, so they do not wait for the company to arrive
-    const companyId = this.currentType === 'DEAL' ? this.currentId : this.companyIdForContracts();
+    // a deal's and a contact's contracts need only their own id, so they do not wait for the company to arrive
+    const own = this.currentType === 'DEAL' || this.currentType === 'CONTACT';
+    const companyId = own ? this.currentId : this.companyIdForContracts();
     if (!companyId) return;
-    const key = this.currentType === 'DEAL' ? 'deal:' + this.currentId : companyId;
+    const key = own ? this.currentType + ':' + this.currentId : companyId;
     if (!force && key === this.contractsFor) return;
     this.contractsFor = key;
-    const request = this.currentType === 'DEAL' ? this.contractApi.byDeal(this.currentId) : this.contractApi.byCompany(companyId);
+    const request = this.currentType === 'DEAL' ? this.contractApi.byDeal(this.currentId)
+      : this.currentType === 'CONTACT' ? this.contractApi.byContact(this.currentId)
+      : this.contractApi.byCompany(companyId);
     request.subscribe({
       next: r => { this.relatedContracts = r.data; this.contractsLoaded = true; },
       error: () => { this.relatedContracts = []; this.contractsLoaded = true; }

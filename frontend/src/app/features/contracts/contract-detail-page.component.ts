@@ -286,7 +286,10 @@ const FLOW: ContractStatus[] = [
           <section class="cmp-card block">
             <h2 class="sec">Customer signing authority</h2>
             <dl class="kv">
-              <div><dt>Name</dt><dd class="strong">{{ c.summary.signatoryName || '—' }}</dd></div>
+              <div><dt>Name</dt><dd class="strong">
+                <a *ngIf="c.signatoryContactId && rbac.can('contact.view'); else signerName" [routerLink]="['/contacts', c.signatoryContactId]" id="ctr-signatory-link">{{ c.summary.signatoryName || 'Open the contact' }}</a>
+                <ng-template #signerName>{{ c.summary.signatoryName || '—' }}</ng-template>
+              </dd></div>
               <div><dt>Designation</dt><dd>{{ c.signatoryDesignation || '—' }}</dd></div>
               <div><dt>Email</dt><dd>{{ c.signatoryEmail || '—' }}</dd></div>
               <div><dt>Phone</dt><dd>{{ c.signatoryPhone || '—' }}</dd></div>

@@ -97,6 +97,10 @@ public interface ContractRepository extends JpaRepository<Contract, UUID> {
             + "AND l.renewalEnabled = true AND l.renewalDealId IS NULL AND l.renewalDate IS NOT NULL AND l.renewalDate <= :cutoff")
     List<Contract> findCompletedWithRenewalsDue(@Param("cutoff") java.time.LocalDate cutoff);
 
+    /** Every contract (orders and NDAs, whatever their status) whose signing authority is this contact, newest first. */
+    @EntityGraph(attributePaths = {"owner", "company"})
+    List<Contract> findBySignatoryContactIdOrderByCreatedAtDesc(UUID contactId);
+
     /** Every contract linked to a deal, newest first (a deal page lists only these, not the whole company's). */
     List<Contract> findByDealIdOrderByCreatedAtDesc(UUID dealId);
 

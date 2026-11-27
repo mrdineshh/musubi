@@ -89,6 +89,11 @@ export class ContractApiService {
   }
 
   /** The contracts linked to one deal. */
+  /** The contracts a contact is the signing authority of. */
+  byContact(contactId: string): Observable<ApiResponse<ContractSummary[]>> {
+    return this.api.get<ApiResponse<ContractSummary[]>>(`${this.base}/by-contact/${contactId}`);
+  }
+
   byDeal(dealId: string): Observable<ApiResponse<ContractSummary[]>> {
     return this.api.get<ApiResponse<ContractSummary[]>>(`${this.base}/by-deal/${dealId}`);
   }
