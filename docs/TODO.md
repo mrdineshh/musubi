@@ -1,8 +1,7 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-11-30. **Live: backend 00171-hbw (rel-20261130-3), frontend 00193-9rj (rel-20261130-4),
-schema V79.** Rollback targets: frontend 00192-vkx; backend 00169-vfs (it ignores `users.is_active`, so a deactivated person could sign in
-again while rolled back).
+The single to-do list. Last updated 2026-11-30. **Live: backend 00172-s6n, frontend 00194-fvg (both rel-20261130-5, commit `ab087a3`),
+schema V79.** Rollback targets: backend 00171-hbw, frontend 00193-9rj.
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
@@ -12,12 +11,18 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 ---
 
 ## 0. Remaining, in the order to do them
-**Check on the live site** (deployed, nobody has confirmed them signed in yet)
-- [ ] **Sign-in under our own address (2026-11-30):** the window now shows musubi.econz.ai (nginx passes `/__/` to Firebase; the OAuth
-      client lists `https://musubi.econz.ai/__/auth/handler`). Signed in successfully, after one `redirect_uri_mismatch` while Google was
-      still rolling out the new address. If anyone still sees that error on 2026-12-01, look again. Do not remove either redirect URI.
-- [x] **Sign in** on the current version, then Admin > Users: Deactivate a test account (it is signed out and refused), then Activate it.
-- [x] **Teams** opens with all teams for a view-only person; a **typed signature** looks the same in the box and the document.
+**Check the 2026-11-30 fixes (rel-20261130-5, deployed, not yet confirmed)**
+- [ ] **Extension 3.7.2** with a person who is NOT switched on: the popup shows one steady "not switched on" message, no flicker, nothing
+      in Gmail or Calendar. Switch them on: the logo tab appears within a few minutes without reinstalling or reloading.
+- [ ] **View-only person:** no Edit/Delete on the company, contact and deal lists; no Save in the report builder.
+- [ ] **"+ Link record"** on an email offers only records related to the one open.
+- [ ] **Connect Google leaving a Gmail box unticked:** asks to reconnect, no error.
+- [ ] **Styles:** unused CSS was removed; look through the main screens in light and dark for anything that looks off.
+
+**Check on the live site** (earlier releases)
+- [ ] **Sign-in under our own address (2026-11-30):** the window shows musubi.econz.ai. If anyone still sees `redirect_uri_mismatch` on
+      2026-12-01, look again. Do not remove either redirect URI.
+- [x] Deactivate/Activate, Teams for view-only people, typed signature (confirmed 2026-11-30).
 1. [ ] **Organisation sign-in:** an `@econz.net` account that is new to the CRM sees the view-only banner, no admin screens or audit logs, and
        cannot save; an admin gets "New person waiting for a role", assigns a role, and the person can then work and connect Gmail.
 2. [ ] **Contracts on records:** a contact shows only the contracts they sign; a colleague who signs nothing shows "No contracts on file"; the
@@ -25,12 +30,12 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 3. [ ] **Audit logs** show a record being opened and edited. **Signature:** a drawn one looks the same in the document.
 4. [ ] **Support removal:** no Support entry in the sidebar, no Support Tickets card on record pages.
 
-**Decide** (raised 2026-11-27)
-5. [ ] What "+ Link record" on an email offers (section 7).
+**Decide**
+- [x] "+ Link record" offers what the activity forms offer (decided and deployed 2026-11-30).
+- [ ] Get the initial bundle under 700 kB? That needs the app's styles to load after sign-in instead of up front (section 7).
 
 **Next few days (small, in your hands)**
-8. [ ] **Package the extension again** (its theme changed 2026-11-24, after the 3.7.1 zip was built): bump the version, run
-       `deploy/package-extension.ps1`.
+8. [x] Extension packaged: `extension-dist/musubi-extension-3.7.2.zip` (2026-11-30).
 9. [ ] **Switch on the testers** at Admin > Extension access (only Super Admins have it unless more were added since), and give them the new
        extension zip (extract over the old folder and click reload on the card). Versions 3.5 and 3.6 show errors.
 10. [ ] **Send one test alert** (Monitoring > Alerting > Notification channels > Musubi alerts > Send test) so you know the email arrives and is not in spam.
@@ -53,7 +58,7 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 **When time allows**
 21. [ ] Spring Boot 3.5 upgrade: bring the branch up to date, test on a clone of the production database, then merge (section 4).
 22. [ ] Campaigns: footer postal address and bounce detection (section 6).
-23. [ ] Documentation that is now wrong: tester guide sign-in text, testing runbook, design system doc (section 8).
+23. [x] Tester guide, testing runbook and design system doc brought up to date (2026-11-30).
 24. [ ] Smaller items: single-use OAuth `state`, tests for the email-send and meeting-create access checks, remove Sheets/Drive scopes from the
        consent screen, Cloud Armor (section 2); frontend bundle over its size budget, frontend unit tests (none exist), extension sign-in
        refresh, optional backend behind the load balancer as `api.musubi.econz.ai`.
@@ -99,8 +104,9 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [ ] Known limit: the extension's sign-in lasts about an hour and is renewed only while a Musubi tab is open. If it lapses the
       panel asks to sign in (opens Musubi). Option for later: let the extension refresh quietly in a background tab, or hold a
       refresh token (a security trade-off; not done).
-- [ ] **The latest extension colours are not packaged** (changed 2026-11-24; the manifest and the zip are still 3.7.1). Bump the version
-      and run `deploy/package-extension.ps1` before handing it out or uploading it.
+- [x] **Version 3.7.2 (2026-11-30):** fixes the popup that flickered and tested the connection hundreds of times a minute (seen for people
+      not switched on), and open Gmail/Calendar tabs now notice a switch within a few minutes. Includes the current colours.
+      Anyone on an older version needs the new zip (extract over the old folder, reload the card).
 - [ ] Open mail/calendar tabs need one reload after installing (Chrome does not inject into already-open Google pages).
 - [x] **Who sees the extension is now chosen in Musubi (deployed 2026-11-23).** Admin > **Extension access**: one switch per person,
       search, "has it / does not" filter, bulk on/off for the people shown. Behind it is the permission `extension.use` (V78; only Super
@@ -142,7 +148,8 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       manager or team member, and contracts waiting for them go to RevOps. Activate restores sign-in (they connect Google again). Deleting
       still lets them sign up again, so use Deactivate to keep someone out.
 - [ ] Sub-domain addresses (for example `@demo.econz.net`) cannot sign up. Add them to `AUTH_ALLOWED_DOMAINS` only if wanted.
-- [ ] Some screens may still show an edit button to a view-only person (the server refuses the change). Hide them as they are found.
+- [x] View-only people get no change buttons (2026-11-30): list row Edit/Delete, ownership controls and report Save were the gaps found.
+      Hide any other as it is found (the server refuses the change anyway).
 - [ ] **Second project owner.** Only `pardhesh.m@econz.net` is owner, so the secrets cannot be recovered if that account is lost.
       DECIDED 2026-11-23: do it before real production use, not before test users.
 - [ ] **Remove the legacy browser-supplied Google token path** (`GoogleTokenService.resolveForRequest` /
@@ -263,7 +270,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [x] Bell: no dot wanted (decided 2026-11-30).
 - [x] Teams: view-only people see every active team and its members, and change nothing (deployed 2026-11-30).
 - [x] Typed signature: the signing box previews it in the same Times italic as the PDF and agreement view (deployed 2026-11-30).
-- [ ] Email "+ Link record" still offers what it did before (the activity forms now offer only related records). Change it too?
+- [x] Email "+ Link record" offers only related records, like the activity forms (2026-11-30).
 - [ ] Email/calendar log noise noted 2026-11-18 (check whether it still happens): dropped client connections logged as errors, a 404
       warning when stopping a calendar watch on reconnect, Gmail watch set up twice per send, three syncs per CRM-created event, a
       page serialisation warning.
@@ -286,16 +293,16 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       inline SVG; would need a hosted PNG); the old Econz logo files in `frontend/public` and
       `frontend/src/assets` are unused but kept on purpose (campaign emails may embed them by URL); the in-app colours now follow
       the Musubi design (see the theme redesign line above).
-- [ ] **Frontend bundle is over budget again:** 810 kB against 700 kB (production build 2026-11-30; it was 646 kB on 2026-11-23). The same
-      build warns that the confirm dialog is imported but unused on the signing page.
-- [ ] No frontend unit-test runner is installed (`ng test` has nothing to run); only the backend (851 tests) is covered.
+- [ ] **Frontend bundle:** 783 kB against a 700 kB budget (was 811; 189 to 186 kB compressed). Unused and overridden CSS was removed
+      on 2026-11-30. The rest is Angular, Firebase and 221 kB of global CSS; going under 700 means loading the app's styles after
+      sign-in, which needs a visual check of every screen.
+- [ ] `node frontend/scripts/check-colors.js` reports 124 colour literals outside `tokens.css`.
+- [ ] No frontend unit-test runner is installed (`ng test` has nothing to run); only the backend (862 tests) is covered.
 
 ## 8. Documentation
 - [ ] Before a release that maps a new or restored column, check it against the live database: unit tests and the health check do not notice
       a missing one (that broke the first 2026-11-30 release). A test that builds the schema from the migrations needs the baseline (section 4).
-- [ ] Tester guide, section 1 "Sign in", still says access is by invitation only. It is now any `@econz.net` account, view only until a role is given.
-- [ ] `docs/TESTING_RUNBOOK.md` is out of date: it calls Contracts a sample-data preview, says the bell is empty and that campaigns send nothing.
-- [ ] `docs/DESIGN_SYSTEM.md` describes the 2026-11-23 colours; update it for the aurora theme.
+- [x] Tester guide sign-in section, testing runbook and design system doc updated (2026-11-30).
 - [ ] Verify the tester guide's screen names against the real UI once more after the domain change.
 
 ## 9. Not wanted / decided against
@@ -311,7 +318,8 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
   screen changes (bell, profile, signatures, dashboard, campaigns form, contract filters, template editor, permissions buttons, short
   browser cache for reference lists); a contact shows only the contracts they sign.
 - 30: Support section removed; Deactivate/Activate users (V79); audit logs kept 12 months; view-only people see Teams; typed signature
-  font; agreement templates read the same on Windows and Linux builds.
+  font; agreement templates read the same on Windows and Linux builds; sign-in under musubi.econz.ai; extension 3.7.2 popup loop fixed;
+  missing Gmail permission asks to reconnect; related-only "+ Link record"; view-only buttons hidden; smaller CSS; docs updated.
 
 ## 10. Done earlier (2026-11-22 and 23)
 - 2026-11-23, committed (to be deployed by Pardhesh): wide emails scroll sideways inside their white paper (activity cards and the Emails tab) instead of being cut off at the right edge.
