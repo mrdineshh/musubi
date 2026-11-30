@@ -1,7 +1,7 @@
 # Musubi - to do
 
 The single to-do list. Last updated 2026-11-30. **Live: backend 00174-vc5, frontend 00196-ks4 (both rel-20261130-7, commit `c0e1ee0`),
-schema V80.** Rollback targets: backend 00173-smf, frontend 00195-7bq (V80 only adds tables, so rolling back is safe).
+schema V80.** Pushed to GitHub. Rollback targets: backend 00173-smf, frontend 00195-7bq (V80 only adds tables, so rolling back is safe).
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
@@ -11,6 +11,9 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 ---
 
 ## 0. Remaining, in the order to do them
+**Next**
+- [ ] **Spring Boot 3.5 upgrade** (section 4): redo it on a new branch, test, then decide about the database copy.
+
 **2026-11-30 fixes (rel-20261130-5 and -6)**
 - [x] Tested by the user 2026-11-30: good. Pushed to GitHub.
 
@@ -57,7 +60,7 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 20. [ ] Close the localhost access opened for the UI changes, once they are finished (section 2).
 
 **When time allows**
-21. [ ] Spring Boot 3.5 upgrade: bring the branch up to date, test on a clone of the production database, then merge (section 4).
+21. [ ] Spring Boot 3.5 upgrade (moved to "Next" above; details in section 4).
 22. [ ] Campaigns: footer postal address and bounce detection (section 6).
 23. [x] Tester guide, testing runbook and design system doc brought up to date (2026-11-30).
 24. [ ] Smaller items: single-use OAuth `state`, tests for the email-send and meeting-create access checks, remove Sheets/Drive scopes from the
@@ -209,8 +212,8 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       grouped into issues on Bugs > **Auto-detected** (Super Admins only; Resolve, Ignore, Reopen, Copy; reopens if seen again; removed
       after 90 days). Free text (log values, our own error messages, browser errors) is reduced to status codes and known technical words (`IssueSanitizer`).
       Switch off with `ISSUES_ENABLED=false`. The audit log records "Assistant response generated", never the question.
-      - [ ] Audit log: email subject lines are no longer recorded (2026-11-30); the entries written before still hold them until their 12 months
-            pass. Decide whether to clear those.
+      - [x] Audit log: email subject lines are no longer recorded (2026-11-30). Older entries keep theirs: not cleared, the data is
+            fake (decided 2026-11-30).
       - [ ] Phase 2: workflow checks about every 15 minutes (mailbox and calendar sync first, then campaign sending, then contract
             signed but deal not moved, stuck events) and request-loop detection.
       - [ ] Phase 3: AI explanation and ready-to-paste fix note, with a daily cap. No email alerts (decided).
@@ -222,11 +225,15 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       database can be rebuilt; take a manual backup first (`gcloud sql backups create --instance econz-crm-prod`).
 - [ ] A baseline migration (`V1`) generated with `pg_dump` from the real schema, so an EMPTY database can be built from
       scratch (the old SQL in `db/legacy` cannot).
-- [ ] **Spring Boot upgrade** is DONE on branch `chore/spring-boot-3.5` (Boot 3.5.16, spring-cloud-gcp 7.4.10, firebase-admin 9.12.0;
-      the old `gax` pins were what broke Pub/Sub: removed). All 753 unit tests passed when it was built; the branch is now far behind
-      `main` (78 commits on 2026-11-30), so merge `main` into it and run the tests again first. STILL TO DO before merging to `main`: boot it
-      against a clone of `econz-crm-prod`, click through sign-in, Gmail/Calendar sync (on the deployed clone, not locally), contracts
-      PDF, campaigns and the assistant, then merge and deploy.
+- [ ] **Spring Boot upgrade.** It was built on 2026-11-17 on a branch `chore/spring-boot-3.5` that was never pushed to GitHub; it was
+      lost when the project folder was cloned again on 2026-11-30. Nothing else depended on it and it is small to redo (all in
+      `backend/pom.xml`): Spring Boot 3.3.13 -> 3.5.16, `spring-cloud-gcp-starter-pubsub` 5.4.3 -> 7.4.10, `firebase-admin`
+      9.3.0 -> 9.12.0, and remove the two pinned `gax` / `gax-grpc` 2.48.0 dependencies (they dragged in an old protobuf that broke
+      the Pub/Sub classes). Check for newer patch versions, and **push the branch** this time. Steps:
+      (1) apply on a new branch from `main`; (2) all tests, plus start the whole backend against a temporary local database;
+      (3) with the user's approval, a temporary copy of `econz-crm-prod`: sign-in, Gmail/Calendar sync, contract PDFs, campaigns,
+      assistant. The copy holds saved Google connections, so the test app must not be able to send mail or change calendars: set that
+      up before creating it; (4) merge, deploy, delete the copy.
 - [ ] Flyway OSS 10.22 only lists PostgreSQL up to 17 (Cloud SQL is 18): works with a warning; upgrade when a version supports 18.
 - Working rule: one live database, `econz-crm-prod`. For major changes clone it to a temporary instance, test there, deploy,
   delete the clone (see `deploy/README.md`). Never run a local backend against prod; no Google flows on a clone.
@@ -329,7 +336,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
   screen changes (bell, profile, signatures, dashboard, campaigns form, contract filters, template editor, permissions buttons, short
   browser cache for reference lists); a contact shows only the contracts they sign.
 - 30: Support section removed; Deactivate/Activate users (V79); audit logs kept 12 months; view-only people see Teams; typed signature
-  font; agreement templates read the same on Windows and Linux builds; sign-in under musubi.econz.ai; extension 3.7.2 popup loop fixed;
+  font; agreement templates read the same on Windows and Linux builds; automatic bug finding phase 1 (V80); second project owner; sign-in under musubi.econz.ai; extension 3.7.2 popup loop fixed;
   missing Gmail permission asks to reconnect; sign-in no longer sends its token to Gmail setup; popup messages and
   sign-out; related-only "+ Link record" on all activities, with an access check on the server; view-only buttons hidden; smaller CSS; docs updated.
 
