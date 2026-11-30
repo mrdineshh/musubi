@@ -223,12 +223,22 @@
         try { start(); } catch (e) { console.warn('[Musubi] start failed', e); }
       }
     };
+    const ask = () => {
+      try {
+        if (!chrome?.runtime?.id) return;
+        chrome.runtime.sendMessage({ type: 'GET_ACCESS' }, (res) => {
+          if (chrome.runtime.lastError) return;
+          apply(!!(res && res.success && res.data && res.data.enabled));
+        });
+      } catch (e) { /* extension reloaded */ }
+    };
     try {
       if (!chrome?.runtime?.id) return;
-      chrome.runtime.sendMessage({ type: 'GET_ACCESS' }, (res) => {
-        if (chrome.runtime.lastError) return;
-        apply(!!(res && res.success && res.data && res.data.enabled));
-      });
+      ask();
+      // An open Gmail or Calendar tab notices a switch turned on or off without a reload (the answer is kept for a few
+      // minutes by the background worker, so asking again is cheap).
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) ask(); });
+      setInterval(() => { if (!document.hidden) ask(); }, 60000);
       chrome.storage.onChanged.addListener((changes, area) => {
         if (area === 'local' && changes.extensionAccess) apply(!!(changes.extensionAccess.newValue || {}).enabled);
       });

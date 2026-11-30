@@ -1406,6 +1406,7 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
    * Super Admin, Admin, Creator, or current Owner can assign ownership.
    */
   get canAssignOwner(): boolean {
+    if (this.rbac.isViewOnly()) return false;
     if (this.rbac.isAdmin()) return true;
     const currentUserId = this.rbac.profile()?.id;
     if (currentUserId) {
@@ -1420,6 +1421,7 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
    * Record creator is NOT allowed unless they are also the Primary Owner.
    */
   get canManageUserShares(): boolean {
+    if (this.rbac.isViewOnly()) return false;
     if (this.rbac.isAdmin()) return true;
     const currentUserId = this.rbac.profile()?.id;
     return !!currentUserId && !!this.currentOwner?.id && currentUserId === this.currentOwner.id;

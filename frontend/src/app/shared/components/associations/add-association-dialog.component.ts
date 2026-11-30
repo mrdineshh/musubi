@@ -1,8 +1,9 @@
 import { Component, Input, Output, EventEmitter, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AssociationApiService, CreateAssociationRequest, AssociationResponse, ObjectType } from '../../../core/services/api/association-api.service';
-import { CompanyApiService, Company } from '../../../core/services/api/company-api.service';
+import { Observable, forkJoin, map, of, catchError, switchMap } from 'rxjs';
+import { ObjectType } from '../../../core/services/api/association-api.service';
+import { CompanyApiService } from '../../../core/services/api/company-api.service';
 import { ContactApiService, Contact } from '../../../core/services/api/contact-api.service';
 import { DealApiService, Deal } from '../../../core/services/api/deal-api.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -31,8 +32,8 @@ interface RecordCandidate {
               </svg>
             </div>
             <div>
-              <h3 class="assoc-modal-title">{{ emailThreadId ? 'Link email conversation' : 'Add Association' }}</h3>
-              <p class="assoc-modal-subtitle">{{ emailThreadId ? 'Show this conversation on another record' : 'Associate ' + (fromDisplayName || fromObjectType) + ' with another record' }}</p>
+              <h3 class="assoc-modal-title">Link email conversation</h3>
+              <p class="assoc-modal-subtitle">Show this conversation on a related record</p>
             </div>
           </div>
           <button type="button" class="btn-close-assoc" (click)="cancel.emit()">×</button>
@@ -41,7 +42,7 @@ interface RecordCandidate {
         <form (ngSubmit)="submit()" class="assoc-modal-body">
           <!-- Step 1: Select Target Object Type -->
           <div class="form-group">
-            <label class="form-label">Associate With</label>
+            <label class="form-label">Link to</label>
             <div class="type-selector-pills">
               <button 
                 type="button" 
@@ -103,24 +104,9 @@ interface RecordCandidate {
               </div>
 
               <div *ngIf="filteredCandidates().length === 0" class="candidates-empty">
-                No matching {{ selectedTargetType() | lowercase }}s found.
+                No related {{ selectedTargetType() | lowercase }} to add
               </div>
             </div>
-          </div>
-
-          <!-- Step 3: Association Type -->
-          <div class="form-group">
-            <label class="form-label">Association Type</label>
-            <select class="form-control" [(ngModel)]="associationType" name="associationType" required>
-              <option value="ASSOCIATED_WITH">Associated With</option>
-              <option value="PARTNERSHIP">Partnership</option>
-              <option value="INVESTOR">Investor / Investment</option>
-              <option value="VENDOR">Vendor / Supplier</option>
-              <option value="ADVISOR">Advisor / Consultant</option>
-              <option value="AFFILIATE">Affiliate</option>
-              <option value="PARENT_COMPANY">Parent Company</option>
-              <option value="SUBSIDIARY">Subsidiary</option>
-            </select>
           </div>
 
           <div class="assoc-modal-footer">
@@ -128,7 +114,7 @@ interface RecordCandidate {
               Cancel
             </button>
             <button type="submit" class="btn btn-primary" [disabled]="!selectedRecordId() || submitting()">
-              {{ submitting() ? 'Creating...' : 'Create Association' }}
+              {{ submitting() ? 'Linking...' : 'Link' }}
             </button>
           </div>
         </form>
@@ -333,16 +319,17 @@ interface RecordCandidate {
   `]
 })
 export class AddAssociationDialogComponent implements OnInit {
-  @Input({ required: true }) fromObjectType!: ObjectType;
-  @Input({ required: true }) fromRecordId!: string;
-  @Input() fromDisplayName?: string;
-  /** When set, the record is linked to this EMAIL conversation (CRM id or Gmail thread id) instead of to an activity. */
-  @Input() emailThreadId?: string;
+  /** The record whose timeline the conversation is being viewed on: only its related records can be linked. */
+  @Input({ required: true }) baseType!: ObjectType;
+  @Input({ required: true }) baseId!: string;
+  /** The conversation (CRM id or Gmail thread id). */
+  @Input({ required: true }) emailThreadId!: string;
+  /** Records the conversation is linked to already: not offered again. */
+  @Input() linked: readonly { toObjectType: string; toRecordId: string }[] = [];
 
-  @Output() saved = new EventEmitter<AssociationResponse>();
+  @Output() saved = new EventEmitter<void>();
   @Output() cancel = new EventEmitter<void>();
 
-  private assocApi = inject(AssociationApiService);
   private companyApi = inject(CompanyApiService);
   private contactApi = inject(ContactApiService);
   private dealApi = inject(DealApiService);
@@ -352,104 +339,80 @@ export class AddAssociationDialogComponent implements OnInit {
   selectedTargetType = signal<ObjectType>('COMPANY');
   selectedRecordId = signal<string | null>(null);
   searchQuery = '';
-  associationType = 'ASSOCIATED_WITH';
   submitting = signal(false);
-  loadingCandidates = signal(false);
-
-  allCompanies = signal<Company[]>([]);
-  allContacts = signal<Contact[]>([]);
-  allDeals = signal<Deal[]>([]);
+  loadingCandidates = signal(true);
+  private related = signal<RecordCandidate[]>([]);
 
   ngOnInit() {
-    // Default target type to something other than current record type
-    if (this.fromObjectType === 'COMPANY') {
-      this.selectedTargetType.set('CONTACT');
-    } else if (this.fromObjectType === 'CONTACT') {
-      this.selectedTargetType.set('COMPANY');
-    } else if (this.fromObjectType === 'DEAL') {
-      this.selectedTargetType.set('COMPANY');
+    this.selectedTargetType.set(this.baseType === 'CONTACT' ? 'COMPANY' : 'CONTACT');
+    this.loadRelated().subscribe(records => {
+      const taken = new Set(this.linked.map(a => `${a.toObjectType}:${a.toRecordId}`));
+      const seen = new Set<string>();
+      this.related.set(records.filter(r => {
+        const key = `${r.type}:${r.id}`;
+        if (taken.has(key) || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      }));
+      this.loadingCandidates.set(false);
+    });
+  }
+
+  /** The same records the activity forms offer for this company, contact or deal. A failed lookup just offers less. */
+  private loadRelated(): Observable<RecordCandidate[]> {
+    const none = () => of([] as RecordCandidate[]);
+    const all = (...sources: Observable<RecordCandidate[]>[]) =>
+      forkJoin(sources.map(source => source.pipe(catchError(none)))).pipe(map(lists => lists.flat()));
+    const company = (id: string, name?: string): RecordCandidate => ({ id, name: name || 'Company', type: 'COMPANY' });
+    const contacts = (list: unknown): RecordCandidate[] => ((list || []) as Contact[]).map(c => ({
+      id: c.id, name: `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.email || 'Contact',
+      subtitle: c.jobTitle || c.email, type: 'CONTACT'
+    }));
+    const deals = (list: unknown): RecordCandidate[] => ((list || []) as Deal[]).map(d => ({
+      id: d.id, name: d.dealName, subtitle: d.dealStage, type: 'DEAL'
+    }));
+    const id = this.baseId;
+
+    if (this.baseType === 'COMPANY') {
+      return all(
+        this.companyApi.get(id).pipe(map(r => r.data ? [company(id, r.data.companyName)] : [])),
+        this.companyApi.getContacts(id).pipe(map(r => contacts(r.data))),
+        this.companyApi.getDeals(id).pipe(map(r => deals(r.data))));
     }
-    this.loadCandidates();
+    if (this.baseType === 'CONTACT') {
+      const own = this.contactApi.get(id).pipe(switchMap(r => {
+        if (!r.data) return none();
+        const self = contacts([r.data]);
+        const companyId = r.data.companyId || r.data.company?.id;
+        if (!companyId) return of(self);
+        const employer = company(companyId, r.data.companyName || r.data.company?.companyName);
+        return this.companyApi.getContacts(companyId).pipe(
+          map(c => contacts(c.data)),
+          catchError(none),
+          map(colleagues => [...self, employer, ...colleagues]));
+      }));
+      return all(own, this.contactApi.getDeals(id).pipe(map(r => deals(r.data))));
+    }
+    return all(
+      this.dealApi.get(id).pipe(map(r => {
+        if (!r.data) return [];
+        const companyId = r.data.companyId || r.data.company?.id;
+        const self = deals([r.data]);
+        return companyId ? [...self, company(companyId, r.data.companyName || r.data.company?.companyName)] : self;
+      })),
+      this.dealApi.getContacts(id).pipe(map(r => contacts(r.data))));
   }
 
   selectTargetType(type: ObjectType) {
     this.selectedTargetType.set(type);
     this.selectedRecordId.set(null);
-    this.loadCandidates();
-  }
-
-  loadCandidates() {
-    this.loadingCandidates.set(true);
-    const target = this.selectedTargetType();
-
-    if (target === 'COMPANY' && this.allCompanies().length === 0) {
-      this.companyApi.list({ size: 100 }).subscribe({
-        next: (res) => {
-          this.allCompanies.set(res.data.content);
-          this.loadingCandidates.set(false);
-        },
-        error: () => this.loadingCandidates.set(false)
-      });
-    } else if (target === 'CONTACT' && this.allContacts().length === 0) {
-      this.contactApi.list({ size: 100 }).subscribe({
-        next: (res) => {
-          this.allContacts.set(res.data.content);
-          this.loadingCandidates.set(false);
-        },
-        error: () => this.loadingCandidates.set(false)
-      });
-    } else if (target === 'DEAL' && this.allDeals().length === 0) {
-      this.dealApi.list({ size: 100 }).subscribe({
-        next: (res) => {
-          this.allDeals.set(res.data.content);
-          this.loadingCandidates.set(false);
-        },
-        error: () => this.loadingCandidates.set(false)
-      });
-    } else {
-      this.loadingCandidates.set(false);
-    }
   }
 
   filteredCandidates(): RecordCandidate[] {
-    const target = this.selectedTargetType();
     const query = this.searchQuery.toLowerCase().trim();
-
-    if (target === 'COMPANY') {
-      return this.allCompanies()
-        .filter(c => c.id !== this.fromRecordId)
-        .filter(c => !query || c.companyName.toLowerCase().includes(query) || (c.domain && c.domain.toLowerCase().includes(query)))
-        .map(c => ({
-          id: c.id,
-          name: c.companyName,
-          subtitle: c.domain || c.industry,
-          type: 'COMPANY' as ObjectType
-        }));
-    } else if (target === 'CONTACT') {
-      return this.allContacts()
-        .filter(c => c.id !== this.fromRecordId)
-        .filter(c => {
-          const fullName = `${c.firstName} ${c.lastName}`.toLowerCase();
-          return !query || fullName.includes(query) || (c.email && c.email.toLowerCase().includes(query));
-        })
-        .map(c => ({
-          id: c.id,
-          name: `${c.firstName} ${c.lastName}`,
-          subtitle: c.jobTitle || c.email,
-          type: 'CONTACT' as ObjectType
-        }));
-    } else if (target === 'DEAL') {
-      return this.allDeals()
-        .filter(d => d.id !== this.fromRecordId)
-        .filter(d => !query || d.dealName.toLowerCase().includes(query))
-        .map(d => ({
-          id: d.id,
-          name: d.dealName,
-          subtitle: d.dealStage,
-          type: 'DEAL' as ObjectType
-        }));
-    }
-    return [];
+    return this.related()
+      .filter(r => r.type === this.selectedTargetType())
+      .filter(r => !query || r.name.toLowerCase().includes(query) || (r.subtitle || '').toLowerCase().includes(query));
   }
 
   submit() {
@@ -457,39 +420,15 @@ export class AddAssociationDialogComponent implements OnInit {
     if (!toId) return;
 
     this.submitting.set(true);
-
-    if (this.emailThreadId) {
-      this.commApi.addThreadAssociation(this.emailThreadId, this.selectedTargetType(), toId).subscribe({
-        next: (res) => {
-          this.submitting.set(false);
-          this.toast.success('Email conversation linked.');
-          this.saved.emit(res.data as unknown as AssociationResponse);
-        },
-        error: (err) => {
-          this.submitting.set(false);
-          this.toast.error(err.error?.error?.message || err.error?.message || 'Failed to link the conversation.');
-        }
-      });
-      return;
-    }
-
-    const req: CreateAssociationRequest = {
-      fromObjectType: this.fromObjectType,
-      fromRecordId: this.fromRecordId,
-      toObjectType: this.selectedTargetType(),
-      toRecordId: toId,
-      associationType: this.associationType
-    };
-
-    this.assocApi.create(req).subscribe({
-      next: (res) => {
+    this.commApi.addThreadAssociation(this.emailThreadId, this.selectedTargetType(), toId).subscribe({
+      next: () => {
         this.submitting.set(false);
-        this.toast.success('Association created successfully.');
-        this.saved.emit(res.data);
+        this.toast.success('Email conversation linked.');
+        this.saved.emit();
       },
       error: (err) => {
         this.submitting.set(false);
-        this.toast.error(err, 'Failed to create association.');
+        this.toast.error(err.error?.error?.message || err.error?.message || 'Failed to link the conversation.');
       }
     });
   }

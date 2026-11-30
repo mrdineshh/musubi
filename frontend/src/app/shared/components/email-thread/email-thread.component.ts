@@ -100,10 +100,10 @@ export interface ReplyContext {
 
         <crm-add-association-dialog
           *ngIf="showLinkDialog()"
-          fromObjectType="ACTIVITY"
-          [fromRecordId]="latestMsg()?.id || ''"
+          [baseType]="entityType"
+          [baseId]="entityId"
           [emailThreadId]="gmailThreadId()"
-          [fromDisplayName]="subject()"
+          [linked]="latestMsg()?.associations || []"
           (saved)="onLinked()"
           (cancel)="showLinkDialog.set(false)">
         </crm-add-association-dialog>
@@ -786,6 +786,9 @@ export class EmailThreadComponent {
   @Input({ required: true })
   set threadActivities(value: ActivityResponse[]) { this.threadActivitiesSignal.set(value ?? []); }
   get threadActivities(): ActivityResponse[] { return this.threadActivitiesSignal(); }
+  /** The record whose timeline this conversation is shown on. */
+  @Input({ required: true }) entityType!: ObjectType;
+  @Input({ required: true }) entityId!: string;
   /** Whether the current user can reply (has activity.create permission). */
   @Input() canReply = true;
 

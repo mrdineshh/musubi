@@ -225,9 +225,6 @@
   /* 3 ─ Text */
   --text-primary: #F1F7FB;
   --text-heading: #FFFFFF;
-  --text-label: #D2E1EA;
-  --text-secondary: #A9BDCA;
-  --text-muted: #8CA3B3;
   --text-disabled: #5E7487;
   --text-on-primary: #03241D;
   --accent: #3DDC84;
@@ -287,8 +284,6 @@
   --shadow-pop: 0 18px 40px -12px rgba(0, 0, 0, 0.65), 0 6px 14px -6px rgba(0, 0, 0, 0.40);
 
   /* 8 ─ Gradients */
-  --gradient-primary: linear-gradient(135deg, #12B5C9 0%, #3DDC84 100%);
-  --gradient-primary-hover: linear-gradient(135deg, #1CC8DC 0%, #52EB98 100%);
   --gradient-brand: linear-gradient(135deg, #12B5C9 0%, #3DDC84 100%);
   --gradient-surface: linear-gradient(180deg, #0F1531 0%, #0F1531 100%);
 

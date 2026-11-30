@@ -434,6 +434,8 @@ function meetingType(a: ActivityResponse): string {
           <crm-email-thread
             *ngIf="item.kind === 'thread'"
             [threadActivities]="item.activities"
+            [entityType]="entityType"
+            [entityId]="entityId"
             [canReply]="effectiveCanCreate"
             (messageClick)="openDetailModal($event)"
             (threadSynced)="loadActivities()"

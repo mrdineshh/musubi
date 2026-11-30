@@ -160,7 +160,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         }
 
         case 'GET_ACCESS': {
-          sendResponse({ success: true, data: { enabled: await refreshAccess(false) } });
+          sendResponse({ success: true, data: { enabled: await refreshAccess(!!(payload && payload.force)) } });
           break;
         }
 
@@ -250,14 +250,15 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
         case 'TEST_CONNECTION': {
           // Test auth / ping by querying status or user profile
-          const { token } = await getConfig();
+          const { token, user } = await getConfig();
           if (!token) {
             sendResponse({ success: false, error: 'No Auth Token set. Please login or paste your Firebase/CRM JWT token.' });
             return;
           }
           const res = await apiFetch('/api/v1/users/me', 'GET');
           if (res && res.success && res.data) {
-            await chrome.storage.local.set({ currentUser: res.data });
+            // Testing only reads: the signed-in person is saved by the web app, and here only if nothing is saved yet.
+            if (!user || !user.email) await chrome.storage.local.set({ currentUser: res.data });
             sendResponse({ success: true, message: `Connected to CRM as ${res.data.displayName || res.data.email}` });
             break;
           }

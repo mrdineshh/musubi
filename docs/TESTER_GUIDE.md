@@ -5,7 +5,9 @@ Thank you for testing. This page tells you how to get started and how to report 
 ## 1. Sign in
 1. Open the CRM: **https://musubi.econz.ai**
 2. Click **Sign in with Google** and use your **@econz.net** account.
-3. If you see "Your email address is not registered", ask the person who invited you to add your account - access is by invitation only.
+3. Any **@econz.net** account can sign in. The first time, you are **view only** (a banner says so): you can look around but not change
+   anything. The administrators are told you are waiting; once one of them gives you a role you can work and connect Google.
+4. If you are signed out and told your account is deactivated, an administrator has blocked it.
 
 ## 2. Connect Google (needed for email and calendar sync)
 1. Open **Profile** (top right), then **Google Integrations**, and find the **Google connection** section (**Google account** card).
@@ -29,7 +31,7 @@ Thank you for testing. This page tells you how to get started and how to report 
 7. Open an email: the panel shows whether the sender is already a contact. You can create a contact from an email, and the whole
    conversation is added to Musubi.
 
-If the panel says **Connect Google in CRM > Profile**, follow section 2 above.
+If the panel says **Connect Google in CRM > Profile**, follow section 2 above. When you connect, tick every permission Google asks for.
 
 > **The extension is switched on person by person** (an administrator does it under **Extension access** in Musubi). If you installed it
 > but no Musubi logo tab appears in Gmail or Calendar after you have signed in at https://musubi.econz.ai, you have not been switched on
@@ -52,7 +54,7 @@ If the panel says **Connect Google in CRM > Profile**, follow section 2 above.
 ## 5. Things you may notice (these are expected)
 - This is a test system: the data in it is fake, and it may be cleared before go-live.
 - Econz team members (@econz.net addresses) cannot be added as contacts: contacts are customers and prospects. Use outside addresses for test contacts, and for a contract's signing authority.
-- You only see records you own, created, or that were shared with you, depending on your role.
+- Once you have a role, you only see records you own, created, or that were shared with you, depending on that role.
 
 ## 6. Reporting a problem
 Please include:

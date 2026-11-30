@@ -107,7 +107,9 @@ type Mode = 'list' | 'summary';
           </div>
 
           <button class="btn btn-ghost btn-sm" (click)="newReport()" title="Start a blank report">New</button>
-          <button class="btn btn-ghost btn-sm" (click)="openSaveDialog()">Save</button>
+          @if (!rbac.isViewOnly()) {
+            <button class="btn btn-ghost btn-sm" (click)="openSaveDialog()">Save</button>
+          }
           <button class="btn btn-primary btn-sm rb-run" (click)="run(true)" [disabled]="loading()">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
             {{ loading() ? 'Running…' : 'Run report' }}

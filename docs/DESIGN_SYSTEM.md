@@ -1,6 +1,7 @@
 # Musubi design system (colour and theme)
 
-Done 2026-11-23. The in-app colours now follow the Musubi logo and the login page, in both Light and Dark.
+First done 2026-11-23 from the Musubi logo and the login page; repainted 2026-11-24/25 with the **aurora** palette (mint, teal and
+ocean), in both Light and Dark. `tokens.css` is the source of truth for every value.
 
 ## The one rule
 
@@ -8,7 +9,9 @@ Done 2026-11-23. The in-app colours now follow the Musubi logo and the login pag
 write a hex/rgb colour. A theme is just a set of values for the same names: light under `:root`, dark under
 `:root[data-theme='dark']`. There is no separate dark stylesheet and no per-component dark branch.
 
-Check it any time: `node frontend/scripts/check-colors.js` (fails if a colour literal appears outside `tokens.css`; neutral shadows and white-on-fill overlays are allowed).
+Check it any time: `node frontend/scripts/check-colors.js` (fails if a colour literal appears outside `tokens.css`; neutral shadows and
+white-on-fill overlays are allowed). **As of 2026-11-30 it reports 124 literals** added since the aurora round; move them to tokens
+when those styles are next touched.
 
 ## What the audit found (before)
 
@@ -18,11 +21,17 @@ Check it any time: `node frontend/scripts/check-colors.js` (fails if a colour li
 - Text contrast: 206 failing text runs in light and 238+ in dark (muted/disabled greys used as body captions, the action
   blue used as link text, light violet/amber used as text).
 
-## Now
+## After the first round (2026-11-23; not re-measured since the aurora palette)
 
 - No colour literals outside `tokens.css`, except the logo/sign-in/sign-page/email-render components (self-contained on purpose), signature ink and editor defaults, neutral shadows and white overlays.
 - 0 failing text runs out of 7,138 checked, on 29 pages in both themes (WCAG AA: 4.5 normal text, 3 large text).
 - Dark files and the generator script are deleted.
+
+## The aurora palette
+- Light: canvas `#F2F8FB`, white panels, ink `#0B1B2B`. The action colour `--primary` is mint-teal (`#38D6A6`) with dark text on it
+  (`--text-on-primary`); links and icons use blue `--brand-text`.
+- Soft mint and blue washes in the canvas corners (`--wash`); gradients run mint to sky to blue.
+- Charts use the mint, teal and ocean `--viz-*` set.
 
 ## Token layers (order inside `tokens.css`)
 

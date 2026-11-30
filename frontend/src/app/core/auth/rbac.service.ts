@@ -33,6 +33,8 @@ export class RbacService {
   readonly isSalesManager = computed(() => this._profile()?.role === 'SALES_MANAGER');
   readonly isSalesRepresentative = computed(() => this._profile()?.role === 'SALES_REPRESENTATIVE');
   readonly isMarketing = computed(() => this._profile()?.role === 'MARKETING');
+  /** Signed in but not given a role yet: may look, may change nothing. */
+  readonly isViewOnly = computed(() => this._profile()?.role === 'NO_ROLE');
   readonly isUser = computed(() => this._profile()?.role === 'SALES_REPRESENTATIVE');
 
   /** The profile request in flight (or finished), so a reload asks for it once and every guard waits on it. */

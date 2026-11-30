@@ -21,14 +21,19 @@ document.addEventListener('DOMContentLoaded', () => {
   const userDisplayEmail = document.getElementById('user-display-email');
   const toast = document.getElementById('toast');
 
-  // Load existing config & render
-  function loadAndRender() {
+  const RETEST_PAUSE_MS = 10000;
+  let testing = false;
+  let connected = false;
+  let lastTestAt = 0;
+
+  // Draws who is signed in; the connection is only tested when asked to (opening, the Test button, a sign-in or out).
+  function loadAndRender(andTest) {
     chrome.runtime.sendMessage({ type: 'GET_CONFIG' }, (res) => {
       if (!res || !res.success) return;
       const config = res.data;
 
       renderAuthState(config.token, config.user);
-      testConnection();
+      if (andTest) testConnection();
     });
   }
 
@@ -71,7 +76,6 @@ document.addEventListener('DOMContentLoaded', () => {
   btnLogout?.addEventListener('click', () => {
     chrome.runtime.sendMessage({ type: 'LOGOUT' }, () => {
       showToast('Signed out from extension.');
-      loadAndRender();
     });
   });
 
@@ -80,24 +84,36 @@ document.addEventListener('DOMContentLoaded', () => {
     testConnection();
   });
 
+  function showStatus(kind, text) {
+    statusDot.className = kind ? `status-dot ${kind}` : 'status-dot';
+    statusText.textContent = text;
+  }
+
+  function finishTest(ok, kind, text) {
+    testing = false;
+    connected = ok;
+    showStatus(kind, text);
+  }
+
   function testConnection() {
-    statusDot.className = 'status-dot';
-    statusText.textContent = 'Testing connection...';
+    if (testing) return;
+    testing = true;
+    lastTestAt = Date.now();
+    showStatus('', 'Testing connection...');
 
     chrome.runtime.sendMessage({ type: 'TEST_CONNECTION' }, (res) => {
-      if (res && res.success) {
-        statusDot.className = 'status-dot connected';
-        statusText.textContent = 'Connected to CRM';
-        // The panels in Gmail and Calendar only show for people an administrator has selected.
-        chrome.runtime.sendMessage({ type: 'GET_ACCESS' }, (a) => {
-          if (a && a.success && a.data && a.data.enabled === false) {
-            statusText.textContent = 'Connected, but the extension is not switched on for your account. Ask an administrator.';
-          }
-        });
-      } else {
-        statusDot.className = 'status-dot error';
-        statusText.textContent = res ? (res.error || 'Connection failed') : 'Connection failed';
+      if (!res || !res.success) {
+        finishTest(false, 'error', res ? (res.error || 'Connection failed') : 'Connection failed');
+        return;
       }
+      // The panels in Gmail and Calendar only show for people an administrator has selected. Ask the server now (not
+      // the remembered answer), so a switch that was just turned on is seen at once. One message, shown once.
+      chrome.runtime.sendMessage({ type: 'GET_ACCESS', payload: { force: true } }, (a) => {
+        const off = a && a.success && a.data && a.data.enabled === false;
+        finishTest(true, 'connected', off
+          ? 'Connected, but the extension is not switched on for your account. Ask an administrator.'
+          : 'Connected to CRM');
+      });
     });
   }
 
@@ -110,12 +126,16 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // React in real-time if auth changes in background/storage
+  // A test must never be the reason for the next test: saved user details only redraw the card, and a renewed token
+  // is tested again only if we were not connected (and not more often than every few seconds).
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && (changes.authToken || changes.currentUser)) {
-      loadAndRender();
-    }
+    if (area !== 'local' || !(changes.authToken || changes.currentUser)) return;
+    const token = changes.authToken;
+    const signedInOrOut = !!token && !!token.oldValue !== !!token.newValue;
+    const retry = !!token && !!token.newValue && !connected && Date.now() - lastTestAt > RETEST_PAUSE_MS;
+    loadAndRender(signedInOrOut || retry);
   });
 
   // Initialize
-  loadAndRender();
+  loadAndRender(true);
 });

@@ -52,6 +52,14 @@ public class GmailWatchController {
                 gmailService.markReauthRequired(currentUser, msg);
                 throw new com.econz.crm.googleauth.GoogleReauthRequiredException(msg);
             }
+            if (missingPermission(e)) {
+                // The person connected Google but left a Gmail box unticked: only connecting again can fix that.
+                log.warn("[GmailWatchController] Gmail permission missing for userId={} - marking REAUTH_REQUIRED",
+                        currentUser.getId());
+                String msg = "Gmail access was not fully allowed. Reconnect Google and tick every permission.";
+                gmailService.markReauthRequired(currentUser, msg);
+                throw new com.econz.crm.googleauth.GoogleReauthRequiredException(msg);
+            }
             log.error("[GmailWatchController] Setup failed for userId={}: {}", currentUser.getId(), e.getMessage());
             return ResponseEntity.internalServerError()
                     .body(Map.of("error", "Failed to set up Gmail Watch: " + e.getMessage()));
@@ -60,6 +68,12 @@ public class GmailWatchController {
             return ResponseEntity.internalServerError()
                     .body(Map.of("error", "Failed to set up Gmail Watch: " + e.getMessage()));
         }
+    }
+
+    /** A 403 because the saved grant lacks a Gmail scope (other 403s, such as quota limits, stay errors). */
+    static boolean missingPermission(com.google.api.client.googleapis.json.GoogleJsonResponseException e) {
+        if (e.getStatusCode() != 403 || e.getDetails() == null || e.getDetails().getErrors() == null) return false;
+        return e.getDetails().getErrors().stream().anyMatch(error -> "insufficientPermissions".equals(error.getReason()));
     }
 
     /** Get current Gmail Watch status for the authenticated user. */
