@@ -1,42 +1,59 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-11-23, late evening. **Live: backend 00165-ttm (rel-20261123-5), frontend 00175-tv4 (rel-20261123-9), schema V78;
-everything committed and pushed, git tree clean.** Rollback targets: backend 00164-n9r, frontend 00173-rch (the V78 migration only adds a permission, so rolling
-the code back is safe). Tick an item off or delete it once it is done and checked.
+The single to-do list. Last updated 2026-11-30. **Live: backend 00169-vfs, frontend 00190-gvf (both rel-20261130-1), schema V78;
+the code is committed and pushed (`0693941`).** Rollback targets: backend 00168-ggc, frontend 00189-225 (no database change between them).
+Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
-Sections: 1 Go-live (do next) · 2 Security and access · 3 Operations · 4 Data and platform · 5 Product: Contracts ·
+Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platform · 5 Product: Contracts ·
 6 Product: Campaigns · 7 Product: everything else · 8 Documentation · 9 Not wanted / decided against · 10-11 Done recently
 
 ---
 
 ## 0. Remaining, in the order to do them
+**Check on the live site** (deployed, nobody has confirmed them signed in yet)
+1. [ ] **Organisation sign-in:** an `@econz.net` account that is new to the CRM sees the view-only banner, no admin screens or audit logs, and
+       cannot save; an admin gets "New person waiting for a role", assigns a role, and the person can then work and connect Gmail.
+2. [ ] **Contracts on records:** a contact shows only the contracts they sign; a colleague who signs nothing shows "No contracts on file"; the
+       signing authority's name on a contract opens that contact.
+3. [ ] **Audit logs** show a record being opened and edited. **Signature:** a drawn one looks the same in the document.
+4. [ ] **Support removal:** no Support entry in the sidebar, no Support Tickets card on record pages.
+
+**Decide** (raised 2026-11-27)
+5. [ ] What "+ Link record" on an email offers (section 7).
+
+**Built, waiting for commit and deploy** (decided 2026-11-30): audit log entries kept 12 months; view-only people can see Teams; Deactivate /
+Activate on the Users page (blocked accounts); typed signature shown in the document's italic.
+
 **Next few days (small, in your hands)**
-1. [ ] **Switch on the testers** at Admin > Extension access (only Super Admins have it now), and give them extension **3.7.1**
-       (`extension-dist/musubi-extension-3.7.1.zip`; extract over the old folder and click reload on the card). Older versions (3.5, 3.6) show errors.
-2. [ ] **Look at what was deployed today** in both themes (nobody has seen it in a browser yet): the redesigned Extension access page (fixed frame,
-       scrolling list, search, 10 per page), the new sidebar icons, "Musubi Assist" naming, the roomy white email paper in dark mode, the navy
-       extension tab in Gmail and Calendar. Tell me what still looks wrong and I fix it.
-3. [ ] **Send one test alert** (Monitoring > Alerting > Notification channels > Musubi alerts > Send test) so you know the email arrives and is not in spam.
-4. [ ] **Privacy page contact details:** give me Econz's postal address and a privacy email if legal wants them on https://musubi.econz.ai/privacy.
+8. [ ] **Package the extension again** (its theme changed 2026-11-24, after the 3.7.1 zip was built): bump the version, run
+       `deploy/package-extension.ps1`.
+9. [ ] **Switch on the testers** at Admin > Extension access (only Super Admins have it unless more were added since), and give them the new
+       extension zip (extract over the old folder and click reload on the card). Versions 3.5 and 3.6 show errors.
+10. [ ] **Send one test alert** (Monitoring > Alerting > Notification channels > Musubi alerts > Send test) so you know the email arrives and is not in spam.
+11. [ ] **Privacy page contact details:** give me Econz's postal address and a privacy email if legal wants them on https://musubi.econz.ai/privacy.
 
 **Chrome Web Store and everyone-gets-it rollout** (details in section 1)
-5. [ ] Register the Web Store developer account (US$5, company Google account); create the reviewer test account (switched on, fake contacts); record a 2-minute
+12. [ ] Register the Web Store developer account (US$5, company Google account); create the reviewer test account (switched on, fake contacts); record a 2-minute
        video; take 1 to 5 screenshots; a support email.
-6. [ ] Upload the zip as a Private item, submit, wait for review; then keep the extension ID (or add the new one to `CORS_ALLOWED_EXTENSION_IDS`).
-7. [ ] Ask the Workspace admin to force-install the extension for the organisation by ID. From then on updates are: bump the version, upload, review.
+13. [ ] Upload the zip as a Private item, submit, wait for review; then keep the extension ID (or add the new one to `CORS_ALLOWED_EXTENSION_IDS`).
+14. [ ] Ask the Workspace admin (we still need to know who that is) to force-install the extension for the organisation by ID. From then on updates
+       are: bump the version, upload, review.
 
 **Before real production use** (not before test users, decided 2026-11-23)
-8. [ ] Second project owner. 9. [ ] A dedicated database user instead of `postgres`. 10. [ ] Baseline migration (`V1`) and then clear the fake data
-       (manual backup first). 11. [ ] Real list prices, Google Cloud SKUs, agreement wording check, sales incentive rule, signer designation (section 5).
-12. [ ] Remove the legacy browser Google token path once everyone has connected Google (section 2). 13. [ ] Re-add `localhost` to Firebase and CORS only if you want local sign-in.
+15. [ ] Second project owner. 16. [ ] A dedicated database user instead of `postgres`. 17. [ ] Baseline migration (`V1`) and then clear the fake data
+       (manual backup first). 18. [ ] Real list prices, Google Cloud SKUs, agreement wording check, sales incentive rule, signer designation,
+       real account managers (section 5).
+19. [ ] Remove the legacy browser Google token path once everyone has connected Google (section 2).
+20. [ ] Close the localhost access opened for the UI changes, once they are finished (section 2).
 
 **When time allows**
-14. [ ] Spring Boot 3.5 upgrade: test on a clone of the production database, then merge (branch `chore/spring-boot-3.5`, section 4).
-15. [ ] Campaigns: footer postal address and bounce detection (section 6). 16. [x] Support / Tickets sample pages removed 2026-11-30.
-17. [ ] Smaller security items: single-use OAuth `state`, tests for the email-send and meeting-create access checks, remove Sheets/Drive scopes from the
-       consent screen, Cloud Armor (section 2). 18. [ ] Frontend unit tests (none exist), tester guide screen names check, extension sign-in refresh, optional
-       backend behind the load balancer as `api.musubi.econz.ai`.
+21. [ ] Spring Boot 3.5 upgrade: bring the branch up to date, test on a clone of the production database, then merge (section 4).
+22. [ ] Campaigns: footer postal address and bounce detection (section 6).
+23. [ ] Documentation that is now wrong: tester guide sign-in text, testing runbook, design system doc (section 8).
+24. [ ] Smaller items: single-use OAuth `state`, tests for the email-send and meeting-create access checks, remove Sheets/Drive scopes from the
+       consent screen, Cloud Armor (section 2); frontend bundle over its size budget, frontend unit tests (none exist), extension sign-in
+       refresh, optional backend behind the load balancer as `api.musubi.econz.ai`.
 
 ---
 
@@ -79,6 +96,8 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [ ] Known limit: the extension's sign-in lasts about an hour and is renewed only while a Musubi tab is open. If it lapses the
       panel asks to sign in (opens Musubi). Option for later: let the extension refresh quietly in a background tab, or hold a
       refresh token (a security trade-off; not done).
+- [ ] **The latest extension colours are not packaged** (changed 2026-11-24; the manifest and the zip are still 3.7.1). Bump the version
+      and run `deploy/package-extension.ps1` before handing it out or uploading it.
 - [ ] Open mail/calendar tabs need one reload after installing (Chrome does not inject into already-open Google pages).
 - [x] **Who sees the extension is now chosen in Musubi (deployed 2026-11-23).** Admin > **Extension access**: one switch per person,
       search, "has it / does not" filter, bulk on/off for the people shown. Behind it is the permission `extension.use` (V78; only Super
@@ -112,6 +131,15 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       Self-hosted CRX force-install is possible but needs managed browsers and our own update server: not recommended.
 
 ## 2. Security and access
+- [x] **Organisation sign-in (deployed 2026-11-27):** any verified `@econz.net` address can sign in; with no role the person is view only
+      (companies, contacts, deals, activities, contracts, campaigns, reports, dashboard; no admin screens or audit logs) until an admin
+      assigns one. Admins are notified. "Add User" is gone. No Viewer role exists.
+- [x] **Blocking a person: Deactivate** (built 2026-11-30, **not deployed yet**). Beside Delete on Admin > Users. The account and records
+      stay; the person is refused on every request and signed out; running campaigns pause, Google is disconnected, they are not offered
+      as owner, manager or team member, and contracts waiting for them go to RevOps. Activate restores sign-in (they connect Google
+      again). Deleting still lets them sign up again, so use Deactivate to keep someone out.
+- [ ] Sub-domain addresses (for example `@demo.econz.net`) cannot sign up. Add them to `AUTH_ALLOWED_DOMAINS` only if wanted.
+- [ ] Some screens may still show an edit button to a view-only person (the server refuses the change). Hide them as they are found.
 - [ ] **Second project owner.** Only `pardhesh.m@econz.net` is owner, so the secrets cannot be recovered if that account is lost.
       DECIDED 2026-11-23: do it before real production use, not before test users.
 - [ ] **Remove the legacy browser-supplied Google token path** (`GoogleTokenService.resolveForRequest` /
@@ -122,7 +150,9 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [ ] **Database user.** The backend connects as `postgres` (superuser). Create a dedicated user with only the rights the app
       needs (Flyway needs DDL rights, so either a separate migration user or a owner-level app user) and switch `DB_USERNAME`.
       DECIDED 2026-11-23: kept as is for the test users; change before real production use.
-- [x] `localhost` removed from Firebase Authorized domains (2026-11-22). Re-add it only when you want local sign-in (see below).
+- [ ] **Close localhost** when the UI changes are finished. `localhost` was removed at go-live (2026-11-22) and opened again on 2026-11-23:
+      remove it from Firebase Authorized domains and remove `http://localhost:4200/*` from the browser API key referrers. While it is open,
+      local pages use the live backend and live data.
 - [x] The hard-coded super admin address is gone (deployed 2026-11-23): the super admin is whoever holds the SUPER_ADMIN role
       (`UserService`/`RbacService` no longer special-case an email; the "fallback owner" of auto-created companies is the oldest
       Super Admin). Replaced the old protections with one rule: the last Super Admin cannot be deleted, demoted or have the role
@@ -150,8 +180,6 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [ ] **Know and tell users:** the app asks for `gmail.readonly` and `gmail.send` (whole mailbox, send as the user), so anyone
       who can run the backend or read the database and key can reach connected mailboxes. The tester guide says so.
 - [x] The OAuth consent screen is **Internal** and stays that way (DECIDED 2026-11-23: only Econz members use Musubi).
-- [ ] Add `http://localhost:4200/*` back to the Firebase API key referrers, and to CORS, **only** when real data goes into
-      prod and you want local sign-in (removed on purpose for now).
 
 ## 3. Operations
 - [x] **Monitoring and alerts are ON (2026-11-23)**, emailing `pardhesh.m@econz.net` through the notification channel "Musubi alerts" (created with
@@ -163,6 +191,8 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [ ] Alert follow-ups: send a test notification once (Monitoring > Alerting > Notification channels > Musubi alerts > Send test), and
       tune the thresholds after a week of real use if they are too noisy or too quiet.
 - [ ] Re-check costs in the billing console once testers use the assistant (Vertex AI is the usage-based part).
+- [x] **Audit log retention: 12 months** (decided and built 2026-11-30, **not deployed yet**). The hourly `contract-reminders` job deletes
+      older entries and logs `AUDIT_LOG_PURGED`; change with `AUDIT_RETENTION_MONTHS` (0 keeps everything).
 - Not wanted: auto deploy from GitHub (a Cloud Build trigger). Deploys stay manual.
 
 ## 4. Data and platform
@@ -172,7 +202,8 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [ ] A baseline migration (`V1`) generated with `pg_dump` from the real schema, so an EMPTY database can be built from
       scratch (the old SQL in `db/legacy` cannot).
 - [ ] **Spring Boot upgrade** is DONE on branch `chore/spring-boot-3.5` (Boot 3.5.16, spring-cloud-gcp 7.4.10, firebase-admin 9.12.0;
-      the old `gax` pins were what broke Pub/Sub: removed). All 753 unit tests pass. STILL TO DO before merging to `main`: boot it
+      the old `gax` pins were what broke Pub/Sub: removed). All 753 unit tests passed when it was built; the branch is now far behind
+      `main` (78 commits on 2026-11-30), so merge `main` into it and run the tests again first. STILL TO DO before merging to `main`: boot it
       against a clone of `econz-crm-prod`, click through sign-in, Gmail/Calendar sync (on the deployed clone, not locally), contracts
       PDF, campaigns and the assistant, then merge and deploy.
 - [ ] Flyway OSS 10.22 only lists PostgreSQL up to 17 (Cloud SQL is 18): works with a warning; upgrade when a version supports 18.
@@ -207,6 +238,9 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       (legal form from the PAN, foreign customers by country, Flex "month-to-month", NDA term filled in; Bill To is not printed).
 - [ ] **Sales incentive.** The deal type percentage (PSNB 20, BT 2, Renewal 5) is treated as the partner discount off list price,
       as in the Orbit form. If there is also a separate sales incentive, give the rule.
+- [ ] **Real account managers.** They were filled in by script (random on 2026-11-13; companies with none or one former holder were later
+      moved to a single person). Set the real one on each company, because that person approves its orders.
+- [ ] One order had no signing-authority contact linked (checked 2026-11-27), so it appears on no contact's page. Pick the signing authority on it.
 - [ ] Signer designation: confirm the Econz signer's designation (profile "Designation") is filled in.
 
 **Contract flows tested by Pardhesh 2026-11-23: good** (send back unchanged, select-text comments, customer decline, phone numbers).
@@ -216,13 +250,23 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 
 ## 6. Product: Campaigns
 - [ ] Bounce detection (parse mailer-daemon mail in the sender's inbox, or move to a mail provider).
+- [ ] Decide: keep sending through each owner's Gmail, or move campaigns to an email provider (which would also report bounces).
+- [ ] No record of a live test of: the unsubscribe page, stop-on-reply, the daily cap, and a reply from an uploaded (non-contact) person.
 - [ ] A postal address in the email footer (CAN-SPAM; needs the address from Pardhesh).
 - [x] Sending is ON in production (decided 2026-11-23, see section 2). Setup notes: `deploy/README.md`. Plan: `Econz_CRM_Campaigns_Email_Plan.docx`.
 
 ## 7. Product: everything else
 - [x] Support / Tickets sample pages removed 2026-11-30.
+- [x] Bell: no dot wanted (decided 2026-11-30).
+- [x] Teams: view-only people can see every active team and its members, and change nothing (built 2026-11-30, **not deployed yet**).
+- [x] Typed signature: the signing box now previews it in the same Times italic as the PDF and agreement view (built 2026-11-30, **not
+      deployed yet**).
+- [ ] Email "+ Link record" still offers what it did before (the activity forms now offer only related records). Change it too?
+- [ ] Email/calendar log noise noted 2026-11-18 (check whether it still happens): dropped client connections logged as errors, a 404
+      warning when stopping a calendar watch on reconnect, Gmail watch set up twice per send, three syncs per CRM-created event, a
+      page serialisation warning.
 - [x] **Musubi theme redesign 2026-11-23** (in-app colours now follow the logo and login page, Light and Dark; one token file `frontend/src/styles/tokens.css`, dark override files deleted; 0 low-contrast text of 7,138 checked). Rules and rollback: `docs/DESIGN_SYSTEM.md`. Rollback tag `pre-musubi-theme`, frontend revision `00167-vxp`. Lint: `node frontend/scripts/check-colors.js`.
-      **DEPLOYED**: frontend `econz-crm-frontend-00169-hrp` (rel-20261123-3; fixes: neutral modal scrim, emails on white in dark; earlier 00168-96j). Awaiting user review; if disliked, roll back. Campaign sending stays ON (decided).
+      **DEPLOYED**: frontend `econz-crm-frontend-00169-hrp` (rel-20261123-3; fixes: neutral modal scrim, emails on white in dark; earlier 00168-96j). Later replaced by the aurora theme (2026-11-24 to 25).
 - [x] **Design step 1 + localhost 2026-11-23**: light = cream + blue + green, dark = lighter navy + blue + green (tokens only). DEPLOYED frontend `00176-nvn` (rollback `00171-hz4`). **Localhost is ON for the UI series**: `cd frontend && npm start` -> http://localhost:4200, /api is proxied to the LIVE backend (same data as musubi.econz.ai; Origin stripped, no CORS change). `localhost` was added to the Firebase authorized domains and the browser API key referrers (`http://localhost:4200/*`). Remove both again when the UI series is finished. `npm run start:local` uses a backend on port 8080 instead (never against the prod DB).
 - [x] **Green accent + mails/sign page/extension 2026-11-23**: logo green is the secondary accent (`--accent*` tokens: header ribbon, active nav, toggles, checkboxes, faint canvas wash; buttons/confirm/delete/status unchanged). Contract mails (`ContractMailer`), the signing page and the Chrome extension (now 3.6.0, zip `extension-dist/musubi-extension-3.6.0.zip`; testers must reload/replace it) use the Musubi palette. DEPLOYED: frontend `00171-hz4` (email editor text fix; earlier 00170-swn), backend `00163-4rt` (rollback `00169-hrp` / `00162-5mx`).
 - [x] **2026-11-23 round DEPLOYED**: frontend `econz-crm-frontend-00167-vxp`, backend `econz-crm-backend-00162-5mx` (both image
@@ -240,20 +284,31 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       inline SVG; would need a hosted PNG); the old Econz logo files in `frontend/public` and
       `frontend/src/assets` are unused but kept on purpose (campaign emails may embed them by URL); the in-app colours now follow
       the Musubi design (see the theme redesign line above).
-- [x] Frontend bundle budget: **fixed.** Initial bundle is now 646 kB against the 700 kB budget (it was 905 kB before the theme rework
-      removed the generated dark-mode stylesheet). The build now has no warnings at all (four Angular template warnings fixed too).
-- [ ] No frontend unit-test runner is installed (`ng test` has nothing to run); only the backend (846 tests) is covered.
+- [ ] **Frontend bundle is over budget again:** 810 kB against 700 kB (production build 2026-11-30; it was 646 kB on 2026-11-23). The same
+      build warns that the confirm dialog is imported but unused on the signing page.
+- [ ] No frontend unit-test runner is installed (`ng test` has nothing to run); only the backend (851 tests) is covered.
 
 ## 8. Documentation
+- [ ] Tester guide, section 1 "Sign in", still says access is by invitation only. It is now any `@econz.net` account, view only until a role is given.
+- [ ] `docs/TESTING_RUNBOOK.md` is out of date: it calls Contracts a sample-data preview, says the bell is empty and that campaigns send nothing.
+- [ ] `docs/DESIGN_SYSTEM.md` describes the 2026-11-23 colours; update it for the aurora theme.
 - [ ] Verify the tester guide's screen names against the real UI once more after the domain change.
 
 ## 9. Not wanted / decided against
 - Sharing or teams for contracts, report builder and saved views for contracts.
 - Auto deploy from GitHub.
 - Tester-feedback destination in the tester guide (not needed).
-- Alert emails for now (see section 3).
 
-## 10. Done recently (2026-11-22 and 23)
+## 10a. Done recently (2026-11-24 to 30, all deployed and pushed)
+- 24 to 25: aurora light and dark theme across the app, extension, contract emails and signing page; own calendar, notifications,
+  report-a-bug, pagination and pop-up polish; deleting an order removes the deal that was created for it; an activity shows only
+  through the record whose timeline you are viewing.
+- 27: organisation sign-in with view-only start and admin notification; audit trail of changes, record openings and system jobs; list of
+  screen changes (bell, profile, signatures, dashboard, campaigns form, contract filters, template editor, permissions buttons, short
+  browser cache for reference lists); a contact shows only the contracts they sign.
+- 30: Support section removed.
+
+## 10. Done earlier (2026-11-22 and 23)
 - 2026-11-23, committed (to be deployed by Pardhesh): wide emails scroll sideways inside their white paper (activity cards and the Emails tab) instead of being cut off at the right edge.
 - 2026-11-23 evening (all deployed): per-person extension access (V78, Admin > Extension access, extension 3.7.1 with a navy launcher tab and no `activeTab`
   permission); the hard-coded super admin address removed (the last Super Admin cannot be deleted or demoted); monitoring and alerts to

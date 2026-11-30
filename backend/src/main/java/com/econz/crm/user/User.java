@@ -57,6 +57,14 @@ public class User {
     @JoinColumn(name = "role_id")
     private Role role;
 
+    /**
+     * False when an administrator has deactivated the account: the person is blocked from signing in, while their record and
+     * everything pointing at it stay. The column is in the database since before Flyway and defaults to true.
+     */
+    @Column(name = "is_active", nullable = false)
+    @Builder.Default
+    private boolean active = true;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -64,6 +72,13 @@ public class User {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    /** Refuses to give this person anything new (records, a team, an approval) while their account is deactivated. */
+    public void requireActive() {
+        if (!active) {
+            throw new IllegalArgumentException(getDisplayName() + " is deactivated. Choose someone else, or activate the account first.");
+        }
+    }
 
     public String getDisplayName() {
         return (name != null && !name.isBlank()) ? name : email;

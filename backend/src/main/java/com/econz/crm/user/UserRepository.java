@@ -17,5 +17,6 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     List<User> findAllByOrderByNameAsc();
     /** Users holding the given role, oldest account first (used to find the super admin). */
     List<User> findByRole_NameOrderByCreatedAtAsc(String roleName);
-    long countByRole_Name(String roleName);
+    /** How many people holding the role can still sign in. */
+    long countByRole_NameAndActiveTrue(String roleName);
 }

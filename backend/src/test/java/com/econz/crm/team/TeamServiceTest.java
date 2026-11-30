@@ -28,6 +28,21 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 public class TeamServiceTest {
 
+    @Test
+    @DisplayName("Someone without a role sees every active team and can open any of them")
+    void viewOnlyPersonSeesAllTeams() {
+        User newcomer = User.builder().id(UUID.randomUUID()).email("new@econz.net").name("New Person").build();
+        Team team = Team.builder().id(UUID.randomUUID()).name("North").manager(managerUser).build();
+        when(rbacService.hasNoRole(newcomer)).thenReturn(true);
+        when(teamRepository.findActiveWithSearch(null)).thenReturn(List.of(team));
+        when(teamRepository.findByIdWithManager(team.getId())).thenReturn(Optional.of(team));
+        when(teamMemberRepository.findByTeamId(team.getId())).thenReturn(List.of());
+
+        assertEquals(1, teamService.getTeams(null, true, newcomer).size());
+        assertEquals("North", teamService.getTeamById(team.getId(), newcomer).name());
+        verify(teamRepository, never()).findAllWithSearch(any());
+    }
+
     @Mock
     private TeamRepository teamRepository;
 

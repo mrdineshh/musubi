@@ -77,6 +77,10 @@ public class JobRegistry {
         }
     }
 
+    private void purgeAuditLogs() {
+        if (auditLogs != null) auditLogs.purgeExpired();
+    }
+
     private void record(String action, String description) {
         if (auditLogs != null) auditLogs.log(null, action, "SYSTEM", null, description, null, null, null);
     }
@@ -89,7 +93,8 @@ public class JobRegistry {
             case "google-connection-check" -> { googleConnectionChecker.checkAll(); yield Result.RAN; }
             case "campaign-journey-tick" -> { campaignJourneyEngine.tick(); campaignSchedule.runDue(); yield Result.RAN; }
             case "meeting-reminders" -> { meetingNotifier.sendReminders(); yield Result.RAN; }
-            case "contract-reminders" -> { contractSigning.sendDueReminders(); contractManagerFollowUp.run(); contractFx.refreshIfStale(); contractRenewals.createDueRenewalDeals(); yield Result.RAN; }
+            // The hourly job also carries other housekeeping, so no extra scheduler entry is needed
+            case "contract-reminders" -> { contractSigning.sendDueReminders(); contractManagerFollowUp.run(); contractFx.refreshIfStale(); contractRenewals.createDueRenewalDeals(); purgeAuditLogs(); yield Result.RAN; }
             case "campaign-send" -> { campaignSendWorker.processQueue(); yield Result.RAN; }
             case "calendar-watch-renewal" -> { calendarWatchRenewal.renewExpiringChannels(); yield Result.RAN; }
             case "email-sync-retry" -> {

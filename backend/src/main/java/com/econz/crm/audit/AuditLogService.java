@@ -70,6 +70,23 @@ public class AuditLogService {
         }
     }
 
+    /** How long entries are kept; 0 or less keeps them for ever. */
+    @org.springframework.beans.factory.annotation.Value("${app.audit.retention-months:12}")
+    private int retentionMonths = 12;
+
+    /** Removes entries older than the retention period and records that it did. Returns how many were removed. */
+    @Transactional
+    public int purgeExpired() {
+        if (retentionMonths <= 0) return 0;
+        int removed = auditLogRepository.deleteOlderThan(LocalDateTime.now().minusMonths(retentionMonths));
+        if (removed > 0) {
+            log.info("Removed {} audit log entries older than {} months", removed, retentionMonths);
+            log(null, "AUDIT_LOG_PURGED", "SYSTEM", null,
+                    "Removed " + removed + " audit log entries older than " + retentionMonths + " months", null, null, null);
+        }
+        return removed;
+    }
+
     @Transactional(readOnly = true)
     public Page<AuditLogDto> getAuditLogs(
             LocalDateTime from,

@@ -1665,7 +1665,7 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
     this.loadingActiveUsers = true;
     this.userApi.listActive().subscribe({
       next: (res) => {
-        this.activeUsers = res.data || [];
+        this.activeUsers = (res.data || []).filter(u => u.active !== false);
         this.loadingActiveUsers = false;
         this.cdr.markForCheck();
       },

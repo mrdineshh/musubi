@@ -94,7 +94,7 @@ public class NotificationService {
 
     /** Notify one user. The actor is never notified about their own action. */
     public void notify(User recipient, User actor, Draft draft) {
-        if (recipient == null || draft == null) return;
+        if (recipient == null || !recipient.isActive() || draft == null) return;
         if (actor != null && actor.getId() != null && actor.getId().equals(recipient.getId())) return;
         UUID recipientId = recipient.getId();
         String actorName = actor != null ? actor.getDisplayName() : null;

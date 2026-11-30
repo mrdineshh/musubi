@@ -36,6 +36,7 @@ public class AccountManagerAssigner {
         User manager;
         if (chosenId != null) {
             manager = users.findById(chosenId).orElseThrow(() -> ResourceNotFoundException.of("User", "id", chosenId));
+            manager.requireActive();
             if (rbac.isMarketing(manager)) {
                 throw new IllegalArgumentException(manager.getDisplayName() + " is in Marketing, and Marketing users cannot be an account manager.");
             }
@@ -61,6 +62,6 @@ public class AccountManagerAssigner {
 
     private User superAdmin() {
         // The super admin is whoever holds the SUPER_ADMIN role (the oldest such account when there are several).
-        return users.findByRole_NameOrderByCreatedAtAsc("SUPER_ADMIN").stream().findFirst().orElse(null);
+        return users.findByRole_NameOrderByCreatedAtAsc("SUPER_ADMIN").stream().filter(User::isActive).findFirst().orElse(null);
     }
 }

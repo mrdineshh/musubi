@@ -253,6 +253,7 @@ public class TeamService {
         User targetUser = userRepository.findById(req.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + req.userId()));
 
+        targetUser.requireActive();
         if (rbacService.isMarketing(targetUser)) {
             throw new IllegalArgumentException("Marketing users cannot be in a team: " + targetUser.getEmail());
         }
@@ -374,6 +375,9 @@ public class TeamService {
             teams = includeInactive
                     ? teamRepository.findAllWithSearch(searchParam)
                     : teamRepository.findActiveWithSearch(searchParam);
+        } else if (rbacService.hasNoRole(actor)) {
+            // Not given a role yet: may look at every active team (changing anything is refused elsewhere)
+            teams = teamRepository.findActiveWithSearch(searchParam);
         } else if (rbacService.isSalesManager(actor)) {
             // SALES_MANAGER: only active teams they manage (includeInactive ignored)
             teams = teamRepository.findActiveByManagerId(actor.getId(), searchParam);
@@ -411,13 +415,13 @@ public class TeamService {
 
     /**
      * Returns active teams as summaries — scoped by actor's role.
-     * SUPER_ADMIN / ADMIN: all active teams.
+     * SUPER_ADMIN / ADMIN, and someone not given a role yet (view only): all active teams.
      * SALES_MANAGER: only teams they manage.
      * SALES_REPRESENTATIVE / VIEWER: empty list (they cannot assign teams).
      */
     @Transactional(readOnly = true)
     public List<TeamSummaryResponse> getActiveTeamSummaries(User actor) {
-        if (rbacService.isSuperAdmin(actor) || rbacService.isAdmin(actor)) {
+        if (rbacService.isSuperAdmin(actor) || rbacService.isAdmin(actor) || rbacService.hasNoRole(actor)) {
             return teamRepository.findAllActive().stream()
                     .map(t -> new TeamSummaryResponse(t.getId(), t.getName(), t.isActive()))
                     .collect(Collectors.toList());
@@ -437,7 +441,7 @@ public class TeamService {
     @Transactional(readOnly = true)
     public List<TeamDetailResponse.ManagerInfo> getEligibleManagers() {
         return userRepository.findAll().stream()
-                .filter(u -> u.getRole() != null && "SALES_MANAGER".equalsIgnoreCase(u.getRole().getName()))
+                .filter(u -> u.isActive() && u.getRole() != null && "SALES_MANAGER".equalsIgnoreCase(u.getRole().getName()))
                 .map(u -> new TeamDetailResponse.ManagerInfo(u.getId(), u.getDisplayName(), u.getEmail(), u.getProfilePicture()))
                 .sorted(java.util.Comparator.comparing(TeamDetailResponse.ManagerInfo::name, java.util.Comparator.nullsLast(String::compareToIgnoreCase)))
                 .collect(Collectors.toList());
@@ -476,6 +480,7 @@ public class TeamService {
     private User resolveAndValidateManager(UUID managerUserId) {
         User manager = userRepository.findById(managerUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + managerUserId));
+        manager.requireActive();
         if (manager.getRole() == null || !"SALES_MANAGER".equalsIgnoreCase(manager.getRole().getName())) {
             throw new RelationshipConflictException(
                     "Team manager must have the SALES_MANAGER role. User " + manager.getEmail()
@@ -497,7 +502,7 @@ public class TeamService {
     }
 
     private void assertActorCanViewTeam(User actor, Team team) {
-        if (rbacService.isAdmin(actor)) return;
+        if (rbacService.isAdmin(actor) || rbacService.hasNoRole(actor)) return;
         if (rbacService.isSalesManager(actor) && team.getManager().getId().equals(actor.getId())) return;
         if (teamMemberRepository.existsByTeamIdAndUserId(team.getId(), actor.getId())) return;
         throw new ForbiddenException("You do not have access to this team.");

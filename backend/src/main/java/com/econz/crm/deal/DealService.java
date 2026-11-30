@@ -375,6 +375,8 @@ public class DealService {
         if (req.getDealOwnerId() != null) {
             User owner = userRepository.findById(req.getDealOwnerId())
                     .orElseThrow(() -> ResourceNotFoundException.of("User", "id", req.getDealOwnerId()));
+            // the form sends the current owner back unchanged: only handing the deal to someone new needs them to be active
+            if (deal.getDealOwner() == null || !deal.getDealOwner().getId().equals(owner.getId())) owner.requireActive();
             deal.setDealOwner(owner);
         }
 
@@ -528,6 +530,7 @@ public class DealService {
             rbacService.requirePermission(actor, "deal.assign_owner");
             User explicitOwner = userRepository.findById(dealOwnerId)
                     .orElseThrow(() -> new ResourceNotFoundException("User not found: " + dealOwnerId));
+            explicitOwner.requireActive();
             // Gap 3: SALES_MANAGER can only assign ownership to members of their managed teams
             if (rbacService.isSalesManager(actor)) {
                 boolean isManagedTeamMember = teamRepository

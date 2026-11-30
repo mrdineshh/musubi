@@ -1703,6 +1703,16 @@ crm-agreement-review, crm-signature-pad, crm-contract-review-page { --brand-text
   color: #fff !important;
 }
 
+/* Users: Deactivate is amber, Activate is green, in both themes (beside the red Delete) */
+crm-admin-users-page .active-btn,
+:root[data-theme='dark'] crm-admin-users-page .btn-secondary.active-btn { background: var(--warning-bg) !important; color: var(--warning) !important; border: 1px solid var(--warning-border) !important; box-shadow: none !important; }
+crm-admin-users-page .active-btn:hover:not(:disabled),
+:root[data-theme='dark'] crm-admin-users-page .btn-secondary.active-btn:hover:not(:disabled) { border-color: var(--warning) !important; }
+crm-admin-users-page .active-btn.activate,
+:root[data-theme='dark'] crm-admin-users-page .btn-secondary.active-btn.activate { background: color-mix(in srgb, var(--success) 10%, var(--bg-surface)) !important; color: var(--success) !important; border-color: color-mix(in srgb, var(--success) 55%, transparent) !important; }
+crm-admin-users-page .active-btn.activate:hover:not(:disabled),
+:root[data-theme='dark'] crm-admin-users-page .btn-secondary.active-btn.activate:hover:not(:disabled) { border-color: var(--success) !important; }
+
 /* Role / Allow / Block: the chosen one is clearly filled */
 .pm-tri { background: var(--bg-surface-subtle) !important; border: 1px solid var(--border-dark) !important; }
 .pm-tri button { color: var(--text-secondary) !important; }

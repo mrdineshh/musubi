@@ -68,7 +68,7 @@ public class ContractRenewalService {
     /** The person who looks after this contract: the company's account manager, otherwise the contract owner. */
     public User managerFor(Contract c) {
         User m = c.getCompany() == null ? null : accountManagerOf(c.getCompany().getId());
-        return m != null ? m : c.getOwner();
+        return m != null && m.isActive() ? m : c.getOwner();
     }
 
     /** True when the user is the company's account manager. */
@@ -80,10 +80,11 @@ public class ContractRenewalService {
 
     /**
      * The person whose approval comes before RevOps: the company's account manager, for every contract (renewals included).
-     * Null when none is set; the contract then goes straight to RevOps.
+     * Null when none is set or the account is deactivated; the contract then goes straight to RevOps.
      */
     public User approvalManager(Contract c) {
-        return c.getCompany() == null ? null : accountManagerOf(c.getCompany().getId());
+        User m = c.getCompany() == null ? null : accountManagerOf(c.getCompany().getId());
+        return m != null && m.isActive() ? m : null;
     }
 
     /** What to tell the person preparing a contract when its company has nobody to approve it first. */

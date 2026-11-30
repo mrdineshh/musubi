@@ -17,5 +17,6 @@ public record UserAdminResponse(
         UUID roleId,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
-        TeamSummaryResponse primaryTeam
+        TeamSummaryResponse primaryTeam,
+        boolean active
 ) {}

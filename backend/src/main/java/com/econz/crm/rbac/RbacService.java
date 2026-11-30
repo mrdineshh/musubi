@@ -48,7 +48,7 @@ public class RbacService {
      * Returns true if the user has the given permission according to the precedence rules.
      */
     public boolean hasPermission(User user, String permissionName) {
-        if (user == null) {
+        if (user == null || !user.isActive()) {
             return false;
         }
 
@@ -104,7 +104,7 @@ public class RbacService {
      * Computes the complete set of effective permission names for a user.
      */
     public Set<String> getEffectivePermissions(User user) {
-        if (user == null) {
+        if (user == null || !user.isActive()) {
             return Set.of();
         }
 
@@ -149,7 +149,7 @@ public class RbacService {
      * Checks whether the user is a Super Admin (holds the SUPER_ADMIN role).
      */
     public boolean isSuperAdmin(User user) {
-        if (user == null) return false;
+        if (user == null || !user.isActive()) return false;
         return user.getRole() != null && "SUPER_ADMIN".equalsIgnoreCase(user.getRole().getName());
     }
 
@@ -157,7 +157,7 @@ public class RbacService {
      * Convenience: checks whether the user holds the ADMIN role (or is Super Admin).
      */
     public boolean isAdmin(User user) {
-        if (user == null) return false;
+        if (user == null || !user.isActive()) return false;
         if (isSuperAdmin(user)) return true;
         return user.getRole() != null && "ADMIN".equalsIgnoreCase(user.getRole().getName());
     }
@@ -199,7 +199,7 @@ public class RbacService {
 
     /** Only admins and Marketing may own a campaign or send its emails, whatever else they were granted. */
     public boolean canRunCampaigns(User user) {
-        return isAdmin(user) || isMarketing(user);
+        return user != null && user.isActive() && (isAdmin(user) || isMarketing(user));
     }
 
     /**
@@ -207,7 +207,7 @@ public class RbacService {
      * does a role that can only look at contracts.
      */
     public boolean canOwnContracts(User user) {
-        return user != null && (isAdmin(user) || (!isMarketing(user) && hasPermission(user, "contract.edit")));
+        return user != null && user.isActive() && (isAdmin(user) || (!isMarketing(user) && hasPermission(user, "contract.edit")));
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

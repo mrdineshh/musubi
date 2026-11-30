@@ -308,7 +308,8 @@ export class AccountProfilePanelComponent implements OnChanges {
     };
     for (const r of this.roles) this.team[r.value] = p.team.find(t => t.role === r.value)?.user.id ?? '';
     if (!this.users().length) {
-      this.userApi.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: r => this.users.set((r.data ?? []).filter(u => u.roleName !== 'MARKETING')) });
+      this.userApi.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: r => this.users.set((r.data ?? []).filter(u => u.roleName !== 'MARKETING'
+        && (u.active !== false || Object.values(this.team).includes(u.id)))) });
     }
     this.editing.set(true);
   }

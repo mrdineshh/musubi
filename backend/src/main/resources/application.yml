@@ -124,6 +124,9 @@ app:
   auth:
     # Anyone with a verified address in these domains may sign in; they are view only until given a role.
     allowed-domains: ${AUTH_ALLOWED_DOMAINS:econz.net}
+  audit:
+    # Audit log entries older than this are deleted (hourly, with the contract-reminders job). 0 keeps them for ever.
+    retention-months: ${AUDIT_RETENTION_MONTHS:12}
   contacts:
     # Ground rule: addresses on these domains (and their sub-domains) can never become CRM contacts. Comma separated.
     # The database trigger in V77 enforces the same rule underneath; change both together.

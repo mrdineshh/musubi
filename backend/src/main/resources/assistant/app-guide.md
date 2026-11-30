@@ -92,7 +92,7 @@ In your profile (/profile) there is an Email Signatures tab. Choose Create Signa
 Your profile (/profile) lets you edit your profile information, manage email signatures and connect Google integrations.
 
 ## Admin: manage users
-Admin → Users (/admin/users). Administrators with permission can add a user by email, assign a role, and delete the account of someone who has left (after handing their records on in Reassignment). New users sign in with Google using the email an administrator added.
+Admin → Users (/admin/users). Anyone with an @econz.net Google account can sign in; until an administrator gives them a role they can look but change nothing. Administrators with permission assign roles, Deactivate an account (the person can no longer sign in, their record and records stay, their running campaigns are paused and their Google connection is removed; Activate lets them in again), or delete the account of someone who has left (after handing their records on in Reassignment). A deleted person can sign in again as a new view-only user, so use Deactivate to keep someone out.
 
 ## Admin: roles and permissions
 Admin → Permissions (/admin/permissions). Shows what each role may do and lets permitted administrators change role permissions and add per-user permission overrides.

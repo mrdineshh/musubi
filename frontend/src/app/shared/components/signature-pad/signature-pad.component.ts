@@ -71,7 +71,8 @@ import { SignatureValue } from '../../../features/contracts/models/contract.mode
     .sp-clear:disabled { opacity: .5; cursor: default; }
     .sp-input { width: 100%; box-sizing: border-box; height: 38px; padding: 0 12px; border: 1px solid var(--primary-200); border-radius: 9px; font: inherit; }
     .sp-preview { margin-top: 8px; min-height: 64px; display: grid; place-items: center; border: 1px dashed var(--border-dark); border-radius: 10px; background: var(--bg-surface);
-      font-family: 'Brush Script MT', 'Segoe Script', 'Snell Roundhand', cursive; font-size: 34px; color: var(--text-primary); padding: 4px 12px; }
+      /* the same italic serif the agreement and the signed PDF use, so what is seen here is what gets signed */
+      font-family: 'Times New Roman', Times, serif; font-style: italic; font-size: 30px; color: var(--text-primary); padding: 4px 12px; }
     .sp-preview.empty { color: var(--brand-text); }
     .sp-drop { display: grid; place-items: center; min-height: 150px; border: 1px dashed var(--border-dark); border-radius: 10px; background: var(--bg-surface); cursor: pointer;
       padding: 12px; text-align: center; transition: border-color .15s, background .15s; box-sizing: border-box; }

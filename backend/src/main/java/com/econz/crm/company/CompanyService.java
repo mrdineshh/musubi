@@ -391,6 +391,7 @@ public class CompanyService {
             rbacService.requirePermission(actor, "company.assign_owner");
             User explicitOwner = userRepository.findById(ownerId)
                     .orElseThrow(() -> new ResourceNotFoundException("User not found: " + ownerId));
+            explicitOwner.requireActive();
             // Gap 3: SALES_MANAGER can only assign ownership to members of their managed teams
             if (rbacService.isSalesManager(actor)) {
                 boolean isManagedTeamMember = teamRepository

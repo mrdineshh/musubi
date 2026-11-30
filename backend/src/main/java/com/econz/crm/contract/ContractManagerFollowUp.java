@@ -23,7 +23,7 @@ import java.util.UUID;
  *   <li>A contract waiting for its manager gets a reminder to that person after 2 days, and after 4 days its owner and RevOps
  *       are told (once each).</li>
  *   <li>If the team changes while a contract waits, the approval follows: the new manager is told; if nobody is left (removed,
- *       deleted), the contract goes on to RevOps.</li>
+ *       deleted or deactivated), the contract goes on to RevOps.</li>
  *   <li>When a company's account manager changes, its open renewal Deals that belonged to the previous one move to the new one.</li>
  * </ul>
  */

@@ -142,7 +142,7 @@ public class UserController {
         rbacService.requirePermission(currentUser, "company.view");
         List<User> list = userRepository.findAllByOrderByNameAsc();
         List<UserDto> users = list.stream()
-                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.getProfilePicture(), u.getRole() != null ? u.getRole().getName() : null))
+                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.getProfilePicture(), u.getRole() != null ? u.getRole().getName() : null, u.isActive()))
                 .toList();
         return ApiResponse.of(users);
     }
@@ -153,7 +153,7 @@ public class UserController {
         rbacService.requirePermission(currentUser, "campaign.view");
         List<UserDto> users = userRepository.findAllByOrderByNameAsc().stream()
                 .filter(rbacService::canRunCampaigns)
-                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.getProfilePicture(), u.getRole() != null ? u.getRole().getName() : null))
+                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.getProfilePicture(), u.getRole() != null ? u.getRole().getName() : null, u.isActive()))
                 .toList();
         return ApiResponse.of(users);
     }
@@ -164,7 +164,7 @@ public class UserController {
         rbacService.requirePermission(currentUser, "contract.view");
         List<UserDto> users = userRepository.findAllByOrderByNameAsc().stream()
                 .filter(rbacService::canOwnContracts)
-                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.getProfilePicture(), u.getRole() != null ? u.getRole().getName() : null))
+                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.getProfilePicture(), u.getRole() != null ? u.getRole().getName() : null, u.isActive()))
                 .toList();
         return ApiResponse.of(users);
     }
@@ -182,8 +182,8 @@ public class UserController {
         rbacService.requirePermission(currentUser, "company.view");
         // Marketing users do not own companies, contacts or deals, so they are not offered as owners.
         List<UserDto> users = userRepository.findAllByOrderByNameAsc().stream()
-                .filter(u -> u.getRole() != null && !rbacService.isMarketing(u))
-                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.getProfilePicture(), u.getRole() != null ? u.getRole().getName() : null))
+                .filter(u -> u.isActive() && u.getRole() != null && !rbacService.isMarketing(u))
+                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.getProfilePicture(), u.getRole() != null ? u.getRole().getName() : null, u.isActive()))
                 .toList();
         return ApiResponse.of(users);
     }
@@ -203,9 +203,9 @@ public class UserController {
         return ApiResponse.of(null);
     }
 
-    public record UserDto(String id, String name, String email, String profilePicture, String roleName) {
+    public record UserDto(String id, String name, String email, String profilePicture, String roleName, boolean active) {
         public UserDto(String id, String name, String email) {
-            this(id, name, email, null, null);
+            this(id, name, email, null, null, true);
         }
     }
 

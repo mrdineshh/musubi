@@ -1074,7 +1074,8 @@ export class TeamDetailPageComponent implements OnInit {
         const all = (everyone?.data && everyone.data.length ? everyone.data : eligible);
         const rows = all.map((u) => ({
           u,
-          reason: existingMemberIds.has(u.id) ? 'Already on the team' : (eligibleIds.has(u.id) ? '' : 'Not eligible')
+          reason: existingMemberIds.has(u.id) ? 'Already on the team'
+            : u.active === false ? 'Deactivated' : (eligibleIds.has(u.id) ? '' : 'Not eligible')
         }));
         rows.sort((a, b) => (a.reason ? 1 : 0) - (b.reason ? 1 : 0) || (a.u.name || '').localeCompare(b.u.name || ''));
         this.addRows = rows;

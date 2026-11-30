@@ -10,6 +10,8 @@ export interface UserDto {
   /** Google profile photo, when the person has signed in at least once. */
   profilePicture?: string | null;
   roleName?: string | null;
+  /** False for a deactivated (blocked) account: not offered for anything new. */
+  active?: boolean;
 }
 
 export interface UserAdminDto {
@@ -25,6 +27,8 @@ export interface UserAdminDto {
   createdAt: string;
   updatedAt: string;
   primaryTeam?: TeamSummaryDto | null;
+  /** False when the account is deactivated: the person cannot sign in. */
+  active: boolean;
 }
 
 /** One row of Admin > Extension access. */
@@ -201,6 +205,11 @@ export class UserApiService {
   /** Admin: update role permissions */
   adminUpdateRolePermissions(roleId: string, permissionIds: string[]): Observable<ApiResponse<RoleDto>> {
     return this.api.put<ApiResponse<RoleDto>>(`/admin/roles/${roleId}/permissions`, { permissionIds });
+  }
+
+  /** Admin: deactivate (block sign-in) or activate an account */
+  adminSetUserActive(id: string, active: boolean): Observable<ApiResponse<UserAdminDto>> {
+    return this.api.put<ApiResponse<UserAdminDto>>(`/admin/users/${id}/active`, { active });
   }
 
   /** Admin: permanently delete a user */

@@ -306,7 +306,7 @@ export class CompanyFormComponent implements OnInit {
       this.form.get('accountManagerId')?.addValidators(Validators.required);
       this.userApi.list().subscribe({
         next: r => {
-          this.managers.set((r.data ?? []).filter(u => u.roleName !== 'MARKETING'));
+          this.managers.set((r.data ?? []).filter(u => u.roleName !== 'MARKETING' && u.active !== false));
           const me = this.rbac.profile()?.id;
           if (me && !this.rbac.isMarketing() && !this.form.value.accountManagerId) this.form.patchValue({ accountManagerId: me });
           this.cdr.markForCheck();

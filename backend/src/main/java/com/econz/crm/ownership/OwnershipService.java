@@ -382,6 +382,9 @@ public class OwnershipService {
                     .orElseThrow(() -> new ResourceNotFoundException("User not found: " + req.recordsOwnerId()));
         }
 
+        if (targetUser != null) targetUser.requireActive();
+        if (recordsTarget != null) recordsTarget.requireActive();
+
         String reason = req.changeReason() != null && !req.changeReason().isBlank()
                 ? req.changeReason()
                 : "Ownership transfer before removing " + sourceUser.getEmail();
@@ -606,6 +609,7 @@ public class OwnershipService {
      * companies, contacts and deals never go to Marketing.
      */
     private void requireCanOwn(String type, User owner) {
+        owner.requireActive();
         if (rbacService.hasNoRole(owner)) {
             throw new IllegalArgumentException(owner.getDisplayName() + " has no role yet and cannot own records. Assign a role first.");
         }

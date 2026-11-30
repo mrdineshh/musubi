@@ -169,10 +169,63 @@ public class AdminService {
 
     /** The application must always keep at least one Super Admin: refuse any change that would remove the last one. */
     private void requireAnotherSuperAdmin(User target, String action) {
-        if (userRepository.countByRole_Name("SUPER_ADMIN") <= 1) {
+        // someone already deactivated is not one of the Super Admins the application relies on
+        if (target.isActive() && userRepository.countByRole_NameAndActiveTrue("SUPER_ADMIN") <= 1) {
             throw new IllegalArgumentException("Cannot " + action + " '" + target.getDisplayName()
                     + "': they are the only Super Admin. Make someone else a Super Admin first.");
         }
+    }
+
+    /**
+     * Blocks a person from signing in, or lets them in again. Their account and records stay as they are. Deactivating
+     * also pauses their running campaigns and disconnects their Google account, so nothing keeps being read from or sent
+     * with their mailbox; they connect Google again after being reactivated.
+     */
+    @Transactional
+    public UserAdminResponse setUserActive(UUID userId, boolean active, User actor) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
+        boolean targetIsSuperAdmin = user.getRole() != null && "SUPER_ADMIN".equalsIgnoreCase(user.getRole().getName());
+        if (targetIsSuperAdmin && !rbacService.isSuperAdmin(actor)) {
+            throw new ForbiddenException("Only Super Admins can deactivate or activate Super Admin accounts.");
+        }
+        if (!active && actor != null && actor.getId().equals(userId)) {
+            throw new IllegalArgumentException("You cannot deactivate your own account.");
+        }
+        if (user.isActive() == active) {
+            return toUserAdminResponse(user);
+        }
+
+        String note = "";
+        if (!active) {
+            if (targetIsSuperAdmin) {
+                requireAnotherSuperAdmin(user, "deactivate");
+            }
+            long paused = pauseCampaignsOf(user);
+            if (paused > 0) note = ", " + paused + " campaign" + (paused == 1 ? "" : "s") + " paused";
+            // Best effort: a Google outage must not make it impossible to block someone.
+            try {
+                googleConnectionService.disconnect(user);
+            } catch (Exception e) {
+                log.warn("[AdminService] Could not disconnect Google for userId={} while deactivating: {}", userId, e.getMessage());
+            }
+        }
+        user.setActive(active);
+        User saved = userRepository.save(user);
+        auditLogService.log(actor, active ? "USER_ACTIVATED" : "USER_DEACTIVATED", "USER", userId,
+                "User " + (active ? "activated" : "deactivated") + ": " + user.getDisplayName() + " (" + user.getEmail() + ")" + note,
+                null, null, null);
+        return toUserAdminResponse(saved);
+    }
+
+    private long pauseCampaignsOf(User user) {
+        var running = campaignRepository.findByOwnerId(user.getId()).stream()
+                .filter(c -> c.getStatus() == com.econz.crm.campaign.CampaignStatus.ACTIVE
+                        || c.getStatus() == com.econz.crm.campaign.CampaignStatus.SCHEDULED)
+                .toList();
+        running.forEach(c -> c.setStatus(com.econz.crm.campaign.CampaignStatus.PAUSED));
+        campaignRepository.saveAll(running);
+        return running.size();
     }
 
     @Transactional
@@ -439,7 +492,8 @@ public class AdminService {
                 u.getRole() != null ? u.getRole().getId() : null,
                 u.getCreatedAt(),
                 u.getUpdatedAt(),
-                primaryTeam
+                primaryTeam,
+                u.isActive()
         );
     }
 

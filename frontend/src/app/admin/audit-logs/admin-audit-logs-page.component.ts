@@ -49,6 +49,9 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
                 <option value="REQUEST_DELETE">REQUEST_DELETE</option>
                 <option value="SYSTEM_JOB_RUN">SYSTEM_JOB_RUN</option>
                 <option value="SYSTEM_JOB_FAILED">SYSTEM_JOB_FAILED</option>
+                <option value="AUDIT_LOG_PURGED">AUDIT_LOG_PURGED</option>
+                <option value="USER_DEACTIVATED">USER_DEACTIVATED</option>
+                <option value="USER_ACTIVATED">USER_ACTIVATED</option>
               </optgroup>
               <optgroup label="Contacts">
                 <option value="CONTACT_CREATED">CONTACT_CREATED</option>

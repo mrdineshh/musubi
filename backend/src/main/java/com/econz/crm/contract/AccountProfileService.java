@@ -138,6 +138,8 @@ public class AccountProfileService {
             if (userId == null) continue;
             User user = userRepository.findById(userId)
                     .orElseThrow(() -> ResourceNotFoundException.of("User", "id", userId));
+            // saving the team again with the same person stays possible after they are deactivated
+            if (previousManager == null || !previousManager.getId().equals(user.getId())) user.requireActive();
             if (rbac.isMarketing(user)) {
                 throw new IllegalArgumentException(user.getDisplayName() + " is in Marketing, and Marketing users cannot be an account manager.");
             }

@@ -403,7 +403,7 @@ export class OwnerPickerComponent implements OnInit, ControlValueAccessor {
     this.userApi.listActive().subscribe({
       next: (res) => {
         this.users = res.data || [];
-        this.filteredUsers = [...this.users];
+        this.filteredUsers = this.pickable();
         this.updateSelectedUser();
         this.cdr.markForCheck();
       },
@@ -420,7 +420,7 @@ export class OwnerPickerComponent implements OnInit, ControlValueAccessor {
     this.isOpen = !this.isOpen;
     if (this.isOpen) {
       this.searchTerm = '';
-      this.filteredUsers = [...this.users];
+      this.filteredUsers = this.pickable();
       this.place();
     } else {
       this.onTouched();
@@ -452,9 +452,9 @@ export class OwnerPickerComponent implements OnInit, ControlValueAccessor {
   filterUsers(): void {
     const term = (this.searchTerm || '').toLowerCase().trim();
     if (!term) {
-      this.filteredUsers = [...this.users];
+      this.filteredUsers = this.pickable();
     } else {
-      this.filteredUsers = this.users.filter(
+      this.filteredUsers = this.pickable().filter(
         (u) =>
           u.name.toLowerCase().includes(term) ||
           u.email.toLowerCase().includes(term)
@@ -491,6 +491,11 @@ export class OwnerPickerComponent implements OnInit, ControlValueAccessor {
     }
     const idx = Math.abs(hash) % this.avatarColors.length;
     return this.avatarColors[idx];
+  }
+
+  /** Who can be chosen. The full list is kept so a current owner who is deactivated still shows by name. */
+  private pickable(): UserDto[] {
+    return this.users.filter(u => u.active !== false);
   }
 
   private updateSelectedUser(): void {

@@ -1412,7 +1412,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
 
     this.allUsers().forEach(u => {
       const uEmail = u.email;
-      if (!uEmail || seenEmails.has(uEmail.toLowerCase())) return;
+      if (u.active === false || !uEmail || seenEmails.has(uEmail.toLowerCase())) return;
       const uName = u.name || uEmail.split('@')[0];
       if (!q || uName.toLowerCase().includes(q) || uEmail.toLowerCase().includes(q)) {
         seenEmails.add(uEmail.toLowerCase());

@@ -53,6 +53,16 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.of(adminService.updateUser(id, req, currentUser)));
     }
 
+    /** PUT /api/v1/admin/users/{id}/active — deactivate (block sign-in) or activate an account; the record stays */
+    @PutMapping("/users/{id}/active")
+    public ResponseEntity<ApiResponse<UserAdminResponse>> setUserActive(
+            @PathVariable UUID id,
+            @RequestBody @Valid SetUserActiveRequest req,
+            @CurrentUser User currentUser) {
+        rbacService.requirePermission(currentUser, "user.delete");
+        return ResponseEntity.ok(ApiResponse.of(adminService.setUserActive(id, req.active(), currentUser)));
+    }
+
     /** DELETE /api/v1/admin/users/{id} — delete user and safely reassign owned entities */
     @DeleteMapping("/users/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteUser(

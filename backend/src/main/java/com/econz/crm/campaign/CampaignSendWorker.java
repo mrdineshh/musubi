@@ -82,7 +82,8 @@ public class CampaignSendWorker {
         if (send == null || send.getStatus() != CampaignSend.Status.SENDING) return false;
 
         UUID senderId = send.getSender().getId();
-        if (send.getCampaign().getStatus() != CampaignStatus.ACTIVE || cappedSenders.contains(senderId)) {
+        // a deactivated person's mailbox never sends; the message stays queued
+        if (send.getCampaign().getStatus() != CampaignStatus.ACTIVE || cappedSenders.contains(senderId) || !send.getSender().isActive()) {
             release(tx, id);
             return false;
         }

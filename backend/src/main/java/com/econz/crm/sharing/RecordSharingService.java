@@ -167,6 +167,7 @@ public class RecordSharingService {
 
         User targetUser = userRepository.findById(req.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + req.userId()));
+        targetUser.requireActive();
 
         // Cannot share with the record's primary owner — they already have full access
         User owner = getCurrentOwner(type, recordId);

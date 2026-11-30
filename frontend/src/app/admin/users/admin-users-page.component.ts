@@ -6,6 +6,7 @@ import { forkJoin } from 'rxjs';
 import { UserApiService, UserAdminDto, RoleDto, UpdateUserRoleRequest, CreateUserRequest } from '../../core/services/api/user-api.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 
 import { UserAvatarComponent } from '../../shared/components/user-avatar/user-avatar.component';
@@ -128,7 +129,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
                 <th style="width: 170px;">Role</th>
                 <th style="width: 160px;">Primary Team</th>
                 <th style="width: 110px;">Joined</th>
-                <th style="width: 110px; text-align: right;">Actions</th>
+                <th style="width: 190px; text-align: right;">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -141,7 +142,8 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
                       <div class="user-name-line">
                         <span class="user-name">{{ user.name || 'Invited User' }}</span>
                         <span *ngIf="user.roleName === 'SUPER_ADMIN'" class="super-admin-pill">Super Admin</span>
-                        <span *ngIf="!user.roleName" class="pending-pill">Awaiting role</span>
+                        <span *ngIf="!user.roleName && user.active !== false" class="pending-pill">Awaiting role</span>
+                        <span *ngIf="user.active === false" class="blocked-pill" title="This person cannot sign in">Deactivated</span>
                       </div>
                       <div class="user-email">{{ user.email }}</div>
                     </div>
@@ -186,6 +188,17 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
                     <span *ngIf="savingUserId() === user.id" class="status-indicator-text saving">Saving...</span>
                     <span *ngIf="savedUserId() === user.id" class="status-indicator-text saved">✓ Saved</span>
                     <span *ngIf="deletingUserId() === user.id" class="status-indicator-text deleting">Deleting...</span>
+
+                    <button
+                      *ngIf="canSetActive(user) && savingUserId() !== user.id && deletingUserId() !== user.id"
+                      type="button"
+                      class="btn btn-secondary btn-sm active-btn"
+                      [class.activate]="user.active === false"
+                      (click)="toggleActive(user)"
+                      [title]="user.active === false ? 'Let this person sign in again' : 'Block this person from signing in; their record stays'"
+                    >
+                      {{ user.active === false ? 'Activate' : 'Deactivate' }}
+                    </button>
 
                     <button
                       *ngIf="canDeleteUser(user) && savingUserId() !== user.id && deletingUserId() !== user.id"
@@ -245,7 +258,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
           <div class="crm-modal-body">
             <p class="delete-confirm-text">
               Are you sure you want to permanently delete <strong>{{ userToDelete()?.name || userToDelete()?.email }}</strong> ({{ userToDelete()?.email }})?
-              Any records owned by this user will be safely reassigned to the primary administrator. If their organisation account still works, signing in again creates a new view-only account.
+              Any records owned by this user will be safely reassigned to the primary administrator. If their organisation account still works, signing in again creates a new view-only account: to keep someone out, use Deactivate instead.
             </p>
           </div>
 
@@ -262,6 +275,9 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     </div>
   `,
   styles: [`
+    .blocked-pill { margin-left: 6px; font-size: 9px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--danger-light); color: var(--danger); border: 1px solid var(--danger-border); }
+    .active-btn { color: var(--warning); border-color: var(--warning-border); background: var(--warning-bg); }
+    .active-btn.activate { color: var(--success); border-color: var(--success); background: var(--bg-surface); }
     .pending-pill { margin-left: 6px; font-size: 9px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
     .users-page-container {
       padding: 0 0 24px;
@@ -722,6 +738,7 @@ export class AdminUsersPageComponent implements OnInit {
   private userApi = inject(UserApiService);
   rbac = inject(RbacService);
   private toast = inject(ToastService);
+  private confirmDialog = inject(ConfirmDialogService);
 
   users = signal<UserAdminDto[]>([]);
   roles = signal<RoleDto[]>([]);
@@ -808,6 +825,39 @@ export class AdminUsersPageComponent implements OnInit {
       case 'REVOPS_ADMIN': return 'RevOps Admin';
       default: return roleName ? roleName.replace(/_/g, ' ') : '';
     }
+  }
+
+  /** Same permission as deleting; never yourself, and only a Super Admin may block a Super Admin. */
+  canSetActive(user: UserAdminDto): boolean {
+    if (!this.rbac.can('user.delete')) return false;
+    if (user.roleName === 'SUPER_ADMIN' && !this.rbac.isSuperAdmin()) return false;
+    return user.id !== this.rbac.profile()?.id;
+  }
+
+  async toggleActive(user: UserAdminDto): Promise<void> {
+    const activate = user.active === false;
+    const who = user.name || user.email;
+    if (!activate) {
+      const confirmed = await this.confirmDialog.confirm({
+        title: 'Deactivate user?',
+        message: `${who} will not be able to sign in until you activate the account again.\n\nTheir account and records stay. Their running campaigns are paused and their Google connection is removed.`,
+        confirmText: 'Deactivate',
+        confirmTheme: 'danger'
+      });
+      if (!confirmed) return;
+    }
+    this.savingUserId.set(user.id);
+    this.userApi.adminSetUserActive(user.id, activate).subscribe({
+      next: res => {
+        this.users.update(users => users.map(u => u.id === user.id ? res.data : u));
+        this.savingUserId.set(null);
+        this.toast.success(activate ? `${who} can sign in again` : `${who} is deactivated`);
+      },
+      error: err => {
+        this.savingUserId.set(null);
+        this.toast.error(err?.error?.error?.message ?? err?.error?.message ?? 'Failed to change the account');
+      }
+    });
   }
 
   canDeleteUser(user: UserAdminDto): boolean {
