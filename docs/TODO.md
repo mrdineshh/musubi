@@ -1,7 +1,7 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-11-30. **Live: backend 00174-vc5, frontend 00196-ks4 (both rel-20261130-7, commit `c0e1ee0`),
-schema V80.** Pushed to GitHub. Rollback targets: backend 00173-smf, frontend 00195-7bq (V80 only adds tables, so rolling back is safe).
+The single to-do list. Last updated 2026-11-30. **Live: backend 00174-vc5 (rel-20261130-7), frontend 00197-fz4 (rel-20261130-8, commit
+`f1790f1`), schema V80.** Rollback targets: frontend 00196-ks4; backend 00173-smf (V80 only adds tables, so rolling back is safe).
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
@@ -13,6 +13,10 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 ## 0. Remaining, in the order to do them
 **Next**
 - [ ] **Spring Boot 3.5 upgrade** (section 4): redo it on a new branch, test, then decide about the database copy.
+
+**To test (deployed 2026-11-30, the user will test and bring the results to the next round)**
+- [ ] With a non-admin account, log a note and a call from a company that has a deal the person cannot open: it saves the first time,
+      and that deal is not offered. Same for "+ Link record".
 
 **2026-11-30 fixes (rel-20261130-5 and -6)**
 - [x] Tested by the user 2026-11-30: good. Pushed to GitHub.
