@@ -1,7 +1,7 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-11-30. **Live: backend 00172-s6n, frontend 00194-fvg (both rel-20261130-5, commit `ab087a3`),
-schema V79.** Rollback targets: backend 00171-hbw, frontend 00193-9rj.
+The single to-do list. Last updated 2026-11-30. **Live: backend 00173-smf, frontend 00195-7bq (both rel-20261130-6, commit `d6bf495`),
+schema V79.** Rollback targets: backend 00172-s6n, frontend 00194-fvg.
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
@@ -11,12 +11,13 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 ---
 
 ## 0. Remaining, in the order to do them
-**Check the 2026-11-30 fixes (rel-20261130-5, deployed, not yet confirmed)**
-- [ ] **Extension 3.7.2** with a person who is NOT switched on: the popup shows one steady "not switched on" message, no flicker, nothing
-      in Gmail or Calendar. Switch them on: the logo tab appears within a few minutes without reinstalling or reloading.
+**Check the 2026-11-30 fixes (rel-20261130-5 and -6, deployed, not yet confirmed)**
+- [ ] **Extension 3.7.3** (folder `extension-dist/musubi-extension`): not-switched-on person sees one steady message; switching them on shows
+      the logo tab within minutes; signed out shows plain wording; **Sign Out** in the popup stays signed out until Sign In is pressed.
+- [ ] **Sign in** to the web app with an account that has no Google connection: no Gmail error.
+- [ ] **"+ Link record"** on emails, notes, calls, tasks and meetings offers only related records and the link appears.
+- [ ] **A sales rep** can still log notes, calls and meetings on their own records.
 - [ ] **View-only person:** no Edit/Delete on the company, contact and deal lists; no Save in the report builder.
-- [ ] **"+ Link record"** on an email offers only records related to the one open.
-- [ ] **Connect Google leaving a Gmail box unticked:** asks to reconnect, no error.
 - [ ] **Styles:** unused CSS was removed; look through the main screens in light and dark for anything that looks off.
 
 **Check on the live site** (earlier releases)
@@ -31,13 +32,14 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 4. [ ] **Support removal:** no Support entry in the sidebar, no Support Tickets card on record pages.
 
 **Decide**
-- [x] "+ Link record" offers what the activity forms offer (decided and deployed 2026-11-30).
+- [ ] **Automatic bug finding** (proposed 2026-11-30, section 3): who sees and is alerted, which workflows to check first, whether to log
+      assistant questions, how long to keep issues.
 - [ ] Get the initial bundle under 700 kB? That needs the app's styles to load after sign-in instead of up front (section 7).
 
 **Next few days (small, in your hands)**
-8. [x] Extension packaged: `extension-dist/musubi-extension-3.7.2.zip` (2026-11-30).
-9. [ ] **Switch on the testers** at Admin > Extension access (only Super Admins have it unless more were added since), and give them the new
-       extension zip (extract over the old folder and click reload on the card). Versions 3.5 and 3.6 show errors.
+8. [x] Extension built as a folder (not a zip, decided 2026-11-30): `extension-dist/musubi-extension`, 3.7.3.
+9. [ ] **Switch on the testers** at Admin > Extension access (only Super Admins have it unless more were added since), and give them the
+       `musubi-extension` folder (Load unpacked; for an update replace its contents and press reload). Versions 3.5 and 3.6 show errors.
 10. [ ] **Send one test alert** (Monitoring > Alerting > Notification channels > Musubi alerts > Send test) so you know the email arrives and is not in spam.
 11. [ ] **Privacy page contact details:** give me Econz's postal address and a privacy email if legal wants them on https://musubi.econz.ai/privacy.
 
@@ -203,6 +205,10 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [ ] Re-check costs in the billing console once testers use the assistant (Vertex AI is the usage-based part).
 - [x] **Audit log retention: 12 months** (deployed 2026-11-30). The hourly `contract-reminders` job deletes older entries and logs
       `AUDIT_LOG_PURGED`; change with `AUDIT_RETENTION_MONTHS` (0 keeps everything). Nothing is that old yet (oldest 2026-10-16).
+- [ ] **Automatic bug finding** (to be discussed): (1) capture server, job, integration and page failures, group repeats, show an
+      "Auto-detected" tab on the Bugs page; (2) workflow checks about every 15 minutes (mailbox stopped syncing, campaign mail due but
+      not sent, signed contract whose deal did not move, stuck events) and request-loop detection; (3) AI explanation with a daily cap,
+      alerts and a daily summary. Rules detect, AI explains; nothing is fixed automatically; secrets, addresses and content stripped.
 - Not wanted: auto deploy from GitHub (a Cloud Build trigger). Deploys stay manual.
 
 ## 4. Data and platform
@@ -297,7 +303,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       on 2026-11-30. The rest is Angular, Firebase and 221 kB of global CSS; going under 700 means loading the app's styles after
       sign-in, which needs a visual check of every screen.
 - [ ] `node frontend/scripts/check-colors.js` reports 124 colour literals outside `tokens.css`.
-- [ ] No frontend unit-test runner is installed (`ng test` has nothing to run); only the backend (862 tests) is covered.
+- [ ] No frontend unit-test runner is installed (`ng test` has nothing to run); only the backend (865 tests) is covered.
 
 ## 8. Documentation
 - [ ] Before a release that maps a new or restored column, check it against the live database: unit tests and the health check do not notice
@@ -319,7 +325,8 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
   browser cache for reference lists); a contact shows only the contracts they sign.
 - 30: Support section removed; Deactivate/Activate users (V79); audit logs kept 12 months; view-only people see Teams; typed signature
   font; agreement templates read the same on Windows and Linux builds; sign-in under musubi.econz.ai; extension 3.7.2 popup loop fixed;
-  missing Gmail permission asks to reconnect; related-only "+ Link record"; view-only buttons hidden; smaller CSS; docs updated.
+  missing Gmail permission asks to reconnect; sign-in no longer sends its token to Gmail setup; popup messages and
+  sign-out; related-only "+ Link record" on all activities, with an access check on the server; view-only buttons hidden; smaller CSS; docs updated.
 
 ## 10. Done earlier (2026-11-22 and 23)
 - 2026-11-23, committed (to be deployed by Pardhesh): wide emails scroll sideways inside their white paper (activity cards and the Emails tab) instead of being cut off at the right edge.
