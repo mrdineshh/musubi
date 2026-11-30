@@ -1,7 +1,7 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-11-30. **Live: backend 00173-smf, frontend 00195-7bq (both rel-20261130-6, commit `d6bf495`),
-schema V79.** **Built, not committed or deployed:** automatic bug finding phase 1 (V80). Rollback targets: backend 00172-s6n, frontend 00194-fvg.
+The single to-do list. Last updated 2026-11-30. **Live: backend 00174-vc5, frontend 00196-ks4 (both rel-20261130-7, commit `c0e1ee0`),
+schema V80.** Rollback targets: backend 00173-smf, frontend 00195-7bq (V80 only adds tables, so rolling back is safe).
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
@@ -13,6 +13,11 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 ## 0. Remaining, in the order to do them
 **2026-11-30 fixes (rel-20261130-5 and -6)**
 - [x] Tested by the user 2026-11-30: good. Pushed to GitHub.
+
+**Check automatic bug finding (rel-20261130-7)**
+- [ ] Super Admin sees Bugs > **Auto-detected**; others do not. Block one request in the browser's developer tools, reload, then
+      Refresh: "No answer from the server" appears. Resolve it and delete it.
+- [ ] Ask the assistant something: the audit log shows only "Assistant response generated". A newly synced email shows no subject there.
 
 **Check on the live site** (earlier releases)
 - [ ] **Sign-in under our own address (2026-11-30):** the window shows musubi.econz.ai. If anyone still sees `redirect_uri_mismatch` on
@@ -199,7 +204,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [ ] Re-check costs in the billing console once testers use the assistant (Vertex AI is the usage-based part).
 - [x] **Audit log retention: 12 months** (deployed 2026-11-30). The hourly `contract-reminders` job deletes older entries and logs
       `AUDIT_LOG_PURGED`; change with `AUDIT_RETENTION_MONTHS` (0 keeps everything). Nothing is that old yet (oldest 2026-10-16).
-- [ ] **Automatic bug finding, phase 1: BUILT 2026-11-30, not deployed** (V80 `system_issues`). Errors, failed jobs, Google and
+- [ ] **Automatic bug finding, phase 1: DEPLOYED 2026-11-30** (V80 `system_issues`). Errors, failed jobs, Google and
       assistant failures (including quietly handled ones), 5xx and 10 s+ requests, web crashes and unanswered or 15 s+ requests are
       grouped into issues on Bugs > **Auto-detected** (Super Admins only; Resolve, Ignore, Reopen, Copy; reopens if seen again; removed
       after 90 days). Free text (log values, our own error messages, browser errors) is reduced to status codes and known technical words (`IssueSanitizer`).
