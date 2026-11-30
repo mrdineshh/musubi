@@ -36,6 +36,9 @@ public class AssistantService {
     private final AssistantRateLimiter limiter;
     private final TransactionTemplate tx;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.econz.crm.audit.AuditLogService auditLogs;
+
     /**
      * Nothing is saved if the model call fails, so a failed attempt leaves no half-conversation behind and the
      * user can simply resend.
@@ -76,7 +79,7 @@ public class AssistantService {
 
         Outcome outcome = orchestrator.run(user, history, text, req.context(), progress);
 
-        return tx.execute(s -> {
+        ChatResponse answer = tx.execute(s -> {
             AiConversation conv = req.conversationId() != null
                     ? requireOwned(req.conversationId(), user)
                     : conversations.save(AiConversation.builder()
@@ -93,6 +96,11 @@ public class AssistantService {
             conversations.save(conv);
             return new ChatResponse(conv.getId(), conv.getTitle(), toDto(reply));
         });
+        // the audit log says only that an answer was given: never the question or the answer
+        if (auditLogs != null) {
+            auditLogs.log(user, "ASSISTANT_RESPONSE", "ASSISTANT", null, "Assistant response generated", null, null, null);
+        }
+        return answer;
     }
 
     public List<ConversationDto> list(User user) {

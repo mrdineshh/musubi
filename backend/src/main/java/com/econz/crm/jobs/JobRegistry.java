@@ -64,6 +64,9 @@ public class JobRegistry {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.econz.crm.audit.AuditLogService auditLogs;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.econz.crm.issues.IssueRecorder issues;
+
     /** Runs the job and records it: every failure, and each run of the infrequent jobs. */
     public Result run(String name) {
         if (name == null || !NAMES.contains(name)) return Result.UNKNOWN;
@@ -73,12 +76,20 @@ public class JobRegistry {
             return result;
         } catch (RuntimeException e) {
             record("SYSTEM_JOB_FAILED", "System job failed: " + name + " (" + e.getClass().getSimpleName() + ")");
+            if (issues != null) {
+                issues.record(com.econz.crm.issues.LogIssueRules.jobFailure(name, e));
+                issues.flush();
+            }
             throw e;
         }
     }
 
     private void purgeAuditLogs() {
         if (auditLogs != null) auditLogs.purgeExpired();
+    }
+
+    private void purgeIssues() {
+        if (issues != null) issues.purgeExpired();
     }
 
     private void record(String action, String description) {
@@ -94,7 +105,7 @@ public class JobRegistry {
             case "campaign-journey-tick" -> { campaignJourneyEngine.tick(); campaignSchedule.runDue(); yield Result.RAN; }
             case "meeting-reminders" -> { meetingNotifier.sendReminders(); yield Result.RAN; }
             // The hourly job also carries other housekeeping, so no extra scheduler entry is needed
-            case "contract-reminders" -> { contractSigning.sendDueReminders(); contractManagerFollowUp.run(); contractFx.refreshIfStale(); contractRenewals.createDueRenewalDeals(); purgeAuditLogs(); yield Result.RAN; }
+            case "contract-reminders" -> { contractSigning.sendDueReminders(); contractManagerFollowUp.run(); contractFx.refreshIfStale(); contractRenewals.createDueRenewalDeals(); purgeAuditLogs(); purgeIssues(); yield Result.RAN; }
             case "campaign-send" -> { campaignSendWorker.processQueue(); yield Result.RAN; }
             case "calendar-watch-renewal" -> { calendarWatchRenewal.renewExpiringChannels(); yield Result.RAN; }
             case "email-sync-retry" -> {

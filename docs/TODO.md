@@ -1,7 +1,7 @@
 # Musubi - to do
 
 The single to-do list. Last updated 2026-11-30. **Live: backend 00173-smf, frontend 00195-7bq (both rel-20261130-6, commit `d6bf495`),
-schema V79.** Rollback targets: backend 00172-s6n, frontend 00194-fvg.
+schema V79.** **Built, not committed or deployed:** automatic bug finding phase 1 (V80). Rollback targets: backend 00172-s6n, frontend 00194-fvg.
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
@@ -11,20 +11,14 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 ---
 
 ## 0. Remaining, in the order to do them
-**Check the 2026-11-30 fixes (rel-20261130-5 and -6, deployed, not yet confirmed)**
-- [ ] **Extension 3.7.3** (folder `extension-dist/musubi-extension`): not-switched-on person sees one steady message; switching them on shows
-      the logo tab within minutes; signed out shows plain wording; **Sign Out** in the popup stays signed out until Sign In is pressed.
-- [ ] **Sign in** to the web app with an account that has no Google connection: no Gmail error.
-- [ ] **"+ Link record"** on emails, notes, calls, tasks and meetings offers only related records and the link appears.
-- [ ] **A sales rep** can still log notes, calls and meetings on their own records.
-- [ ] **View-only person:** no Edit/Delete on the company, contact and deal lists; no Save in the report builder.
-- [ ] **Styles:** unused CSS was removed; look through the main screens in light and dark for anything that looks off.
+**2026-11-30 fixes (rel-20261130-5 and -6)**
+- [x] Tested by the user 2026-11-30: good. Pushed to GitHub.
 
 **Check on the live site** (earlier releases)
 - [ ] **Sign-in under our own address (2026-11-30):** the window shows musubi.econz.ai. If anyone still sees `redirect_uri_mismatch` on
       2026-12-01, look again. Do not remove either redirect URI.
 - [x] Deactivate/Activate, Teams for view-only people, typed signature (confirmed 2026-11-30).
-1. [ ] **Organisation sign-in:** an `@econz.net` account that is new to the CRM sees the view-only banner, no admin screens or audit logs, and
+1. [x] **Organisation sign-in** (tested by the user 2026-11-30): an `@econz.net` account that is new to the CRM sees the view-only banner, no admin screens or audit logs, and
        cannot save; an admin gets "New person waiting for a role", assigns a role, and the person can then work and connect Gmail.
 2. [ ] **Contracts on records:** a contact shows only the contracts they sign; a colleague who signs nothing shows "No contracts on file"; the
        signing authority's name on a contract opens that contact.
@@ -32,8 +26,8 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 4. [ ] **Support removal:** no Support entry in the sidebar, no Support Tickets card on record pages.
 
 **Decide**
-- [ ] **Automatic bug finding** (proposed 2026-11-30, section 3): who sees and is alerted, which workflows to check first, whether to log
-      assistant questions, how long to keep issues.
+- [x] Automatic bug finding (decided 2026-11-30): Super Admins only, no email or other alerts, shown on the Bugs page, kept 90 days,
+      assistant questions not recorded.
 - [ ] Get the initial bundle under 700 kB? That needs the app's styles to load after sign-in instead of up front (section 7).
 
 **Next few days (small, in your hands)**
@@ -51,7 +45,7 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
        are: bump the version, upload, review.
 
 **Before real production use** (not before test users, decided 2026-11-23)
-15. [ ] Second project owner. 16. [ ] A dedicated database user instead of `postgres`. 17. [ ] Baseline migration (`V1`) and then clear the fake data
+15. [x] Second project owner (sujeeth.k, 2026-11-30). 16. [ ] A dedicated database user instead of `postgres`. 17. [ ] Baseline migration (`V1`) and then clear the fake data
        (manual backup first). 18. [ ] Real list prices, Google Cloud SKUs, agreement wording check, sales incentive rule, signer designation,
        real account managers (section 5).
 19. [ ] Remove the legacy browser Google token path once everyone has connected Google (section 2).
@@ -152,8 +146,8 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [ ] Sub-domain addresses (for example `@demo.econz.net`) cannot sign up. Add them to `AUTH_ALLOWED_DOMAINS` only if wanted.
 - [x] View-only people get no change buttons (2026-11-30): list row Edit/Delete, ownership controls and report Save were the gaps found.
       Hide any other as it is found (the server refuses the change anyway).
-- [ ] **Second project owner.** Only `pardhesh.m@econz.net` is owner, so the secrets cannot be recovered if that account is lost.
-      DECIDED 2026-11-23: do it before real production use, not before test users.
+- [x] **Second project owner:** `sujeeth.k@econz.net` was given the Owner role on `testing-pardhesh` on 2026-11-30 (beside
+      `pardhesh.m@econz.net`). Remove with `gcloud projects remove-iam-policy-binding` if that changes.
 - [ ] **Remove the legacy browser-supplied Google token path** (`GoogleTokenService.resolveForRequest` /
       `rememberClientToken`, the login-time `connectGoogleServices` popup that asks for Gmail/Calendar scopes and keeps the
       token in `sessionStorage`). Since 2026-11-17 the path is SAFE (Google must confirm the token belongs to the user's own
@@ -205,10 +199,16 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [ ] Re-check costs in the billing console once testers use the assistant (Vertex AI is the usage-based part).
 - [x] **Audit log retention: 12 months** (deployed 2026-11-30). The hourly `contract-reminders` job deletes older entries and logs
       `AUDIT_LOG_PURGED`; change with `AUDIT_RETENTION_MONTHS` (0 keeps everything). Nothing is that old yet (oldest 2026-10-16).
-- [ ] **Automatic bug finding** (to be discussed): (1) capture server, job, integration and page failures, group repeats, show an
-      "Auto-detected" tab on the Bugs page; (2) workflow checks about every 15 minutes (mailbox stopped syncing, campaign mail due but
-      not sent, signed contract whose deal did not move, stuck events) and request-loop detection; (3) AI explanation with a daily cap,
-      alerts and a daily summary. Rules detect, AI explains; nothing is fixed automatically; secrets, addresses and content stripped.
+- [ ] **Automatic bug finding, phase 1: BUILT 2026-11-30, not deployed** (V80 `system_issues`). Errors, failed jobs, Google and
+      assistant failures (including quietly handled ones), 5xx and 10 s+ requests, web crashes and unanswered or 15 s+ requests are
+      grouped into issues on Bugs > **Auto-detected** (Super Admins only; Resolve, Ignore, Reopen, Copy; reopens if seen again; removed
+      after 90 days). Free text (log values, our own error messages, browser errors) is reduced to status codes and known technical words (`IssueSanitizer`).
+      Switch off with `ISSUES_ENABLED=false`. The audit log records "Assistant response generated", never the question.
+      - [ ] Audit log: email subject lines are no longer recorded (2026-11-30); the entries written before still hold them until their 12 months
+            pass. Decide whether to clear those.
+      - [ ] Phase 2: workflow checks about every 15 minutes (mailbox and calendar sync first, then campaign sending, then contract
+            signed but deal not moved, stuck events) and request-loop detection.
+      - [ ] Phase 3: AI explanation and ready-to-paste fix note, with a daily cap. No email alerts (decided).
 - Not wanted: auto deploy from GitHub (a Cloud Build trigger). Deploys stay manual.
 
 ## 4. Data and platform
@@ -303,7 +303,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       on 2026-11-30. The rest is Angular, Firebase and 221 kB of global CSS; going under 700 means loading the app's styles after
       sign-in, which needs a visual check of every screen.
 - [ ] `node frontend/scripts/check-colors.js` reports 124 colour literals outside `tokens.css`.
-- [ ] No frontend unit-test runner is installed (`ng test` has nothing to run); only the backend (865 tests) is covered.
+- [ ] No frontend unit-test runner is installed (`ng test` has nothing to run); only the backend (884 tests) is covered.
 
 ## 8. Documentation
 - [ ] Before a release that maps a new or restored column, check it against the live database: unit tests and the health check do not notice

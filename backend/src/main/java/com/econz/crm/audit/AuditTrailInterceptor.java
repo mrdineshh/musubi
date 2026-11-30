@@ -38,6 +38,8 @@ public class AuditTrailInterceptor implements HandlerInterceptor {
         if (!path.startsWith("/api/") || isMachineTraffic(path)) return;
         String action = action(method, path);
         if (action == null) return;
+        // The assistant records only that it answered (see AssistantService); what was asked is never written here.
+        if (isAssistantQuestion(path) && response.getStatus() < 400) return;
         AuditLogService service = auditLogs.getIfAvailable();
         if (service == null) return;
 
@@ -55,7 +57,12 @@ public class AuditTrailInterceptor implements HandlerInterceptor {
 
     /** Callbacks from Google and the job runner: they arrive constantly and are not something a person did. */
     static boolean isMachineTraffic(String path) {
-        return path.contains("/webhook") || path.contains("/internal/") || path.contains("/pubsub");
+        return path.contains("/webhook") || path.contains("/internal/") || path.contains("/pubsub")
+                || path.equals("/api/v1/client-issues");
+    }
+
+    static boolean isAssistantQuestion(String path) {
+        return path.equals("/api/v1/assistant/chat") || path.equals("/api/v1/assistant/chat/stream");
     }
 
     static String action(String method, String path) {

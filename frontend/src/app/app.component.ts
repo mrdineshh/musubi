@@ -2,6 +2,7 @@ import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { MailtoGuardService } from './core/services/mailto-guard.service';
 import { SignInTransitionComponent } from './shared/components/signin-transition/signin-transition.component';
+import { ClientIssueService } from './core/services/issue-capture';
 
 @Component({
   selector: 'app-root',
@@ -14,5 +15,6 @@ export class AppComponent {
   constructor() {
     // mailto: links must never open the computer's mail program (Outlook) from inside the CRM.
     inject(MailtoGuardService).start();
+    inject(ClientIssueService).start();
   }
 }

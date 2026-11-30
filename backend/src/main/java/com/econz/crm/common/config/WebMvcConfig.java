@@ -26,6 +26,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private AuditTrailInterceptor auditTrail;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.econz.crm.issues.IssueRequestInterceptor issues;
+
     public WebMvcConfig(AllowedOrigins allowedOrigins) {
         this.allowedOrigins = allowedOrigins;
     }
@@ -33,6 +36,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         if (auditTrail != null) registry.addInterceptor(auditTrail).addPathPatterns("/api/**");
+        if (issues != null) registry.addInterceptor(issues).addPathPatterns("/api/**");
     }
 
     @Override

@@ -149,11 +149,12 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
         }
     }
 
-    /** GET and HEAD, and the report screens, which send their filters with POST but change nothing. */
+    /** GET and HEAD, the report screens (their filters go by POST but change nothing), and the app reporting its own faults. */
     static boolean isReadRequest(String method, String path) {
         if ("GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method)) return true;
         return "POST".equalsIgnoreCase(method)
-                && (path.equals("/api/v1/reports/execute") || path.equals("/api/v1/reports/drilldown") || path.equals("/api/v1/report-builder/run"));
+                && (path.equals("/api/v1/reports/execute") || path.equals("/api/v1/reports/drilldown") || path.equals("/api/v1/report-builder/run")
+                || path.equals("/api/v1/client-issues"));
     }
 
     static boolean looksLikePathTrickery(String rawUri) {

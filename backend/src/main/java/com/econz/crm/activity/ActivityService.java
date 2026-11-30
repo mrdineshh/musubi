@@ -163,11 +163,9 @@ public class ActivityService {
                 Map.of("activityType", savedActivity.getActivityType().name(),
                         "subject", savedActivity.getSubject() != null ? savedActivity.getSubject() : ""));
         auditLogService.log(currentUser, "ACTIVITY_CREATED", "ACTIVITY", savedActivity.getId(),
-                "Activity created: [" + savedActivity.getActivityType().name() + "] " +
-                        (savedActivity.getSubject() != null ? savedActivity.getSubject() : ""),
+                "Activity created: [" + savedActivity.getActivityType().name() + "] " + auditSubject(savedActivity),
                 null,
-                Map.of("type", savedActivity.getActivityType().name(),
-                        "subject", savedActivity.getSubject() != null ? savedActivity.getSubject() : ""),
+                Map.of("type", savedActivity.getActivityType().name(), "subject", auditSubject(savedActivity)),
                 null);
         return response;
     }
@@ -324,8 +322,7 @@ public class ActivityService {
                 Map.of("activityType", saved.getActivityType().name(),
                         "subject", saved.getSubject() != null ? saved.getSubject() : ""));
         auditLogService.log(currentUser, "ACTIVITY_UPDATED", "ACTIVITY", id,
-                "Activity updated: [" + saved.getActivityType().name() + "] " +
-                        (saved.getSubject() != null ? saved.getSubject() : ""),
+                "Activity updated: [" + saved.getActivityType().name() + "] " + auditSubject(saved),
                 null, null, null);
         return response;
     }
@@ -389,6 +386,11 @@ public class ActivityService {
         });
     }
 
+    /** The title the audit log may keep. An email's subject line is part of the message, so it is never recorded. */
+    static String auditSubject(Activity activity) {
+        return activity.getActivityType() == ActivityType.EMAIL || activity.getSubject() == null ? "" : activity.getSubject();
+    }
+
     @Transactional
     public void delete(UUID id, User currentUser) {
         Activity activity = activityRepository.findById(id)
@@ -410,7 +412,7 @@ public class ActivityService {
         associationRepository.deleteByToObjectTypeAndToRecordId(ObjectType.ACTIVITY, id);
 
         String actType = activity.getActivityType().name();
-        String actSubject = activity.getSubject() != null ? activity.getSubject() : "";
+        String actSubject = auditSubject(activity);
         activityRepository.delete(activity);
         outboxService.appendEvent(
                 CrmEventType.ACTIVITY_DELETED, "ACTIVITY", id, null,

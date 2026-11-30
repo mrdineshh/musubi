@@ -121,6 +121,11 @@ logging:
 
 # ── Phase 6: Pub/Sub Foundation ───────────────────────────────────────────────
 app:
+  # Problems the system notices by itself (Bugs page > Auto-detected, Super Admins only)
+  issues:
+    enabled: ${ISSUES_ENABLED:true}
+    retention-days: ${ISSUES_RETENTION_DAYS:90}
+    slow-request-ms: ${ISSUES_SLOW_REQUEST_MS:10000}
   auth:
     # Anyone with a verified address in these domains may sign in; they are view only until given a role.
     allowed-domains: ${AUTH_ALLOWED_DOMAINS:econz.net}

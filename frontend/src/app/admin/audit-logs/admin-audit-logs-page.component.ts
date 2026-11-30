@@ -44,6 +44,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
               <option value="">All Actions</option>
               <optgroup label="Activity trail">
                 <option value="RECORD_VIEWED">RECORD_VIEWED</option>
+                <option value="ASSISTANT_RESPONSE">ASSISTANT_RESPONSE</option>
                 <option value="REQUEST_CREATE">REQUEST_CREATE</option>
                 <option value="REQUEST_UPDATE">REQUEST_UPDATE</option>
                 <option value="REQUEST_DELETE">REQUEST_DELETE</option>

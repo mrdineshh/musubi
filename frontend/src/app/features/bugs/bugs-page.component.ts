@@ -9,6 +9,8 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
 import { AvatarComponent } from '../campaigns/ui/avatar.component';
 import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
+import { RbacService } from '../../core/auth/rbac.service';
+import { SystemIssuesPanelComponent } from './system-issues-panel.component';
 
 type Filter = BugStatus | 'ALL';
 
@@ -19,14 +21,14 @@ type Filter = BugStatus | 'ALL';
 @Component({
   selector: 'crm-bugs-page',
   standalone: true,
-  imports: [CommonModule, CrmDatePipe, PaginationComponent, ConfirmationDialogComponent, AvatarComponent],
+  imports: [CommonModule, CrmDatePipe, PaginationComponent, ConfirmationDialogComponent, AvatarComponent, SystemIssuesPanelComponent],
   styleUrls: ['../campaigns/ui/campaign-theme.css'],
   template: `
     <div class="page">
       <header class="head fade-up">
         <div>
-          <h1 class="title">Reported bugs</h1>
-          <p class="sub">What users ran into. Read each one, fix it, then mark it completed.</p>
+          <h1 class="title">{{ view() === 'auto' ? 'Detected issues' : 'Reported bugs' }}</h1>
+          <p class="sub">{{ view() === 'auto' ? 'Problems the system noticed by itself, without anyone reporting them.' : 'What users ran into. Read each one, fix it, then mark it completed.' }}</p>
         </div>
         <button type="button" class="cmp-btn cmp-btn--primary" (click)="ui.open()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -34,6 +36,14 @@ type Filter = BugStatus | 'ALL';
         </button>
       </header>
 
+      <div class="seg views" role="tablist" aria-label="Kind of bugs" *ngIf="rbac.isSuperAdmin()">
+        <button type="button" role="tab" class="seg-btn" [class.on]="view() === 'reported'" [attr.aria-selected]="view() === 'reported'" (click)="view.set('reported')" id="bugs-reported">Reported by users</button>
+        <button type="button" role="tab" class="seg-btn" [class.on]="view() === 'auto'" [attr.aria-selected]="view() === 'auto'" (click)="view.set('auto')" id="bugs-auto">Auto-detected</button>
+      </div>
+
+      <crm-system-issues-panel *ngIf="view() === 'auto' && rbac.isSuperAdmin()" />
+
+      <ng-container *ngIf="view() === 'reported'">
       <section class="tiles fade-up" style="--i: 1">
         <button type="button" class="tile cmp-card" [class.tile--on]="filter() === 'OPEN'" style="--tone: var(--warning)" (click)="setFilter('OPEN')">
           <span class="t-l">Open</span><span class="t-n">{{ summary()?.open ?? '–' }}</span><span class="t-s">waiting for a fix</span>
@@ -119,6 +129,7 @@ type Filter = BugStatus | 'ALL';
       </div>
 
       <crm-pagination [page]="page()" [size]="pageSize" [totalElements]="total()" [totalPages]="totalPages()" (pageChange)="load($event)"></crm-pagination>
+      </ng-container>
     </div>
 
     <div class="lightbox" *ngIf="shot() as s" (click)="closeShot()" role="dialog" aria-modal="true" aria-label="Screenshot">
@@ -137,6 +148,7 @@ type Filter = BugStatus | 'ALL';
     .title { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.025em; }
     .sub { margin: 4px 0 0; color: var(--c-muted); font-size: 13.5px; }
 
+    .views { margin-bottom: 14px; }
     .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
     .tile { all: unset; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; cursor: pointer;
       background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--c-radius); box-shadow: var(--c-shadow);
@@ -198,6 +210,10 @@ export class BugsPageComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   private toast = inject(ToastService);
   readonly ui = inject(BugReportUiService);
+  readonly rbac = inject(RbacService);
+
+  /** "Auto-detected" exists for Super Admins only. */
+  view = signal<'reported' | 'auto'>('reported');
 
   readonly pageSize = 20;
   readonly filters: { key: Filter; label: string }[] = [
