@@ -59,7 +59,7 @@ public class User {
 
     /**
      * False when an administrator has deactivated the account: the person is blocked from signing in, while their record and
-     * everything pointing at it stay. The column is in the database since before Flyway and defaults to true.
+     * everything pointing at it stay. The column was dropped by V68 and added again by V79; it defaults to true.
      */
     @Column(name = "is_active", nullable = false)
     @Builder.Default

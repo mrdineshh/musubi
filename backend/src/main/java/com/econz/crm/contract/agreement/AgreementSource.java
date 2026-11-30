@@ -42,7 +42,8 @@ public record AgreementSource(String body, Map<String, String> annexures, String
 
     static String resource(String name) {
         try (InputStream in = AgreementSource.class.getResourceAsStream("/contract-templates/" + name)) {
-            return in == null ? "" : new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            // a checkout on Windows gives these files CRLF; the template language and its upgrades expect LF
+            return in == null ? "" : new String(in.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n");
         } catch (Exception e) {
             return "";
         }
