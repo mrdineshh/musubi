@@ -6,7 +6,6 @@ import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { SignInTransitionService } from '../../core/services/signin-transition.service';
-import { CommunicationApiService } from '../../core/services/api/communication-api.service';
 import { MusubiSymbolComponent, MusubiWordmarkComponent } from '../../shared/components/musubi-logo/musubi-logo.component';
 
 @Component({
@@ -88,7 +87,7 @@ import { MusubiSymbolComponent, MusubiWordmarkComponent } from '../../shared/com
             <span *ngIf="loading()" class="ml-busy"><span class="ml-spin" aria-hidden="true"></span>Signing in…</span>
           </button>
 
-          <p class="ml-note">Only authorized users can sign in. Trouble signing in? Contact your administrator.</p>
+          <p class="ml-note">Use your @econz.net account. New here? You can look around straight away; an administrator gives you your role.</p>
         </div>
       </section>
     </div>
@@ -172,7 +171,6 @@ export class LoginPageComponent {
   private toast = inject(ToastService);
   private theme = inject(ThemeService);
   private transition = inject(SignInTransitionService);
-  private communicationApi = inject(CommunicationApiService);
 
   loading = signal(false);
   accessDeniedMessage = signal<string | null>(null);
@@ -186,7 +184,7 @@ export class LoginPageComponent {
       this.loading.set(true);
       this.accessDeniedMessage.set(null);
 
-      const googleToken = await this.auth.signInWithGoogle();
+      await this.auth.signInWithGoogle();
       const signedInUser = this.auth.user();
       const userEmail = signedInUser?.email || '';
 
@@ -195,14 +193,6 @@ export class LoginPageComponent {
         const profile = await this.rbac.loadProfile();
         if (!profile) {
           throw new Error('User profile not available.');
-        }
-
-        // Auto-connect Google services (Gmail + Calendar) in background
-        if (googleToken) {
-          this.communicationApi.connectGoogleServices(googleToken).subscribe({
-            next: () => {},
-            error: (err: any) => console.warn('[LoginPage] Google services auto-connect background warning:', err)
-          });
         }
 
         // The logo animation covers the screen while the workspace loads behind it (nothing plays with reduced motion).
@@ -218,9 +208,14 @@ export class LoginPageComponent {
         this.rbac.clearProfile();
 
         const rawMsg: string = profileErr?.error?.error?.message ?? profileErr?.error?.message ?? '';
+        const status: number = profileErr?.status ?? profileErr?.error?.status ?? 0;
+        // Only the server saying no (401/403) means this account may not come in; anything else is an outage.
+        const refused = status === 401 || status === 403;
         let cleanMsg = '';
 
-        if (rawMsg && !rawMsg.includes('Http failure') && !rawMsg.includes('http://') && !rawMsg.includes('https://') && !rawMsg.includes('0 Unknown Error')) {
+        if (!refused) {
+          cleanMsg = 'Musubi could not be reached. Check your connection and try again in a moment.';
+        } else if (rawMsg && !rawMsg.includes('Http failure') && !rawMsg.includes('http://') && !rawMsg.includes('https://')) {
           cleanMsg = rawMsg;
         } else if (userEmail) {
           cleanMsg = `The email (${userEmail}) cannot use this application. Sign in with your @econz.net account.`;

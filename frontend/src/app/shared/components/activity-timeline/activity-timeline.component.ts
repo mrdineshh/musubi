@@ -446,6 +446,9 @@ function meetingType(a: ActivityResponse): string {
           <crm-activity-item
             *ngIf="item.kind === 'activity'"
             [activity]="item.activity"
+            [entityType]="entityType"
+            [entityId]="entityId"
+            (linked)="loadActivities()"
             [canEdit]="effectiveCanEdit"
             [canDelete]="effectiveCanDelete"
             (edit)="openEdit($event)"

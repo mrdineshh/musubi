@@ -62,6 +62,7 @@ import java.util.stream.Collectors;
 public class MeetingService {
 
     private final com.econz.crm.email.EmailThreadAccess recordGate;
+    private final com.econz.crm.access.RecordLinkGuard linkGuard;
     private final MeetingRepository meetingRepository;
     private final MeetingAttendeeRepository attendeeRepository;
     private final ActivityRepository activityRepository;
@@ -372,6 +373,8 @@ public class MeetingService {
         if (meeting.getStatus() == MeetingStatus.CANCELLED || meeting.getOutcome() == MeetingOutcome.CANCELLED) {
             throw new IllegalArgumentException("Cancelled meetings cannot be edited.");
         }
+        // before anything changes: the Google update that follows cannot be taken back
+        linkGuard.requireNewLinks(currentUser, meeting.getActivity().getId(), req.getAssociations());
 
         // Update CRM fields
         if (req.getTitle() != null && !req.getTitle().isBlank()) {

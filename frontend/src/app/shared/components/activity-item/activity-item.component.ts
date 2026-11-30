@@ -16,11 +16,13 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
 import { ReplyContext } from '../email-thread/email-thread.component';
 import { FavoritesService } from '../../../core/services/favorites.service';
 import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
+import { AddAssociationDialogComponent } from '../associations/add-association-dialog.component';
+import { ObjectType } from '../../../core/services/api/association-api.service';
 
 @Component({
   selector: 'crm-activity-item',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, EmailHtmlRendererComponent, UserAvatarComponent],
+  imports: [CommonModule, FormsModule, RouterModule, EmailHtmlRendererComponent, UserAvatarComponent, AddAssociationDialogComponent],
   template: `
     <div class="timeline-entry">
       <!-- Connected Timeline Node (Differentiated per activity type) -->
@@ -89,12 +91,13 @@ import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
                   </div>
                 </div>
               </div>
-              <div class="ac-pop-wrap" *ngIf="(activity.associations?.length || 0) > 0">
+              <div class="ac-pop-wrap" *ngIf="canLink() || (activity.associations?.length || 0) > 0">
                 <button type="button" class="ac-pop-btn" [class.open]="openPop() === 'assoc'" (click)="togglePop('assoc', $event)">Associated <span class="ac-caret">▾</span></button>
                 <div class="ac-pop" *ngIf="openPop() === 'assoc'" (click)="$event.stopPropagation()">
                   <div class="ac-pop-title">Associated with</div>
                   <div class="assoc-badges-wrap">
                     <a *ngFor="let assoc of activity.associations" [routerLink]="getAssocLink(assoc)" class="assoc-tag-badge" [ngClass]="'assoc-tag--' + assoc.toObjectType.toLowerCase()" (click)="$event.stopPropagation()">{{ assoc.targetDisplayName || assoc.toObjectType }}</a>
+                    <button *ngIf="canLink()" type="button" class="assoc-add-btn" (click)="openLinkDialog($event)">+ Link record</button>
                   </div>
                 </div>
               </div>
@@ -208,12 +211,13 @@ import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
 
 
 
-            <div class="ac-pop-wrap" *ngIf="(activity.associations?.length || 0) > 0">
+            <div class="ac-pop-wrap" *ngIf="canLink() || (activity.associations?.length || 0) > 0">
               <button type="button" class="ac-pop-btn" [class.open]="openPop() === 'assoc'" (click)="togglePop('assoc', $event)">Associated <span class="ac-caret">▾</span></button>
               <div class="ac-pop" *ngIf="openPop() === 'assoc'" (click)="$event.stopPropagation()">
                 <div class="ac-pop-title">Associated with</div>
                 <div class="assoc-badges-wrap">
                   <a *ngFor="let assoc of activity.associations" [routerLink]="getAssocLink(assoc)" class="assoc-tag-badge" [ngClass]="'assoc-tag--' + assoc.toObjectType.toLowerCase()" (click)="$event.stopPropagation()">{{ assoc.targetDisplayName || assoc.toObjectType }}</a>
+                  <button *ngIf="canLink()" type="button" class="assoc-add-btn" (click)="openLinkDialog($event)">+ Link record</button>
                 </div>
               </div>
             </div>
@@ -291,8 +295,20 @@ import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
 
       </div>
     </div>
+
+    <crm-add-association-dialog
+      *ngIf="showLinkDialog()"
+      [baseType]="entityType"
+      [baseId]="entityId"
+      [activityId]="activity.id"
+      [linked]="activity.associations || []"
+      (saved)="onLinked()"
+      (cancel)="showLinkDialog.set(false)">
+    </crm-add-association-dialog>
   `,
   styles: [`
+    .assoc-add-btn { border: 1px dashed var(--border-dark); background: transparent; color: var(--text-muted); font-size: 8.5px; font-weight: 600; border-radius: 9999px; padding: 1px 6px; cursor: pointer; }
+    .assoc-add-btn:hover { background: var(--primary-50); color: var(--brand-text); border-color: var(--primary); }
     .ac-head { display: flex; align-items: flex-start; gap: 8px; }
     .ac-avatar { flex: none; }
     .ac-who { flex: 1; min-width: 0; }
@@ -986,6 +1002,9 @@ export class ActivityItemComponent implements OnInit {
   }
 
   @Input({ required: true }) activity!: ActivityResponse;
+  /** The record whose timeline this card is shown on. */
+  @Input({ required: true }) entityType!: ObjectType;
+  @Input({ required: true }) entityId!: string;
   @Input() canEdit = true;
   @Input() canDelete = true;
 
@@ -993,6 +1012,25 @@ export class ActivityItemComponent implements OnInit {
   @Output() delete = new EventEmitter<ActivityResponse>();
   @Output() activityClick = new EventEmitter<ActivityResponse>();
   @Output() reply = new EventEmitter<ReplyContext>();
+  @Output() linked = new EventEmitter<void>();
+
+  showLinkDialog = signal(false);
+
+  /** Linking changes the activity: the same people who may edit it. */
+  canLink(): boolean {
+    return this.canEdit && (!this.isMeeting() || (this.isMeetingHost() && !this.isMeetingCancelled()));
+  }
+
+  openLinkDialog(event: MouseEvent): void {
+    event.stopPropagation();
+    this.openPop.set(null);
+    this.showLinkDialog.set(true);
+  }
+
+  onLinked(): void {
+    this.showLinkDialog.set(false);
+    this.linked.emit();
+  }
 
   private meetingApi = inject(MeetingApiService);
   private toast = inject(ToastService);

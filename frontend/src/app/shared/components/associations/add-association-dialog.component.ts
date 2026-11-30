@@ -8,6 +8,7 @@ import { ContactApiService, Contact } from '../../../core/services/api/contact-a
 import { DealApiService, Deal } from '../../../core/services/api/deal-api.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { CommunicationApiService } from '../../../core/services/api/communication-api.service';
+import { ActivityApiService } from '../../../core/services/api/activity-api.service';
 
 interface RecordCandidate {
   id: string;
@@ -32,8 +33,8 @@ interface RecordCandidate {
               </svg>
             </div>
             <div>
-              <h3 class="assoc-modal-title">Link email conversation</h3>
-              <p class="assoc-modal-subtitle">Show this conversation on a related record</p>
+              <h3 class="assoc-modal-title">{{ emailThreadId ? 'Link email conversation' : 'Link record' }}</h3>
+              <p class="assoc-modal-subtitle">Show this {{ emailThreadId ? 'conversation' : 'activity' }} on a related record</p>
             </div>
           </div>
           <button type="button" class="btn-close-assoc" (click)="cancel.emit()">×</button>
@@ -322,8 +323,9 @@ export class AddAssociationDialogComponent implements OnInit {
   /** The record whose timeline the conversation is being viewed on: only its related records can be linked. */
   @Input({ required: true }) baseType!: ObjectType;
   @Input({ required: true }) baseId!: string;
-  /** The conversation (CRM id or Gmail thread id). */
-  @Input({ required: true }) emailThreadId!: string;
+  /** What is being linked: an email conversation (CRM id or Gmail thread id), or else one activity. */
+  @Input() emailThreadId?: string;
+  @Input() activityId?: string;
   /** Records the conversation is linked to already: not offered again. */
   @Input() linked: readonly { toObjectType: string; toRecordId: string }[] = [];
 
@@ -335,6 +337,7 @@ export class AddAssociationDialogComponent implements OnInit {
   private dealApi = inject(DealApiService);
   private toast = inject(ToastService);
   private commApi = inject(CommunicationApiService);
+  private activityApi = inject(ActivityApiService);
 
   selectedTargetType = signal<ObjectType>('COMPANY');
   selectedRecordId = signal<string | null>(null);
@@ -420,15 +423,20 @@ export class AddAssociationDialogComponent implements OnInit {
     if (!toId) return;
 
     this.submitting.set(true);
-    this.commApi.addThreadAssociation(this.emailThreadId, this.selectedTargetType(), toId).subscribe({
+    const type = this.selectedTargetType();
+    // an activity keeps the records it has: the update only adds
+    const request: Observable<unknown> = this.emailThreadId
+      ? this.commApi.addThreadAssociation(this.emailThreadId, type, toId)
+      : this.activityApi.update(this.activityId!, { associations: [{ objectType: type, recordId: toId }] });
+    request.subscribe({
       next: () => {
         this.submitting.set(false);
-        this.toast.success('Email conversation linked.');
+        this.toast.success('Linked.');
         this.saved.emit();
       },
       error: (err) => {
         this.submitting.set(false);
-        this.toast.error(err.error?.error?.message || err.error?.message || 'Failed to link the conversation.');
+        this.toast.error(err.error?.error?.message || err.error?.message || 'Could not link the record.');
       }
     });
   }

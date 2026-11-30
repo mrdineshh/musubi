@@ -50,6 +50,7 @@ import static org.mockito.Mockito.*;
 public class MeetingServiceUnitTest {
 
     @Mock com.econz.crm.email.EmailThreadAccess recordGate;
+    @Mock com.econz.crm.access.RecordLinkGuard linkGuard;
     @Mock
     private MeetingRepository meetingRepository;
     @Mock

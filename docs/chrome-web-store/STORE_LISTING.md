@@ -1,7 +1,7 @@
 # Chrome Web Store: listing text and answers (Musubi extension)
 
 Everything to paste into the Chrome Web Store Developer Dashboard. Items in `[brackets]` need your input.
-Upload `extension-dist/musubi-extension-<version>.zip` (build it with `deploy/package-extension.ps1`).
+Upload `extension-dist/musubi-extension-<version>.zip` (build it with `deploy/package-extension.ps1 -Zip`).
 
 ## Store listing tab
 
@@ -104,5 +104,5 @@ recording. Do not give a real employee's account.
 2. Send the admin the ID so they can force-install it (Admin console > Devices > Chrome > Apps & extensions > Users & browsers > Add from
    Chrome Web Store, or Add by ID, for the whole organisation or an org unit; set "Force install"; leave "Pin to toolbar" off or on as you prefer).
 3. Switch people on at Admin > Extension access.
-4. To release an update: raise `version` in `extension/manifest.json`, run `deploy/package-extension.ps1`, upload the zip to the same item,
+4. To release an update: raise `version` in `extension/manifest.json`, run `deploy/package-extension.ps1 -Zip`, upload the zip to the same item,
    submit for review. Chrome updates everyone automatically after approval.

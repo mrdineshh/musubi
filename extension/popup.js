@@ -103,16 +103,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     chrome.runtime.sendMessage({ type: 'TEST_CONNECTION' }, (res) => {
       if (!res || !res.success) {
-        finishTest(false, 'error', res ? (res.error || 'Connection failed') : 'Connection failed');
+        // not being signed in is where everyone starts, not a fault: no red dot for it
+        finishTest(false, res && res.signedOut ? '' : 'error', res ? (res.error || 'Connection failed') : 'Connection failed');
         return;
       }
       // The panels in Gmail and Calendar only show for people an administrator has selected. Ask the server now (not
       // the remembered answer), so a switch that was just turned on is seen at once. One message, shown once.
       chrome.runtime.sendMessage({ type: 'GET_ACCESS', payload: { force: true } }, (a) => {
         const off = a && a.success && a.data && a.data.enabled === false;
-        finishTest(true, 'connected', off
-          ? 'Connected, but the extension is not switched on for your account. Ask an administrator.'
-          : 'Connected to CRM');
+        const waiting = res.role === 'NO_ROLE';
+        finishTest(true, 'connected', waiting
+          ? 'Signed in with view-only access. An administrator needs to give you a role and switch on the extension.'
+          : off
+            ? 'Connected, but the extension is not switched on for your account. Ask an administrator.'
+            : 'Connected to Musubi');
       });
     });
   }

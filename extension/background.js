@@ -152,7 +152,19 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           for (const k of ['authToken', 'currentUser']) {
             if (payload && Object.prototype.hasOwnProperty.call(payload, k)) allowed[k] = payload[k];
           }
+          // Signed out here on purpose: an open Musubi tab keeps offering its sign-in, which must not undo that. The hold
+          // ends when that person signs out of Musubi too, another person signs in there, or Sign In is pressed here.
+          const { signedOutEmail } = await chrome.storage.local.get('signedOutEmail');
+          if (signedOutEmail) {
+            if (allowed.authToken && allowed.currentUser && allowed.currentUser.email === signedOutEmail) {
+              sendResponse({ success: true, ignored: true });
+              break;
+            }
+            await chrome.storage.local.remove('signedOutEmail');
+          }
           await chrome.storage.local.set(allowed);
+          // Signed out: the remembered "switched on" belonged to that person.
+          if (allowed.authToken === '') await chrome.storage.local.remove('extensionAccess');
           sendResponse({ success: true });
           // A new sign-in may be a different person: ask the server who is selected (fresh answer, not the cached one).
           if (allowed.authToken) refreshAccess(true).catch(() => {});
@@ -252,20 +264,23 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           // Test auth / ping by querying status or user profile
           const { token, user } = await getConfig();
           if (!token) {
-            sendResponse({ success: false, error: 'No Auth Token set. Please login or paste your Firebase/CRM JWT token.' });
+            sendResponse({ success: false, signedOut: true, error: 'Not signed in yet. Use the button below to sign in.' });
             return;
           }
           const res = await apiFetch('/api/v1/users/me', 'GET');
           if (res && res.success && res.data) {
             // Testing only reads: the signed-in person is saved by the web app, and here only if nothing is saved yet.
             if (!user || !user.email) await chrome.storage.local.set({ currentUser: res.data });
-            sendResponse({ success: true, message: `Connected to CRM as ${res.data.displayName || res.data.email}` });
+            sendResponse({ success: true, role: res.data.role, message: `Connected to Musubi as ${res.data.name || res.data.email}` });
             break;
           }
           if (res.status === 401 || res.status === 403) {
-            sendResponse({ success: false, error: 'Authentication failed (401/403). Invalid or expired token.' });
+            // The server's own words say why (not an Econz account, deactivated...); the token wording does not help anyone.
+            const why = res.error && !/token|authorization|HTTP error/i.test(res.error)
+              ? res.error : 'Your sign-in has expired. Open Musubi and sign in again.';
+            sendResponse({ success: false, error: why });
           } else if (res.status === 0) {
-            sendResponse({ success: false, error: 'Cannot connect to CRM server. Make sure the server is running.' });
+            sendResponse({ success: false, error: 'Cannot reach Musubi. Check your internet connection and try again.' });
           } else {
             sendResponse({ success: false, error: res.error || 'Connection failed' });
           }
@@ -273,6 +288,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         }
 
         case 'OPEN_LOGIN': {
+          await chrome.storage.local.remove('signedOutEmail');
+          requestAuthSync();   // an already signed-in Musubi tab connects straight away
           const config = await getConfig();
           const targetUrl = config.webBase || WEB_BASE;
           chrome.tabs.create({ url: targetUrl });
@@ -281,7 +298,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         }
 
         case 'LOGOUT': {
+          const { user } = await getConfig();
+          if (user && user.email) await chrome.storage.local.set({ signedOutEmail: user.email });
           await chrome.storage.local.set({ authToken: '', currentUser: null });
+          await chrome.storage.local.remove('extensionAccess');
           sendResponse({ success: true });
           break;
         }

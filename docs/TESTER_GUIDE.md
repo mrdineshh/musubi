@@ -20,10 +20,10 @@ Thank you for testing. This page tells you how to get started and how to report 
 > **If you ever change your Google password**, Google disconnects the CRM. Open **Profile** and click **Reconnect Google**. The extension, the banner and the Profile page will tell you when this is needed.
 
 ## 3. Install the Chrome extension (Gmail and Google Calendar)
-1. Get `musubi-extension-<version>.zip` from the person who invited you. Right-click it and **Extract All** into a folder you will
-   keep (for example `Documents\Musubi extension`). Do not delete or move that folder afterwards: Chrome loads the extension from it.
+1. Get the `musubi-extension` folder from the person who invited you and copy it somewhere you will keep (for example
+   `Documents`). Do not delete or move that folder afterwards: Chrome loads the extension from it.
 2. In Chrome open `chrome://extensions`, turn on **Developer mode** (top right).
-3. Click **Load unpacked** and choose the extracted folder (the one that contains `manifest.json`).
+3. Click **Load unpacked** and choose the `musubi-extension` folder (the one that contains `manifest.json`).
 4. Pin the extension (puzzle-piece icon in the toolbar, then the pin).
 5. Open **https://musubi.econz.ai** in a tab and sign in. The extension picks up your sign-in from that page.
 6. Open or reload **Gmail** and **Google Calendar**. A small Musubi logo tab appears on the right edge of the page. Click it to open the
@@ -39,7 +39,7 @@ If the panel says **Connect Google in CRM > Profile**, follow section 2 above. W
 
 > **Your sign-in in the extension lasts about an hour.** It is renewed automatically while a Musubi tab is open. If the panel asks you to
 > sign in again, open https://musubi.econz.ai in any tab (or click the sign-in button in the panel) and it reconnects within seconds.
-> To update the extension, extract the new zip over the same folder, then click the reload arrow on its card in `chrome://extensions`.
+> To update the extension, replace that folder with the new one (same place and name), then click the reload arrow on its card in `chrome://extensions`.
 
 ## 4. What to try
 - Create and edit companies, contacts and deals; assign owners; add notes, calls, tasks.

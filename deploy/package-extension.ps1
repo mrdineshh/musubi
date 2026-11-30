@@ -1,13 +1,15 @@
 <#
-  Builds the zip testers install the Musubi Chrome extension from.
+  Builds what people install the Musubi Chrome extension from.
 
-  Usage (PowerShell, from anywhere):   .\deploy\package-extension.ps1
-  Output:                              extension-dist\musubi-extension-<version>.zip   (not committed)
+  Usage (PowerShell, from anywhere):   .\deploy\package-extension.ps1          the folder (what is handed out)
+                                       .\deploy\package-extension.ps1 -Zip     also a zip, only for a Chrome Web Store upload
+  Output:                              extension-dist\musubi-extension\          (not committed)
 
-  The zip holds the contents of the extension\ folder with manifest.json at its root. A tester extracts it to a folder
-  they keep, then chrome://extensions > Developer mode > Load unpacked > pick that folder. The extension ID is fixed by
-  the "key" in manifest.json, so it is the same on every computer.
+  The folder holds the contents of extension\ with manifest.json at its root. A tester copies it to a place they keep,
+  then chrome://extensions > Developer mode > Load unpacked > pick that folder. For an update, replace the folder's
+  contents and press reload on the card. The extension ID is fixed by the "key" in manifest.json.
 #>
+param([switch]$Zip)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
@@ -20,9 +22,15 @@ foreach ($f in 'manifest.json', 'background.js', 'config.js', 'popup.html', 'ico
 }
 
 $outDir = Join-Path $root 'extension-dist'
-New-Item -ItemType Directory -Force $outDir | Out-Null
-$zip = Join-Path $outDir ("musubi-extension-{0}.zip" -f $manifest.version)
-if (Test-Path $zip) { Remove-Item $zip }
+$folder = Join-Path $outDir 'musubi-extension'
+if (Test-Path $folder) { Remove-Item $folder -Recurse -Force }
+New-Item -ItemType Directory -Force $folder | Out-Null
+Copy-Item (Join-Path $ext '*') $folder -Recurse
+Write-Host ("Created {0}, version {1}" -f $folder, $manifest.version)
 
-[System.IO.Compression.ZipFile]::CreateFromDirectory($ext, $zip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
-Write-Host ("Created {0} ({1:N0} KB), version {2}" -f $zip, ((Get-Item $zip).Length / 1KB), $manifest.version)
+if ($Zip) {
+    $file = Join-Path $outDir ("musubi-extension-{0}.zip" -f $manifest.version)
+    if (Test-Path $file) { Remove-Item $file }
+    [System.IO.Compression.ZipFile]::CreateFromDirectory($ext, $file, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+    Write-Host ("Created {0} for the Chrome Web Store" -f $file)
+}

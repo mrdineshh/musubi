@@ -100,14 +100,6 @@ export class CommunicationApiService {
   }
 
   /**
-   * Connects Google Gmail & Google Calendar services in the CRM backend.
-   * Auto-sets up OAuth token storage, Gmail watch, Calendar push notifications, and calendar sync.
-   */
-  connectGoogleServices(googleAccessToken: string): Observable<any> {
-    return this.api.post<any>('/gmail/watch', { googleAccessToken });
-  }
-
-  /**
    * Fetch a complete email thread with all messages ordered chronologically.
    * Supports CRM thread UUID or Gmail thread ID.
    * GET /api/v1/email/threads/{idOrGmailThreadId}

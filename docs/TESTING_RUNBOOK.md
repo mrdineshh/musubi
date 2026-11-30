@@ -5,7 +5,7 @@
 - [ ] Latest `main` deployed (see `deploy/README.md`); `/actuator/health/readiness` is UP.
 - [ ] Monitoring alerts configured (`python deploy/monitoring-setup.py`).
 - [ ] Feedback channel chosen and filled into `docs/TESTER_GUIDE.md` (section 6).
-- [ ] The extension zip built (`deploy/package-extension.ps1`) and shared (testers load it unpacked - see the guide).
+- [ ] The extension folder built (`deploy/package-extension.ps1`) and shared (testers load it unpacked - see the guide).
 
 ## Adding a tester
 Any **@econz.net** account can sign in. A new person is view only until an administrator gives them a role.
@@ -20,7 +20,7 @@ Any **@econz.net** account can sign in. A new person is view only until an admin
 | `SUPER_ADMIN` | Platform owner: roles, permissions, settings. Keep to one or two people. |
 
 3. Optionally add them to a team (**Teams**) so team sharing works.
-4. For the extension, switch them on under **Admin > Extension access** and send them the zip.
+4. For the extension, switch them on under **Admin > Extension access** and give them the `musubi-extension` folder.
 
 To keep a person out, use **Deactivate** on Admin > Users. Deleting someone does not: they can sign in again as a new person.
 

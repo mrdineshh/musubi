@@ -846,14 +846,6 @@
           <p style="font-size: 11.5px; color: var(--crm-text-muted); margin: 0 0 10px; line-height: 1.4;">
             Opens CRM in a new tab. When you log in, this extension connects automatically.
           </p>
-
-          <details style="text-align: left; margin-top: 10px; font-size: 11.5px; color: var(--crm-text-muted); border-top: 1px dashed var(--crm-border); padding-top: 8px;">
-            <summary style="cursor: pointer; font-weight: 600;">Manual token override</summary>
-            <div style="margin-top: 6px; display: flex; flex-direction: column; gap: 6px;">
-              <textarea id="crm-quick-token-input" placeholder="Bearer eyJhbGciOi..." rows="2" style="width: 100%; font-size: 11px; padding: 6px; border: 1px solid var(--crm-border); border-radius: 4px; resize: vertical; box-sizing: border-box; font-family: monospace;"></textarea>
-              <button class="crm-btn crm-btn-secondary crm-btn-full" id="crm-save-token-btn">Save Token</button>
-            </div>
-          </details>
         ` : `
           <button class="crm-btn crm-btn-secondary crm-btn-full" id="crm-retry-btn" style="margin-top: 8px;">Retry Connection</button>
         `}
@@ -867,18 +859,6 @@
 
     document.getElementById('crm-retry-btn')?.addEventListener('click', refreshCurrentEmailContext);
 
-    document.getElementById('crm-save-token-btn')?.addEventListener('click', () => {
-      const rawToken = document.getElementById('crm-quick-token-input')?.value?.trim();
-      if (!rawToken) {
-        showToast('Please paste a valid token');
-        return;
-      }
-      const token = rawToken.replace(/^Bearer\s+/i, '');
-      chrome.storage.local.set({ authToken: token }, () => {
-        showToast('Token saved! Reconnecting...');
-        refreshCurrentEmailContext();
-      });
-    });
   }
 
   // Render Resolved View with categorized External, CRM Contacts, and CRM Team Members

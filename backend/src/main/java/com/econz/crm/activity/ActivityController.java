@@ -23,6 +23,7 @@ public class ActivityController {
 
     private final ActivityService activityService;
     private final RbacService rbacService;
+    private final com.econz.crm.access.RecordLinkGuard linkGuard;
 
     /**
      * POST /api/v1/activities
@@ -33,6 +34,7 @@ public class ActivityController {
             @Valid @RequestBody ActivityCreateRequest req,
             @CurrentUser User currentUser) {
         rbacService.requirePermission(currentUser, "activity.create");
+        linkGuard.requireNewLinks(currentUser, null, req.getAssociations());
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.of(activityService.create(req, currentUser)));
     }
@@ -59,6 +61,7 @@ public class ActivityController {
             @RequestBody ActivityUpdateRequest req,
             @CurrentUser User currentUser) {
         rbacService.requirePermission(currentUser, "activity.edit");
+        linkGuard.requireNewLinks(currentUser, id, req.getAssociations());
         return ResponseEntity.ok(ApiResponse.of(activityService.update(id, req, currentUser)));
     }
 
