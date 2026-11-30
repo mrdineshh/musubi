@@ -13,7 +13,8 @@ export const environment = {
   production: true,
   firebase: {
     apiKey: 'AIzaSyBFpvo9wYspQMWf74sYutvYw7uRmRXuJ4w',
-    authDomain: 'testing-pardhesh.firebaseapp.com',
+    // our own address: nginx passes /__/auth/ through to Firebase (see nginx.conf)
+    authDomain: 'musubi.econz.ai',
     projectId: 'testing-pardhesh',
     storageBucket: 'testing-pardhesh.firebasestorage.app',
     messagingSenderId: '399149856825',

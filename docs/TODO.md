@@ -1,7 +1,7 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-11-30. **Live: backend 00171-hbw, frontend 00192-vkx (both rel-20261130-3, commit `3bac29b`),
-schema V79.** Rollback targets: backend 00169-vfs, frontend 00190-gvf (they ignore `users.is_active`, so a deactivated person could sign in
+The single to-do list. Last updated 2026-11-30. **Live: backend 00171-hbw (rel-20261130-3), frontend 00193-9rj (rel-20261130-4),
+schema V79.** Rollback targets: frontend 00192-vkx; backend 00169-vfs (it ignores `users.is_active`, so a deactivated person could sign in
 again while rolled back).
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
@@ -13,8 +13,11 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 
 ## 0. Remaining, in the order to do them
 **Check on the live site** (deployed, nobody has confirmed them signed in yet)
-- [ ] **Sign in** on the current version, then Admin > Users: Deactivate a test account (it is signed out and refused), then Activate it.
-- [ ] **Teams** opens with all teams for a view-only person; a **typed signature** looks the same in the box and the document.
+- [ ] **Sign-in under our own address (2026-11-30):** the window now shows musubi.econz.ai (nginx passes `/__/` to Firebase; the OAuth
+      client lists `https://musubi.econz.ai/__/auth/handler`). Signed in successfully, after one `redirect_uri_mismatch` while Google was
+      still rolling out the new address. If anyone still sees that error on 2026-12-01, look again. Do not remove either redirect URI.
+- [x] **Sign in** on the current version, then Admin > Users: Deactivate a test account (it is signed out and refused), then Activate it.
+- [x] **Teams** opens with all teams for a view-only person; a **typed signature** looks the same in the box and the document.
 1. [ ] **Organisation sign-in:** an `@econz.net` account that is new to the CRM sees the view-only banner, no admin screens or audit logs, and
        cannot save; an admin gets "New person waiting for a role", assigns a role, and the person can then work and connect Gmail.
 2. [ ] **Contracts on records:** a contact shows only the contracts they sign; a colleague who signs nothing shows "No contracts on file"; the
