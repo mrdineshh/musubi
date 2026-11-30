@@ -1,3 +1,4 @@
+import { canLinkRecord } from '../../utils/record-access.utils';
 import { Component, Input, Output, EventEmitter, OnInit, OnChanges, OnDestroy, AfterViewInit, SimpleChanges, HostListener, inject, signal, computed, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
@@ -2107,6 +2108,17 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
   private loadCandidatesForEntity(type: ObjectType, id: string, isCurrentBase = false) {
     // Only the current record's own related records are offered to associate; other lookups just feed the recipient pickers.
     const add = (items: AssociatedRecordItem[]) => { if (isCurrentBase) this.appendCandidates(items); };
+    // a company named by a contact or deal comes without access flags: it is offered only if it can be opened
+    const addCompany = (companyId: string, name: string) => {
+      if (!isCurrentBase) return;
+      this.companyApi.get(companyId).subscribe({
+        next: (res) => {
+          if (res.data && canLinkRecord(res.data)) add([{ objectType: 'COMPANY', recordId: companyId, name }]);
+          else this.noAccess.add(`COMPANY:${companyId}`);
+        },
+        error: () => this.noAccess.add(`COMPANY:${companyId}`)
+      });
+    };
     if (type === 'COMPANY') {
       this.companyApi.get(id).subscribe({
         next: (res) => {
@@ -2120,6 +2132,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
       this.companyApi.getContacts(id).subscribe({
         next: (res) => {
           const contacts = (res.data || []) as Contact[];
+          this.linkable('CONTACT', contacts);
           const withEmails: RelatedContactChoice[] = contacts
             .filter(c => !!c.email)
             .map(c => ({
@@ -2129,7 +2142,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
               companyName: c.companyName || (c as any).company?.companyName
             }));
           this.appendRelatedContacts(withEmails);
-          add(contacts.map(c => ({
+          add(this.linkable('CONTACT', contacts).map(c => ({
             objectType: 'CONTACT' as ObjectType,
             recordId: c.id,
             name: `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.email!
@@ -2139,7 +2152,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
       this.companyApi.getDeals(id).subscribe({
         next: (res) => {
           const deals = (res.data || []) as Deal[];
-          add(deals.map(d => ({
+          add(this.linkable('DEAL', deals).map(d => ({
             objectType: 'DEAL' as ObjectType,
             recordId: d.id,
             name: d.dealName
@@ -2148,6 +2161,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
             this.dealApi.getContacts(deal.id).subscribe({
               next: (dRes) => {
                 const dContacts = (dRes.data || []) as Contact[];
+                this.linkable('CONTACT', dContacts);
                 const withEmails: RelatedContactChoice[] = dContacts
                   .filter(c => !!c.email)
                   .map(c => ({
@@ -2201,10 +2215,11 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
             add([{ objectType: 'CONTACT', recordId: id, name: name }]);
             const companyId = contact.companyId || contact.company?.id;
             if (companyId) {
-              add([{ objectType: 'COMPANY', recordId: companyId, name: compName }]);
+              addCompany(companyId, compName);
               this.companyApi.getContacts(companyId).subscribe({
                 next: (compRes) => {
                   const contacts = (compRes.data || []) as Contact[];
+                  this.linkable('CONTACT', contacts);
                   const withEmails: RelatedContactChoice[] = contacts
                     .filter(c => !!c.email)
                     .map(c => ({
@@ -2214,7 +2229,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
                       companyName: c.companyName || compName
                     }));
                   this.appendRelatedContacts(withEmails);
-                  add(contacts.map(c => ({
+                  add(this.linkable('CONTACT', contacts).map(c => ({
                     objectType: 'CONTACT' as ObjectType,
                     recordId: c.id,
                     name: `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.email!
@@ -2228,7 +2243,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
       this.contactApi.getDeals(id).subscribe({
         next: (res) => {
           const deals = (res.data || []) as Deal[];
-          add(deals.map(d => ({
+          add(this.linkable('DEAL', deals).map(d => ({
             objectType: 'DEAL' as ObjectType,
             recordId: d.id,
             name: d.dealName
@@ -2237,6 +2252,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
             this.dealApi.getContacts(deal.id).subscribe({
               next: (dRes) => {
                 const dContacts = (dRes.data || []) as Contact[];
+                this.linkable('CONTACT', dContacts);
                 const withEmails: RelatedContactChoice[] = dContacts
                   .filter(c => !!c.email)
                   .map(c => ({
@@ -2262,10 +2278,11 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
             const compId = deal.companyId || deal.company?.id;
             const compName = deal.companyName || deal.company?.companyName || 'Company';
             if (compId) {
-              add([{ objectType: 'COMPANY', recordId: compId, name: compName }]);
+              addCompany(compId, compName);
               this.companyApi.getContacts(compId).subscribe({
                 next: (compRes) => {
                   const contacts = (compRes.data || []) as Contact[];
+                  this.linkable('CONTACT', contacts);
                   const withEmails: RelatedContactChoice[] = contacts
                     .filter(c => !!c.email)
                     .map(c => ({
@@ -2284,6 +2301,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
       this.dealApi.getContacts(id).subscribe({
         next: (res) => {
           const contacts = (res.data || []) as Contact[];
+          this.linkable('CONTACT', contacts);
           const withEmails: RelatedContactChoice[] = contacts
             .filter(c => !!c.email)
             .map(c => ({
@@ -2293,7 +2311,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
               companyName: c.companyName || (c as any).company?.companyName
             }));
           this.appendRelatedContacts(withEmails);
-          add(contacts.map(c => ({
+          add(this.linkable('CONTACT', contacts).map(c => ({
             objectType: 'CONTACT' as ObjectType,
             recordId: c.id,
             name: `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.email!
@@ -2301,6 +2319,18 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
         }
       });
     }
+  }
+
+  /** Related records this person has no access to: never offered, never linked by the form itself. */
+  private noAccess = new Set<string>();
+
+  /** The records of a list that may be linked; the others are remembered. */
+  private linkable<T extends { id: string; canView?: boolean; canActivity?: boolean }>(type: ObjectType, records: T[]): T[] {
+    return records.filter(record => {
+      if (canLinkRecord(record)) return true;
+      this.noAccess.add(`${type}:${record.id}`);
+      return false;
+    });
   }
 
   private appendRelatedContacts(newContacts: RelatedContactChoice[]) {
@@ -2384,7 +2414,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
       const alreadySelected = this.selectedAssociations().some(
         a => a.objectType === 'CONTACT' && a.recordId === contact.id
       );
-      if (!alreadySelected) {
+      if (!alreadySelected && !this.noAccess.has(`CONTACT:${contact.id}`)) {
         this.selectedAssociations.update(items => [
           ...items,
           {
@@ -2462,7 +2492,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
           const alreadySelected = this.selectedAssociations().some(
             a => a.objectType === 'CONTACT' && a.recordId === contact.id
           );
-          if (!alreadySelected) {
+          if (!alreadySelected && !this.noAccess.has(`CONTACT:${contact.id}`)) {
             this.selectedAssociations.update(assocs => [
               ...assocs,
               {
@@ -2573,7 +2603,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
     const alreadySelected = this.selectedAssociations().some(
       a => a.objectType === 'CONTACT' && a.recordId === contact.id
     );
-    if (!alreadySelected) {
+    if (!alreadySelected && !this.noAccess.has(`CONTACT:${contact.id}`)) {
       this.selectedAssociations.update(items => [
         ...items,
         {
@@ -2667,7 +2697,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
           const alreadySelected = this.selectedAssociations().some(
             a => a.objectType === 'CONTACT' && a.recordId === contact.id
           );
-          if (!alreadySelected) {
+          if (!alreadySelected && !this.noAccess.has(`CONTACT:${contact.id}`)) {
             this.selectedAssociations.update(assocs => [
               ...assocs,
               {
@@ -2912,7 +2942,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
         const alreadySelected = this.selectedAssociations().some(
           a => a.objectType === 'CONTACT' && a.recordId === candidate.id
         );
-        if (!alreadySelected) {
+        if (!alreadySelected && !this.noAccess.has(`CONTACT:${candidate.id}`)) {
           this.selectedAssociations.update(items => [
             ...items,
             {
@@ -3160,7 +3190,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
         const alreadySelected = this.selectedAssociations().some(
           a => a.objectType === 'CONTACT' && a.recordId === knownContact.id
         );
-        if (!alreadySelected) {
+        if (!alreadySelected && !this.noAccess.has(`CONTACT:${knownContact.id}`)) {
           this.selectedAssociations.update(items => [
             ...items,
             { objectType: 'CONTACT', recordId: knownContact.id, name: knownContact.name }

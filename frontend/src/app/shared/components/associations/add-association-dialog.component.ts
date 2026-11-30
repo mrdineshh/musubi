@@ -9,6 +9,7 @@ import { DealApiService, Deal } from '../../../core/services/api/deal-api.servic
 import { ToastService } from '../../../core/services/toast.service';
 import { CommunicationApiService } from '../../../core/services/api/communication-api.service';
 import { ActivityApiService } from '../../../core/services/api/activity-api.service';
+import { canLinkRecord } from '../../utils/record-access.utils';
 
 interface RecordCandidate {
   id: string;
@@ -367,13 +368,17 @@ export class AddAssociationDialogComponent implements OnInit {
     const all = (...sources: Observable<RecordCandidate[]>[]) =>
       forkJoin(sources.map(source => source.pipe(catchError(none)))).pipe(map(lists => lists.flat()));
     const company = (id: string, name?: string): RecordCandidate => ({ id, name: name || 'Company', type: 'COMPANY' });
-    const contacts = (list: unknown): RecordCandidate[] => ((list || []) as Contact[]).map(c => ({
+    const contacts = (list: unknown): RecordCandidate[] => ((list || []) as Contact[]).filter(canLinkRecord).map(c => ({
       id: c.id, name: `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.email || 'Contact',
       subtitle: c.jobTitle || c.email, type: 'CONTACT'
     }));
-    const deals = (list: unknown): RecordCandidate[] => ((list || []) as Deal[]).map(d => ({
+    const deals = (list: unknown): RecordCandidate[] => ((list || []) as Deal[]).filter(canLinkRecord).map(d => ({
       id: d.id, name: d.dealName, subtitle: d.dealStage, type: 'DEAL'
     }));
+    // a company named by a contact or deal comes without access flags: it is offered only if it can be opened
+    const employer = (companyId: string, name?: string): Observable<RecordCandidate[]> => this.companyApi.get(companyId).pipe(
+      map(r => r.data && canLinkRecord(r.data) ? [company(companyId, name || r.data.companyName)] : []),
+      catchError(none));
     const id = this.baseId;
 
     if (this.baseType === 'COMPANY') {
@@ -388,20 +393,20 @@ export class AddAssociationDialogComponent implements OnInit {
         const self = contacts([r.data]);
         const companyId = r.data.companyId || r.data.company?.id;
         if (!companyId) return of(self);
-        const employer = company(companyId, r.data.companyName || r.data.company?.companyName);
-        return this.companyApi.getContacts(companyId).pipe(
-          map(c => contacts(c.data)),
-          catchError(none),
-          map(colleagues => [...self, employer, ...colleagues]));
+        return all(
+          employer(companyId, r.data.companyName || r.data.company?.companyName),
+          this.companyApi.getContacts(companyId).pipe(map(c => contacts(c.data)))
+        ).pipe(map(others => [...self, ...others]));
       }));
       return all(own, this.contactApi.getDeals(id).pipe(map(r => deals(r.data))));
     }
     return all(
-      this.dealApi.get(id).pipe(map(r => {
-        if (!r.data) return [];
-        const companyId = r.data.companyId || r.data.company?.id;
+      this.dealApi.get(id).pipe(switchMap(r => {
+        if (!r.data) return none();
         const self = deals([r.data]);
-        return companyId ? [...self, company(companyId, r.data.companyName || r.data.company?.companyName)] : self;
+        const companyId = r.data.companyId || r.data.company?.id;
+        if (!companyId) return of(self);
+        return employer(companyId, r.data.companyName || r.data.company?.companyName).pipe(map(c => [...self, ...c]));
       })),
       this.dealApi.getContacts(id).pipe(map(r => contacts(r.data))));
   }
