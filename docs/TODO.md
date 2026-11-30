@@ -1,9 +1,8 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-11-30. **Live: backend 00169-vfs, frontend 00190-gvf (both rel-20261130-1), schema V78;
-the live code is commit `0693941`.** Rollback targets: backend 00168-ggc, frontend 00189-225.
-**Warning: `main` (pushed to GitHub) contains `59cc487`, which breaks the backend. Do not build or deploy from `main` until the first item
-below is done.**
+The single to-do list. Last updated 2026-11-30. **Live: backend 00171-hbw, frontend 00192-vkx (both rel-20261130-3, commit `3bac29b`),
+schema V79.** Rollback targets: backend 00169-vfs, frontend 00190-gvf (they ignore `users.is_active`, so a deactivated person could sign in
+again while rolled back).
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
@@ -13,18 +12,9 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 ---
 
 ## 0. Remaining, in the order to do them
-**First: fix and redeploy `59cc487`** (deployed 2026-11-30 and rolled back within minutes)
-- [ ] **Cause:** Deactivate maps `users.is_active`, but `V68__drop_users_is_active.sql` dropped that column. The assumption that it still
-      existed was wrong, and the tests do not run against the real schema, so they passed. The health check passed too (it reads no users).
-- [ ] **Fix:** add migration `V79` with `ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;` (check no
-      higher number exists first), correct the "existing column, no migration" wording in `User.java`, and check the migration against a
-      real PostgreSQL (a clone of `econz-crm-prod`) before deploying.
-- [ ] **After deploying, check** that signing in works and the logs have no SQL errors, not only the health check.
-- [ ] **Not live until then:** Deactivate / Activate, the 12-month audit log cleanup, Teams for view-only people, the italic typed signature.
-- Impact of the failed release (about 2 minutes, from 06:48 UTC): the logs show only scheduled jobs, health checks and one test call on
-      it, no signed-in user requests; the only errors were from the startup meeting re-link task. No migration ran.
-
 **Check on the live site** (deployed, nobody has confirmed them signed in yet)
+- [ ] **Sign in** on the current version, then Admin > Users: Deactivate a test account (it is signed out and refused), then Activate it.
+- [ ] **Teams** opens with all teams for a view-only person; a **typed signature** looks the same in the box and the document.
 1. [ ] **Organisation sign-in:** an `@econz.net` account that is new to the CRM sees the view-only banner, no admin screens or audit logs, and
        cannot save; an admin gets "New person waiting for a role", assigns a role, and the person can then work and connect Gmail.
 2. [ ] **Contracts on records:** a contact shows only the contracts they sign; a colleague who signs nothing shows "No contracts on file"; the
@@ -144,11 +134,10 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [x] **Organisation sign-in (deployed 2026-11-27):** any verified `@econz.net` address can sign in; with no role the person is view only
       (companies, contacts, deals, activities, contracts, campaigns, reports, dashboard; no admin screens or audit logs) until an admin
       assigns one. Admins are notified. "Add User" is gone. No Viewer role exists.
-- [ ] **Blocking a person: Deactivate** (built in `59cc487`, **not live**: see section 0). Beside Delete on Admin > Users. The account and
-      records stay; the person is refused on every request and signed out; running campaigns pause, Google is disconnected (confirmed
-      2026-11-30), they are not offered as owner, manager or team member, and contracts waiting for them go to RevOps. Activate restores
-      sign-in (they connect Google again). Deleting still lets them sign up again, so use Deactivate to keep someone out. Until it is
-      live, block someone by disabling their Google Workspace account.
+- [x] **Blocking a person: Deactivate** (deployed 2026-11-30, V79). Beside Delete on Admin > Users. The account and records stay; the
+      person is refused on every request and signed out; running campaigns pause, Google is disconnected, they are not offered as owner,
+      manager or team member, and contracts waiting for them go to RevOps. Activate restores sign-in (they connect Google again). Deleting
+      still lets them sign up again, so use Deactivate to keep someone out.
 - [ ] Sub-domain addresses (for example `@demo.econz.net`) cannot sign up. Add them to `AUTH_ALLOWED_DOMAINS` only if wanted.
 - [ ] Some screens may still show an edit button to a view-only person (the server refuses the change). Hide them as they are found.
 - [ ] **Second project owner.** Only `pardhesh.m@econz.net` is owner, so the secrets cannot be recovered if that account is lost.
@@ -202,8 +191,8 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [ ] Alert follow-ups: send a test notification once (Monitoring > Alerting > Notification channels > Musubi alerts > Send test), and
       tune the thresholds after a week of real use if they are too noisy or too quiet.
 - [ ] Re-check costs in the billing console once testers use the assistant (Vertex AI is the usage-based part).
-- [ ] **Audit log retention: 12 months** (decided; built in `59cc487`, **not live**: see section 0). The hourly `contract-reminders` job
-      deletes older entries and logs `AUDIT_LOG_PURGED`; change with `AUDIT_RETENTION_MONTHS` (0 keeps everything).
+- [x] **Audit log retention: 12 months** (deployed 2026-11-30). The hourly `contract-reminders` job deletes older entries and logs
+      `AUDIT_LOG_PURGED`; change with `AUDIT_RETENTION_MONTHS` (0 keeps everything). Nothing is that old yet (oldest 2026-10-16).
 - Not wanted: auto deploy from GitHub (a Cloud Build trigger). Deploys stay manual.
 
 ## 4. Data and platform
@@ -269,9 +258,8 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 ## 7. Product: everything else
 - [x] Support / Tickets sample pages removed 2026-11-30.
 - [x] Bell: no dot wanted (decided 2026-11-30).
-- [ ] Teams: view-only people can see every active team and its members, and change nothing (built in `59cc487`, **not live**).
-- [ ] Typed signature: the signing box previews it in the same Times italic as the PDF and agreement view (built in `59cc487`, **not
-      live**).
+- [x] Teams: view-only people see every active team and its members, and change nothing (deployed 2026-11-30).
+- [x] Typed signature: the signing box previews it in the same Times italic as the PDF and agreement view (deployed 2026-11-30).
 - [ ] Email "+ Link record" still offers what it did before (the activity forms now offer only related records). Change it too?
 - [ ] Email/calendar log noise noted 2026-11-18 (check whether it still happens): dropped client connections logged as errors, a 404
       warning when stopping a calendar watch on reconnect, Gmail watch set up twice per send, three syncs per CRM-created event, a
@@ -300,6 +288,8 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [ ] No frontend unit-test runner is installed (`ng test` has nothing to run); only the backend (851 tests) is covered.
 
 ## 8. Documentation
+- [ ] Before a release that maps a new or restored column, check it against the live database: unit tests and the health check do not notice
+      a missing one (that broke the first 2026-11-30 release). A test that builds the schema from the migrations needs the baseline (section 4).
 - [ ] Tester guide, section 1 "Sign in", still says access is by invitation only. It is now any `@econz.net` account, view only until a role is given.
 - [ ] `docs/TESTING_RUNBOOK.md` is out of date: it calls Contracts a sample-data preview, says the bell is empty and that campaigns send nothing.
 - [ ] `docs/DESIGN_SYSTEM.md` describes the 2026-11-23 colours; update it for the aurora theme.
@@ -317,7 +307,8 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - 27: organisation sign-in with view-only start and admin notification; audit trail of changes, record openings and system jobs; list of
   screen changes (bell, profile, signatures, dashboard, campaigns form, contract filters, template editor, permissions buttons, short
   browser cache for reference lists); a contact shows only the contracts they sign.
-- 30: Support section removed.
+- 30: Support section removed; Deactivate/Activate users (V79); audit logs kept 12 months; view-only people see Teams; typed signature
+  font; agreement templates read the same on Windows and Linux builds.
 
 ## 10. Done earlier (2026-11-22 and 23)
 - 2026-11-23, committed (to be deployed by Pardhesh): wide emails scroll sideways inside their white paper (activity cards and the Emails tab) instead of being cut off at the right edge.
