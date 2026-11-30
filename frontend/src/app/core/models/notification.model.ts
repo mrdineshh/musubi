@@ -1,7 +1,6 @@
 export type NotificationModule =
   | 'CAMPAIGN'
   | 'CONTRACT'
-  | 'SUPPORT'
   | 'DEAL'
   | 'CONTACT'
   | 'COMPANY'
@@ -36,10 +35,6 @@ export type NotificationType =
   | 'CONTRACT_SUBMITTED'
   | 'CONTRACT_UPDATED'
   | 'CONTRACT_APPROVED'
-  | 'TICKET_CREATED'
-  | 'TICKET_ASSIGNED'
-  | 'TICKET_PRIORITY_CHANGED'
-  | 'TICKET_RESOLVED'
   | 'GENERAL';
 
 export interface NotificationActor {
@@ -57,7 +52,7 @@ export interface CrmNotification {
   read: boolean;
   module: NotificationModule;
   recordId?: string;
-  recordIdentifier?: string; // e.g., 'CTR-2026-001', 'TCK-2026-101', 'CMP-2026-001'
+  recordIdentifier?: string; // e.g., 'CTR-2026-001', 'CMP-2026-001'
   linkUrl?: string;          // e.g., '/contracts/CTR-2026-001'
   actor?: NotificationActor;
   priority?: NotificationPriority;

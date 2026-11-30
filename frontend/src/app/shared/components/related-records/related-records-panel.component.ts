@@ -9,17 +9,15 @@ import { ToastService } from '../../../core/services/toast.service';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
 import { ContractApiService } from '../../../core/services/api/contract-api.service';
-import { TicketMockService } from '../../../features/support/services/ticket-mock.service';
 import { CampaignApiService } from '../../../core/services/api/campaign-api.service';
 import { ContractSummary, CONTRACT_STATUS_LABELS } from '../../../features/contracts/models/contract.model';
-import { Ticket } from '../../../features/support/models/ticket.model';
 import { ContactCampaign, CAMPAIGN_STATUS_LABELS } from '../../../features/campaigns/models/campaign.model';
 
 import { CrmDatePipe } from '../../pipes/crm-date.pipe';
 import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-updates.service';
 import { CrmCurrencyPipe } from '../../pipes/crm-currency.pipe';
 
-type RelatedSection = 'CONTACTS' | 'DEALS' | 'CONTRACTS' | 'TICKETS' | 'CAMPAIGNS';
+type RelatedSection = 'CONTACTS' | 'DEALS' | 'CONTRACTS' | 'CAMPAIGNS';
 
 @Component({
   selector: 'crm-related-records-panel',
@@ -189,7 +187,7 @@ type RelatedSection = 'CONTACTS' | 'DEALS' | 'CONTRACTS' | 'TICKETS' | 'CAMPAIGN
         </div>
       </div>
 
-      <!-- ─── 4. CONTRACTS SECTION (Showcase Integration) ───────────────────── -->
+      <!-- ─── 4. CONTRACTS SECTION ───────────────────── -->
       <div class="related-section-card">
         <div class="related-card-header">
           <div class="related-card-title-group">
@@ -231,45 +229,7 @@ type RelatedSection = 'CONTACTS' | 'DEALS' | 'CONTRACTS' | 'TICKETS' | 'CAMPAIGN
         </div>
       </div>
 
-      <!-- ─── 5. TICKETS SECTION (Showcase Integration) ─────────────────────── -->
-      <div class="related-section-card">
-        <div class="related-card-header">
-          <div class="related-card-title-group">
-            <svg class="section-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-            </svg>
-            <span class="related-card-heading">Support Tickets ({{ relatedTickets.length }})</span>
-          </div>
-          <button type="button" class="show-all-btn" *ngIf="relatedTickets.length > 0" (click)="openAll('TICKETS')">Show all</button>
-        </div>
-
-        <div *ngIf="relatedTickets.length > 0" class="related-items-list">
-          <div 
-            *ngFor="let t of relatedTickets.slice(0, 3)" 
-            class="record-mini-card"
-            [routerLink]="['/support/tickets', t.id]">
-            <div class="record-mini-avatar avatar-contact">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-            </div>
-            <div class="record-mini-info">
-              <div class="record-mini-name">{{ t.subject }}</div>
-              <div class="record-deal-meta">
-                <span class="record-mini-sub" style="font-family: monospace;">#{{ t.ticketNumber }}</span>
-                <span class="status-badge" [class.badge-active]="t.status === 'Resolved'" [class.badge-gray]="t.status !== 'Resolved'" style="font-size: 7.5px; padding: 0 4px;">{{ t.status }}</span>
-              </div>
-            </div>
-            <svg class="chevron-right" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="9 18 15 12 9 6"></polyline>
-            </svg>
-          </div>
-        </div>
-
-        <div *ngIf="relatedTickets.length === 0" class="empty-related-text">
-          No support tickets logged.
-        </div>
-      </div>
-
-      <!-- ─── 6. CAMPAIGNS SECTION (contacts only) ─── -->
+      <!-- ─── 5. CAMPAIGNS SECTION (contacts only) ─── -->
       <div class="related-section-card" *ngIf="currentType === 'CONTACT'">
         <div class="related-card-header">
           <div class="related-card-title-group">
@@ -315,7 +275,6 @@ type RelatedSection = 'CONTACTS' | 'DEALS' | 'CONTRACTS' | 'TICKETS' | 'CAMPAIGN
                 <svg *ngIf="kind === 'CONTACTS'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                 <svg *ngIf="kind === 'DEALS'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
                 <svg *ngIf="kind === 'CONTRACTS'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="9" y1="6" x2="15" y2="6"></line><line x1="9" y1="10" x2="15" y2="10"></line><line x1="9" y1="14" x2="13" y2="14"></line></svg>
-                <svg *ngIf="kind === 'TICKETS'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                 <svg *ngIf="kind === 'CAMPAIGNS'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
               </div>
               <div class="crm-modal-header-text">
@@ -371,19 +330,6 @@ type RelatedSection = 'CONTACTS' | 'DEALS' | 'CONTRACTS' | 'TICKETS' | 'CAMPAIGN
                     <div class="all-row-sub">{{ c.kind === 'NDA' ? 'NDA' : 'Order' }}<span *ngIf="c.totalValue"> · {{ c.totalValue | crmCurrency:c.currency }}</span></div>
                   </div>
                   <span class="status-badge badge-active">{{ contractStatusLabels[c.status] }}</span>
-                  <svg class="chevron-right" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                </div>
-              </ng-container>
-
-              <ng-container *ngSwitchCase="'TICKETS'">
-                <div *ngFor="let t of filtered(relatedTickets, ticketText)" class="all-row" tabindex="0"
-                     (click)="go(['/support/tickets', t.id])" (keydown.enter)="go(['/support/tickets', t.id])">
-                  <div class="all-row-avatar"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></div>
-                  <div class="all-row-main">
-                    <div class="all-row-title"><span class="all-row-name">{{ t.subject }}</span></div>
-                    <div class="all-row-sub">#{{ t.ticketNumber }}</div>
-                  </div>
-                  <span class="status-badge" [class.badge-active]="t.status === 'Resolved'" [class.badge-gray]="t.status !== 'Resolved'">{{ t.status }}</span>
                   <svg class="chevron-right" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
                 </div>
               </ng-container>
@@ -637,7 +583,6 @@ export class RelatedRecordsPanelComponent implements OnInit, OnChanges {
   private router = inject(Router);
   private toast = inject(ToastService);
   private contractApi = inject(ContractApiService);
-  private ticketService = inject(TicketMockService);
   private campaignApi = inject(CampaignApiService);
   readonly rbac = inject(RbacService);
   readonly campaignStatusLabels = CAMPAIGN_STATUS_LABELS;
@@ -655,7 +600,6 @@ export class RelatedRecordsPanelComponent implements OnInit, OnChanges {
   @Input() deals: Deal[] = [];
 
   relatedContracts: ContractSummary[] = [];
-  relatedTickets: Ticket[] = [];
   relatedCampaigns: ContactCampaign[] = [];
 
   private live = inject(LiveUpdatesService);
@@ -672,7 +616,7 @@ export class RelatedRecordsPanelComponent implements OnInit, OnChanges {
   }
 
   ngOnInit(): void {
-    this.loadShowcaseAssociations();
+    this.loadAssociations();
   }
 
   private companyIdForContracts(): string | undefined {
@@ -702,24 +646,8 @@ export class RelatedRecordsPanelComponent implements OnInit, OnChanges {
     });
   }
 
-  loadShowcaseAssociations(): void {
-    const term = (this.currentDisplayName || '').toLowerCase().trim();
-
+  loadAssociations(): void {
     this.loadContracts();
-
-    this.ticketService.getTickets().subscribe(tickets => {
-      if (term) {
-        this.relatedTickets = tickets.filter(t =>
-          t.companyName.toLowerCase().includes(term) ||
-          t.contactName.toLowerCase().includes(term) ||
-          t.subject.toLowerCase().includes(term)
-        );
-      }
-      if (this.relatedTickets.length === 0) {
-        this.relatedTickets = tickets.slice(0, 2);
-      }
-    });
-
     this.loadCampaigns();
   }
 
@@ -752,7 +680,7 @@ export class RelatedRecordsPanelComponent implements OnInit, OnChanges {
   }
 
   allTitle(kind: RelatedSection): string {
-    return { CONTACTS: 'Contacts', DEALS: 'Deals', CONTRACTS: 'Contracts', TICKETS: 'Support Tickets', CAMPAIGNS: 'Marketing Campaigns' }[kind];
+    return { CONTACTS: 'Contacts', DEALS: 'Deals', CONTRACTS: 'Contracts', CAMPAIGNS: 'Marketing Campaigns' }[kind];
   }
 
   private listFor(kind: RelatedSection): { items: any[]; text: (x: any) => string } {
@@ -760,7 +688,6 @@ export class RelatedRecordsPanelComponent implements OnInit, OnChanges {
       case 'CONTACTS': return { items: this.contacts, text: this.contactText };
       case 'DEALS': return { items: this.deals, text: this.dealText };
       case 'CONTRACTS': return { items: this.relatedContracts, text: this.contractText };
-      case 'TICKETS': return { items: this.relatedTickets, text: this.ticketText };
       case 'CAMPAIGNS': return { items: this.relatedCampaigns, text: this.campaignText };
     }
   }
@@ -782,7 +709,6 @@ export class RelatedRecordsPanelComponent implements OnInit, OnChanges {
   readonly contactText = (c: Contact) => `${c.firstName || ''} ${c.lastName || ''} ${c.email || ''} ${c.jobTitle || ''}`;
   readonly dealText = (d: Deal) => `${d.dealName || ''} ${d.dealStage || ''}`;
   readonly contractText = (c: ContractSummary) => `${c.contractNumber || ''} ${c.title || ''} ${c.status || ''}`;
-  readonly ticketText = (t: Ticket) => `${t.subject || ''} ${t.ticketNumber || ''} ${t.status || ''}`;
   readonly campaignText = (c: ContactCampaign) => `${c.name || ''} ${c.status || ''}`;
 
   go(path: any[]): void {

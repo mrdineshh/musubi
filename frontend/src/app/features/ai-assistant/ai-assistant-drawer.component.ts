@@ -210,7 +210,6 @@ function escapeForHtml(s: string): string {
                   <div class="ai-card-type-icon" [ngClass]="getCardTypeClass(card.type)">
                     <svg *ngIf="card.type === 'CAMPAIGN'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
                     <svg *ngIf="card.type === 'CONTRACT'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="9" y1="6" x2="15" y2="6"></line></svg>
-                    <svg *ngIf="card.type === 'TICKET'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                     <svg *ngIf="card.type === 'DEAL'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
                     <svg *ngIf="card.type === 'COMPANY'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path></svg>
                     <svg *ngIf="card.type === 'CONTACT'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
@@ -732,7 +731,6 @@ function escapeForHtml(s: string): string {
     }
     .type-campaign { background: var(--bg-surface-subtle); color: var(--brand-text); }
     .type-contract { background: var(--warning-bg); color: var(--warning); }
-    .type-ticket { background: var(--info-bg); color: var(--brand-text); }
     .type-deal { background: var(--bg-surface); color: var(--viz-violet); }
     .type-company { background: var(--bg-surface-subtle); color: var(--brand-text); }
     .type-contact { background: var(--info-bg); color: var(--brand-text); }
@@ -1099,7 +1097,6 @@ export class AiAssistantDrawerComponent implements AfterViewChecked {
     switch (type) {
       case 'CAMPAIGN': return 'type-campaign';
       case 'CONTRACT': return 'type-contract';
-      case 'TICKET': return 'type-ticket';
       case 'DEAL': return 'type-deal';
       case 'COMPANY': return 'type-company';
       case 'CONTACT': return 'type-contact';

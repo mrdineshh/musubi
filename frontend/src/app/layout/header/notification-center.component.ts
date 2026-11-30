@@ -127,11 +127,6 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
                   <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
                 </svg>
 
-                <!-- SUPPORT / TICKET -->
-                <svg *ngIf="item.module === 'SUPPORT'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
-                </svg>
-
                 <!-- DEAL -->
                 <svg *ngIf="item.module === 'DEAL'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                   <line x1="12" y1="1" x2="12" y2="23"></line>
@@ -427,7 +422,6 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
     .icon-box--call { background: var(--primary-50); color: var(--brand-text); border: 1px solid var(--primary-200); }
     .icon-box--contract { background: var(--bg-surface-subtle); color: var(--brand-text); border: 1px solid var(--primary-200); }
     .icon-box--campaign { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
-    .icon-box--support { background: var(--primary-50); color: var(--brand-text); border: 1px solid var(--primary-200); }
     .icon-box--deal { background: var(--primary-50); color: var(--brand-text); border: 1px solid var(--primary-200); }
     .icon-box--contact { background: var(--primary-50); color: var(--brand-text); border: 1px solid var(--primary-200); }
     .icon-box--company { background: var(--bg-surface-subtle); color: var(--text-secondary); border: 1px solid var(--primary-200); }
@@ -498,7 +492,6 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       color: var(--text-secondary);
     }
     .badge--contract { background: var(--primary-50); color: var(--brand-text); }
-    .badge--support { background: var(--primary-50); color: var(--brand-text); }
     .badge--campaign { background: var(--warning-bg); color: var(--warning); }
     .badge--meeting { background: var(--primary-50); color: var(--brand-text); }
     .badge--task { background: var(--primary-50); color: var(--brand-text); }
@@ -688,7 +681,6 @@ export class NotificationCenterComponent {
     switch (mod) {
       case 'CAMPAIGN': return 'Campaign';
       case 'CONTRACT': return 'Contract';
-      case 'SUPPORT': return 'Support';
       case 'DEAL': return 'Deal';
       case 'CONTACT': return 'Contact';
       case 'COMPANY': return 'Company';

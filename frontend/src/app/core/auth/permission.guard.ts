@@ -13,15 +13,7 @@ export const permissionGuard = (permission: string): CanActivateFn => async () =
   return rbac.can(permission) ? true : router.createUrlTree(['/dashboard']);
 };
 
-/** Support is not for Marketing or RevOps. */
-export const supportGuard: CanActivateFn = async () => {
-  const rbac = inject(RbacService);
-  const router = inject(Router);
-  await rbac.ensureLoaded();
-  return rbac.isMarketing() || rbac.isRevOps() ? router.createUrlTree(['/dashboard']) : true;
-};
-
-/** Marketing works on companies, contacts and campaigns only: no Contracts, Support or Teams pages. */
+/** Marketing works on companies, contacts and campaigns only: no Contracts or Teams pages. */
 export const notMarketingGuard: CanActivateFn = async () => {
   const rbac = inject(RbacService);
   const router = inject(Router);

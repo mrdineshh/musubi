@@ -33,7 +33,7 @@ Sections: 1 Go-live (do next) · 2 Security and access · 3 Operations · 4 Data
 
 **When time allows**
 14. [ ] Spring Boot 3.5 upgrade: test on a clone of the production database, then merge (branch `chore/spring-boot-3.5`, section 4).
-15. [ ] Campaigns: footer postal address and bounce detection (section 6). 16. [ ] Support / Tickets is still sample data (section 7).
+15. [ ] Campaigns: footer postal address and bounce detection (section 6). 16. [x] Support / Tickets sample pages removed 2026-11-30.
 17. [ ] Smaller security items: single-use OAuth `state`, tests for the email-send and meeting-create access checks, remove Sheets/Drive scopes from the
        consent screen, Cloud Armor (section 2). 18. [ ] Frontend unit tests (none exist), tester guide screen names check, extension sign-in refresh, optional
        backend behind the load balancer as `api.musubi.econz.ai`.
@@ -220,7 +220,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [x] Sending is ON in production (decided 2026-11-23, see section 2). Setup notes: `deploy/README.md`. Plan: `Econz_CRM_Campaigns_Email_Plan.docx`.
 
 ## 7. Product: everything else
-- [ ] Support / Tickets shows sample data (kept on purpose, to be built).
+- [x] Support / Tickets sample pages removed 2026-11-30.
 - [x] **Musubi theme redesign 2026-11-23** (in-app colours now follow the logo and login page, Light and Dark; one token file `frontend/src/styles/tokens.css`, dark override files deleted; 0 low-contrast text of 7,138 checked). Rules and rollback: `docs/DESIGN_SYSTEM.md`. Rollback tag `pre-musubi-theme`, frontend revision `00167-vxp`. Lint: `node frontend/scripts/check-colors.js`.
       **DEPLOYED**: frontend `econz-crm-frontend-00169-hrp` (rel-20261123-3; fixes: neutral modal scrim, emails on white in dark; earlier 00168-96j). Awaiting user review; if disliked, roll back. Campaign sending stays ON (decided).
 - [x] **Design step 1 + localhost 2026-11-23**: light = cream + blue + green, dark = lighter navy + blue + green (tokens only). DEPLOYED frontend `00176-nvn` (rollback `00171-hz4`). **Localhost is ON for the UI series**: `cd frontend && npm start` -> http://localhost:4200, /api is proxied to the LIVE backend (same data as musubi.econz.ai; Origin stripped, no CORS change). `localhost` was added to the Firebase authorized domains and the browser API key referrers (`http://localhost:4200/*`). Remove both again when the UI series is finished. `npm run start:local` uses a backend on port 8080 instead (never against the prod DB).

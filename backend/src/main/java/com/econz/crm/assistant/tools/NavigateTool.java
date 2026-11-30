@@ -43,7 +43,6 @@ public class NavigateTool implements AssistantTool {
         STATIC_ROUTES.put("/contracts/new", List.of("contract.create"));
         STATIC_ROUTES.put("/contracts/settings", List.of("contract.manage", "ADMIN"));
         STATIC_ROUTES.put("/contracts/templates", List.of("contract.manage"));
-        STATIC_ROUTES.put("/support/tickets", null);
         STATIC_ROUTES.put("/reports", List.of("report.view"));
         STATIC_ROUTES.put("/bugs", List.of("bug.manage"));
         STATIC_ROUTES.put("/profile", null);
@@ -92,9 +91,8 @@ public class NavigateTool implements AssistantTool {
 
         if (STATIC_ROUTES.containsKey(route)) {
             requireAccess(ctx.user(), STATIC_ROUTES.get(route), route);
-            // Same rules as the route guards: Support is not for Marketing or RevOps, Teams not for Marketing
-            boolean marketing = rbac.isMarketing(ctx.user()), revops = rbac.isRevOps(ctx.user()) || rbac.isRevOpsAdmin(ctx.user());
-            if ((route.startsWith("/support") && (marketing || revops)) || (route.equals("/teams") && marketing)) {
+            // Same rule as the route guard: Teams is not for Marketing
+            if (route.equals("/teams") && rbac.isMarketing(ctx.user())) {
                 throw new ToolException("The current user does not have access to " + route + ".");
             }
         } else {

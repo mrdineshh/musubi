@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
-import { permissionGuard, anyPermissionGuard, notMarketingGuard, supportGuard } from './core/auth/permission.guard';
+import { permissionGuard, anyPermissionGuard, notMarketingGuard } from './core/auth/permission.guard';
 
 export const routes: Routes = [
   {
@@ -131,22 +131,6 @@ export const routes: Routes = [
         path: 'contracts/:id',
         canActivate: [permissionGuard('contract.view')],
         loadComponent: () => import('./features/contracts/contract-detail-page.component').then(m => m.ContractDetailPageComponent)
-      },
-      // ─── Service / Support Showcase ──────────────────────────────────
-      {
-        path: 'support',
-        canActivate: [supportGuard],
-        children: [
-          { path: '', redirectTo: 'tickets', pathMatch: 'full' },
-          {
-            path: 'tickets',
-            loadComponent: () => import('./features/support/tickets-page.component').then(m => m.TicketsPageComponent)
-          },
-          {
-            path: 'tickets/:id',
-            loadComponent: () => import('./features/support/ticket-detail-page.component').then(m => m.TicketDetailPageComponent)
-          }
-        ]
       },
       {
         path: 'reports',

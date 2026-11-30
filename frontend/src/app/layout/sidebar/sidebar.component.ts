@@ -72,18 +72,6 @@ import { BugReportUiService } from '../../core/services/bug-report-ui.service';
           </a>
         </div>
 
-        <ng-container *ngIf="!rbac.isRevOps()">
-        <!-- Service Section -->
-        <div class="nav-section-title" aria-hidden="true">
-          Service
-        </div>
-
-        <a routerLink="/support/tickets" routerLinkActive="active" class="nav-item" id="nav-support" title="Support / Tickets" (click)="onNavigate()">
-          <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/><circle cx="12" cy="12" r="4"/></svg>
-          <span *ngIf="!collapsed">Support</span>
-        </a>
-        </ng-container>
-
         </ng-container>
 
         <!-- Analytics Section -->

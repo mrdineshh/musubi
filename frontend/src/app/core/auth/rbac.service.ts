@@ -33,7 +33,6 @@ export class RbacService {
   readonly isSalesManager = computed(() => this._profile()?.role === 'SALES_MANAGER');
   readonly isSalesRepresentative = computed(() => this._profile()?.role === 'SALES_REPRESENTATIVE');
   readonly isMarketing = computed(() => this._profile()?.role === 'MARKETING');
-  readonly isRevOps = computed(() => this._profile()?.role === 'REVOPS' || this._profile()?.role === 'REVOPS_ADMIN');
   readonly isUser = computed(() => this._profile()?.role === 'SALES_REPRESENTATIVE');
 
   /** The profile request in flight (or finished), so a reload asks for it once and every guard waits on it. */

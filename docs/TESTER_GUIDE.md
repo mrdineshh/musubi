@@ -50,7 +50,6 @@ If the panel says **Connect Google in CRM > Profile**, follow section 2 above.
 - Dashboard numbers match what you can see in the lists.
 
 ## 5. Things you may notice (these are expected)
-- **Support / Tickets** shows sample data. It is a preview of a future feature, not real records.
 - This is a test system: the data in it is fake, and it may be cleared before go-live.
 - Econz team members (@econz.net addresses) cannot be added as contacts: contacts are customers and prospects. Use outside addresses for test contacts, and for a contract's signing authority.
 - You only see records you own, created, or that were shared with you, depending on your role.

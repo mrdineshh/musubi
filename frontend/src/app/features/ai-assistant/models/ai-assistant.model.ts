@@ -1,7 +1,7 @@
 export type MessageSender = 'user' | 'assistant';
 
 export interface AiRecordCard {
-  type: 'TICKET' | 'CONTRACT' | 'CAMPAIGN' | 'DEAL' | 'COMPANY' | 'CONTACT';
+  type: 'CONTRACT' | 'CAMPAIGN' | 'DEAL' | 'COMPANY' | 'CONTACT';
   id: string;
   title: string;
   subtitle?: string;
@@ -70,7 +70,7 @@ export interface AiSuggestedPrompt {
 
 export interface AiContext {
   currentUrl: string;
-  moduleName?: 'campaigns' | 'contracts' | 'tickets' | 'deals' | 'companies' | 'contacts' | 'dashboard' | 'reports' | 'admin' | 'teams';
+  moduleName?: 'campaigns' | 'contracts' | 'deals' | 'companies' | 'contacts' | 'dashboard' | 'reports' | 'admin' | 'teams';
   recordId?: string;
   recordTitle?: string;
 }
