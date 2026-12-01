@@ -8,7 +8,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.3.13</version>
+        <version>3.5.16</version>
         <relativePath/>
     </parent>
 
@@ -21,9 +21,25 @@
     <properties>
         <java.version>21</java.version>
         <excludedGroups>integration</excludedGroups>
-        <!-- Cloud SQL runs PostgreSQL 18; Boot 3.3's managed Flyway (10.10) predates it. -->
+        <!-- Cloud SQL runs PostgreSQL 18. Kept at the version already proven on the live database. -->
         <flyway.version>10.22.0</flyway.version>
+        <!-- Spring Cloud GCP 7.x is the line for Spring Boot 3.5.x -->
+        <spring-cloud-gcp.version>7.5.2</spring-cloud-gcp.version>
     </properties>
+
+    <!-- One matched set of Google libraries (gax, gRPC, protobuf, HTTP and auth clients). Without this, each library's
+         own choice is mixed by Maven and some end up older than the code calling them needs. -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.google.cloud</groupId>
+                <artifactId>spring-cloud-gcp-dependencies</artifactId>
+                <version>${spring-cloud-gcp.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <!-- Spring Boot Web -->
@@ -68,7 +84,7 @@
         <dependency>
             <groupId>com.google.firebase</groupId>
             <artifactId>firebase-admin</artifactId>
-            <version>9.3.0</version>
+            <version>9.12.0</version>
         </dependency>
 
 
@@ -120,7 +136,6 @@
         <dependency>
             <groupId>com.google.api-client</groupId>
             <artifactId>google-api-client</artifactId>
-            <version>2.2.0</version>
         </dependency>
         <!-- Gmail API -->
         <dependency>
@@ -137,7 +152,6 @@
         <dependency>
             <groupId>com.google.http-client</groupId>
             <artifactId>google-http-client-jackson2</artifactId>
-            <version>1.43.3</version>
         </dependency>
         <!-- Jakarta Mail (for MimeMessage / MIME construction) -->
         <dependency>
@@ -145,22 +159,10 @@
             <artifactId>jakarta.mail</artifactId>
             <version>2.0.3</version>
         </dependency>
-        <!-- Google Cloud Pub/Sub (Spring Cloud GCP — compatible with Spring Boot 3.3.x) -->
+        <!-- Google Cloud Pub/Sub -->
         <dependency>
             <groupId>com.google.cloud</groupId>
             <artifactId>spring-cloud-gcp-starter-pubsub</artifactId>
-            <version>5.4.3</version>
-        </dependency>
-        <!-- Align GAX versions across GCP and Firebase -->
-        <dependency>
-            <groupId>com.google.api</groupId>
-            <artifactId>gax</artifactId>
-            <version>2.48.0</version>
-        </dependency>
-        <dependency>
-            <groupId>com.google.api</groupId>
-            <artifactId>gax-grpc</artifactId>
-            <version>2.48.0</version>
         </dependency>
         <!-- JSoup for HTML parsing and safe sanitization -->
         <dependency>
