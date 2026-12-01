@@ -22,8 +22,8 @@ import java.util.stream.Collectors;
  * The journey can be edited until the campaign is finished, also while it runs. Contacts on it are tracked by step
  * number, so a step that anyone has reached must stay where it is and keep doing what it did (see {@link JourneyEdit});
  * everything nobody has reached yet can change. Every email of the journey sends from the campaign owner's own Gmail
- * without anyone pressing Send, so the owner approves that once per campaign. When the owner activates the campaign
- * they approve for themselves.
+ * without anyone pressing Send, so the owner approves that once per campaign, on the Journey tab. Activating, resuming
+ * or scheduling never approves for anyone: without the approval it is refused.
  */
 @Service
 @RequiredArgsConstructor
@@ -65,7 +65,9 @@ public class CampaignJourneyService {
         JourneyDefinition before = c.getJourney();
         c.setJourney(journey);
         // Senders and approvals are checked first: that asks Google, which must not happen while contacts are locked.
-        if (c.getStatus() != CampaignStatus.DRAFT) prepareActivation(c, user);
+        // A running journey sends at once, so it needs the approval; a paused or scheduled one needs it to start.
+        if (c.getStatus() == CampaignStatus.ACTIVE) prepareActivation(c, user);
+        else if (c.getStatus() != CampaignStatus.DRAFT) requireSendable(c);
         // From here the engine skips this campaign's contacts (and waits for any it is moving right now), so the steps
         // people have reached cannot change under the edit. The lock is released when this transaction ends.
         contactRepository.lockAllOf(campaignId);
@@ -91,28 +93,42 @@ public class CampaignJourneyService {
     }
 
     /**
-     * Called when a campaign with a journey is activated or resumed: the journey must be valid, every sender able to
-     * send, and every sender approved. The user activating approves for themselves.
+     * Called when a campaign with a journey is scheduled, activated or resumed, and when a running journey is changed:
+     * the journey must be valid, every sender able to send, and every sender must have approved it beforehand.
+     *
+     * @param user who is doing it, or null for the schedule job
      */
     void prepareActivation(Campaign c, User user) {
         if (!hasJourney(c)) return;
+        Map<UUID, User> senders = requireSendable(c);
+        Set<UUID> approved = approvedIds(c.getId());
+        List<User> pending = senders.values().stream().filter(s -> !approved.contains(s.getId())).toList();
+        if (pending.isEmpty()) return;
+        if (user != null && pending.stream().anyMatch(s -> s.getId().equals(user.getId()))) {
+            throw new IllegalArgumentException("Approve sending first: open the Journey tab and click Approve sending.");
+        }
+        throw new IllegalArgumentException("Waiting for sending approval from "
+                + pending.stream().map(User::getDisplayName).collect(Collectors.joining(", "))
+                + ". They can approve on this campaign's Journey tab.");
+    }
+
+    /** The journey must be valid and its senders able to send. Returns the senders. */
+    private Map<UUID, User> requireSendable(Campaign c) {
+        if (!hasJourney(c)) return Map.of();
         Set<UUID> emailIds = emailRepository.findByCampaignIdOrderByPositionAscCreatedAtAsc(c.getId()).stream()
                 .map(CampaignEmail::getId).collect(Collectors.toSet());
         JourneyValidator.validate(c.getJourney(), emailIds);
-
         Map<UUID, User> senders = senders(c);
         for (User s : senders.values()) requireCanSend(s);
-        // user == null: the schedule job starting a campaign. Nobody approves on the owner's behalf then; the approval must exist.
-        if (user != null && senders.containsKey(user.getId()) && !approvalRepository.existsByCampaignIdAndUserId(c.getId(), user.getId())) {
-            approvalRepository.save(new CampaignSenderApproval(c.getId(), user.getId()));
-        }
+        return senders;
+    }
+
+    /** True while this campaign has a journey whose sending nobody has approved yet. */
+    public boolean awaitingApproval(Campaign c) {
+        Map<UUID, User> senders = senders(c);
+        if (senders.isEmpty()) return false;
         Set<UUID> approved = approvedIds(c.getId());
-        List<String> pending = senders.values().stream()
-                .filter(s -> !approved.contains(s.getId())).map(User::getDisplayName).toList();
-        if (!pending.isEmpty()) {
-            throw new IllegalArgumentException("Waiting for sending approval from " + String.join(", ", pending)
-                    + ". They can approve on this campaign's Journey tab.");
-        }
+        return senders.keySet().stream().anyMatch(id -> !approved.contains(id));
     }
 
     /** Starts the journey for every contact that has not started it. */

@@ -45,6 +45,8 @@ export interface Campaign {
   journeySteps: number;
   /** Contacts who have finished the journey (completed it or left early); with contactCount, its progress. */
   journeyFinished: number;
+  /** The journey's sending is not approved yet: it cannot be activated, resumed or scheduled. */
+  awaitingApproval: boolean;
 }
 
 export interface CampaignRequest {

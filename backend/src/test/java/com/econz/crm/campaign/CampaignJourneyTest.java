@@ -474,25 +474,54 @@ class CampaignJourneyTest {
         assertTrue(v.editable());
     }
 
+    /** Clicking Activate or Schedule is not an approval: the owner approves first, on the Journey tab. */
     @Test
-    void activationApprovesTheOwnerWhenTheOwnerActivates() {
+    void activatingNeverApprovesForTheOwner() {
         withEmails();
         journey(send(welcome), waitMinutes(60), send(reminder));
         RbacService rbac = mock(RbacService.class);
         when(rbac.canRunCampaigns(any())).thenReturn(true);
         GoogleTokenService tokens = mock(GoogleTokenService.class);
         when(tokens.hasServerConnection(any())).thenReturn(true);
-        List<CampaignSenderApproval> stored = new ArrayList<>();
-        when(approvals.existsByCampaignIdAndUserId(campaign.getId(), owner.getId())).thenAnswer(i -> !stored.isEmpty());
-        when(approvals.findByCampaignId(campaign.getId())).thenAnswer(i -> List.copyOf(stored));
-        when(approvals.save(any(CampaignSenderApproval.class))).thenAnswer(i -> {
-            stored.add(i.getArgument(0));
-            return i.getArgument(0);
-        });
+        when(approvals.findByCampaignId(campaign.getId())).thenReturn(List.of());
+        CampaignJourneyService svc = service(rbac, tokens);
 
-        assertDoesNotThrow(() -> service(rbac, tokens).prepareActivation(campaign, owner));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> svc.prepareActivation(campaign, owner));
 
-        verify(approvals).save(argThat(a -> a.getUserId().equals(owner.getId())));
+        assertTrue(e.getMessage().startsWith("Approve sending first"), e.getMessage());
+        assertTrue(svc.awaitingApproval(campaign));
+        // the schedule job has nobody signed in, and does not start it either
+        assertThrows(IllegalArgumentException.class, () -> svc.prepareActivation(campaign, null));
+        verify(approvals, never()).save(any(CampaignSenderApproval.class));
+    }
+
+    @Test
+    void anApprovedJourneyCanBeActivated() {
+        CampaignJourneyService svc = runningWith(CampaignStatus.DRAFT, journey(send(welcome)));
+        assertDoesNotThrow(() -> svc.prepareActivation(campaign, owner));
+        assertDoesNotThrow(() -> svc.prepareActivation(campaign, null));
+        assertFalse(svc.awaitingApproval(campaign));
+    }
+
+    @Test
+    void aPausedJourneyCanBeSavedBeforeItIsApprovedButARunningOneCannot() {
+        withEmails();
+        RbacService rbac = mock(RbacService.class);
+        when(rbac.canRunCampaigns(any())).thenReturn(true);
+        GoogleTokenService tokens = mock(GoogleTokenService.class);
+        when(tokens.hasServerConnection(any())).thenReturn(true);
+        when(approvals.findByCampaignId(campaign.getId())).thenReturn(List.of());
+        when(entries.enteredSteps(campaign.getId())).thenReturn(List.of());
+        when(campaigns.save(campaign)).thenReturn(campaign);
+        CampaignJourneyService svc = service(rbac, tokens);
+        JourneyDefinition saved = journey(send(welcome));
+
+        campaign.setStatus(CampaignStatus.PAUSED);
+        assertDoesNotThrow(() -> svc.save(campaign.getId(), saved, owner));
+
+        campaign.setStatus(CampaignStatus.ACTIVE);
+        assertThrows(IllegalArgumentException.class, () -> svc.save(campaign.getId(), saved, owner));
+        verify(approvals, never()).save(any(CampaignSenderApproval.class));
     }
 
     @Test

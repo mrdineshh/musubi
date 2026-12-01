@@ -641,7 +641,9 @@ public class CampaignService {
                 modifiable && rbacService.hasPermission(user, "campaign.delete"),
                 c.getCreatedAt(), c.getUpdatedAt(),
                 CampaignJourneyService.hasJourney(c) ? c.getJourney().getSteps().size() : 0,
-                journeyFinished);
+                journeyFinished,
+                (c.getStatus() == CampaignStatus.DRAFT || c.getStatus() == CampaignStatus.SCHEDULED || c.getStatus() == CampaignStatus.PAUSED)
+                        && journeyService.awaitingApproval(c));
     }
 
     private void requireReadyToActivate(Campaign c) {

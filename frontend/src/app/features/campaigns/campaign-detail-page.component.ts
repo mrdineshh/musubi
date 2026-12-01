@@ -91,15 +91,15 @@ interface FunnelRow {
 
         <div class="actions" *ngIf="campaign() as c">
           <button class="cmp-btn cmp-btn--primary" *ngIf="c.canEdit && (c.status === 'DRAFT' || c.status === 'PAUSED' || c.status === 'SCHEDULED')"
-                  [disabled]="!sendingStatus()?.enabled || googleBroken() || datesPassed(c)"
-                  [title]="datesPassed(c) ? 'The end date has passed. Edit the campaign and choose new dates first.' : (!sendingStatus()?.enabled ? 'Email sending is not enabled yet' : (googleBroken() ? 'Reconnect Google first' : 'Start sending this campaign'))"
+                  [disabled]="!sendingStatus()?.enabled || googleBroken() || datesPassed(c) || c.awaitingApproval"
+                  [title]="datesPassed(c) ? 'The end date has passed. Edit the campaign and choose new dates first.' : (c.awaitingApproval ? 'Sending is not approved yet: see the Journey tab' : (!sendingStatus()?.enabled ? 'Email sending is not enabled yet' : (googleBroken() ? 'Reconnect Google first' : 'Start sending this campaign')))"
                   (click)="setStatus('ACTIVE')">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
             {{ c.status === 'PAUSED' ? 'Resume' : (c.status === 'SCHEDULED' ? 'Start now' : (c.startDate && !startInPast(c) ? 'Activate now' : 'Activate')) }}
           </button>
           <button class="cmp-btn" *ngIf="c.canEdit && c.status === 'DRAFT' && c.startDate && !startInPast(c)"
-                  [disabled]="!sendingStatus()?.enabled || googleBroken()"
-                  title="Start by itself on the start date at 9:00 AM India time"
+                  [disabled]="!sendingStatus()?.enabled || googleBroken() || c.awaitingApproval"
+                  [title]="c.awaitingApproval ? 'Sending is not approved yet: see the Journey tab' : 'Start by itself on the start date at 9:00 AM India time'"
                   (click)="setStatus('SCHEDULED')">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
             Schedule for {{ c.startDate | crmDate }}
@@ -160,6 +160,16 @@ interface FunnelRow {
             This campaign ended on {{ c.endDate | crmDate }}. Choose new dates to {{ c.status === 'PAUSED' ? 'resume' : 'run' }} it.
           </span>
           <button class="cmp-btn cmp-btn--sm gw-btn" *ngIf="c.canEdit" (click)="showEditModal.set(true)">Change dates</button>
+        </div>
+
+        <div class="google-warning" *ngIf="c.awaitingApproval" role="alert" id="campaign-awaiting-approval">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M12 8v5M12 16h.01"/></svg>
+          <span class="gw-text">
+            <strong>Sending is not approved yet.</strong>
+            {{ isOwner(c) ? 'Approve it on the Journey tab' : c.ownerName + ' has to approve it on the Journey tab' }}
+            {{ c.status === 'SCHEDULED' ? 'before the start date, or it will not start.' : 'before this campaign can be ' + (c.status === 'PAUSED' ? 'resumed.' : 'activated or scheduled.') }}
+          </span>
+          <button class="cmp-btn cmp-btn--sm gw-btn" *ngIf="tab() !== 'journey'" (click)="selectTab('journey')">{{ isOwner(c) ? 'Review and approve' : 'Open journey' }}</button>
         </div>
 
         <section class="hero cmp-card fade-up" style="--i: 1">
@@ -295,7 +305,7 @@ interface FunnelRow {
                 </li>
                 <li class="step" [class.step--done]="c.status !== 'DRAFT' && c.status !== 'SCHEDULED'">
                   <span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>
-                  <span class="step-text"><b>Launch</b><small>{{ c.status === 'DRAFT' ? (datesPassed(c) ? 'Change the dates first: the end date has passed' : (c.startDate && !startInPast(c) ? 'Activate now, or schedule it for the start date' : 'Activate when you are ready')) : (c.status === 'SCHEDULED' ? 'Starts ' + (c.startDate | crmDate) + ' at 9:00 AM IST' : 'Launched') }}</small></span>
+                  <span class="step-text"><b>Launch</b><small>{{ c.status === 'DRAFT' ? (datesPassed(c) ? 'Change the dates first: the end date has passed' : (c.awaitingApproval ? 'Approve sending on the Journey tab first' : (c.startDate && !startInPast(c) ? 'Activate now, or schedule it for the start date' : 'Activate when you are ready'))) : (c.status === 'SCHEDULED' ? 'Starts ' + (c.startDate | crmDate) + ' at 9:00 AM IST' : 'Launched') }}</small></span>
                 </li>
               </ul>
             </article>
@@ -443,7 +453,7 @@ interface FunnelRow {
           <article class="cmp-card pad approval" *ngIf="journeyView()?.senders?.length">
             <div class="ap-head">
               <span class="ap-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
-              <div><h3 class="cmp-card-title">Sending approval</h3><p class="cmp-card-sub">The journey emails from the owner's own Gmail without anyone pressing Send, so the owner approves once.</p></div>
+              <div><h3 class="cmp-card-title">Sending approval</h3><p class="cmp-card-sub">The journey emails from the owner's own Gmail without anyone pressing Send. The owner approves this once; until then the campaign cannot be activated or scheduled.</p></div>
             </div>
             <div class="ap-rows">
               <div *ngFor="let s of journeyView()!.senders" class="ap-row">
@@ -1165,6 +1175,7 @@ export class CampaignDetailPageComponent implements OnInit {
       next: res => {
         this.journeyView.set(res.data);
         this.toast.success('Sending approved');
+        this.refresh();
       },
       error: (err: HttpErrorResponse) => this.toast.error(this.errorMessage(err, 'Could not approve sending'))
     });
@@ -1397,6 +1408,11 @@ export class CampaignDetailPageComponent implements OnInit {
   }
 
   readonly datesPassed = datesPassed;
+
+  /** Only the owner can approve the journey's sending. */
+  isOwner(c: Campaign): boolean {
+    return this.rbac.profile()?.id === c.ownerId;
+  }
 
   /** The start date is before today in India time (the schedule job reads dates there). */
   startInPast(c: Campaign): boolean {

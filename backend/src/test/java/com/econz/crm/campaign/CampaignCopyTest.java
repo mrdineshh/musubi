@@ -72,7 +72,7 @@ class CampaignCopyTest {
             CampaignRequest r = i.getArgument(0);
             created.setName(r.name());
             return new CampaignView(created.getId(), r.name(), r.description(), r.goal(), CampaignStatus.DRAFT, user.getId(),
-                    "Pardhesh", null, null, null, 0, 0, null, null, null, true, true, null, null, 0, 0);
+                    "Pardhesh", null, null, null, 0, 0, null, null, null, true, true, null, null, 0, 0, false);
         });
         when(campaigns.findById(created.getId())).thenReturn(Optional.of(created));
         when(suppressions.findSuppressed(anyCollection())).thenReturn(List.of());

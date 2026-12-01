@@ -47,7 +47,9 @@ public final class CampaignDtos {
             /** Number of steps in the journey; 0 when there is none. */
             int journeySteps,
             /** Contacts who have finished the journey (completed it or left early); with contactCount, its progress. */
-            long journeyFinished) {}
+            long journeyFinished,
+            /** The journey's sending is not approved yet: the campaign cannot be activated, resumed or scheduled. */
+            boolean awaitingApproval) {}
 
     /** A campaign a contact belongs to, for the contact's related-records panel. */
     public record ContactCampaign(UUID id, String name, CampaignStatus status) {}
