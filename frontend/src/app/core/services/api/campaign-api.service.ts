@@ -25,6 +25,7 @@ import {
   ImportResult,
   ImportRow,
   JourneyDefinition,
+  JourneyPerson,
   JourneyView,
   QueueResult,
   SendingStatus,
@@ -131,6 +132,11 @@ export class CampaignApiService {
 
   analytics(id: string): Observable<ApiResponse<CampaignAnalytics>> {
     return this.api.get<ApiResponse<CampaignAnalytics>>(`${this.base}/${id}/analytics`);
+  }
+
+  /** Who is standing on one step of the journey right now. */
+  journeyPeople(id: string, step: number, page = 0, size = 25): Observable<PagedApiResponse<JourneyPerson>> {
+    return this.api.get<PagedApiResponse<JourneyPerson>>(`${this.base}/${id}/journey/steps/${step}/people`, { page, size });
   }
 
   /** One email in depth: figures, links and what each recipient did with it. */

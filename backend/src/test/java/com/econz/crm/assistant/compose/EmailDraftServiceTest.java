@@ -6,6 +6,7 @@ import com.econz.crm.assistant.RateLimitException;
 import com.econz.crm.assistant.compose.EmailDraftDtos.*;
 import com.econz.crm.assistant.gemini.GeminiClient;
 import com.econz.crm.assistant.gemini.GeminiException;
+import com.econz.crm.campaign.CampaignDraftContext;
 import com.econz.crm.common.service.HtmlSanitizerService;
 import com.econz.crm.user.User;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -28,6 +29,7 @@ class EmailDraftServiceTest {
     private GeminiClient gemini;
     private AssistantProperties props;
     private AssistantRateLimiter limiter;
+    private CampaignDraftContext campaignContext;
     private EmailDraftService service;
     private final User user = User.builder().id(UUID.randomUUID()).name("Pardhesh").email("p@demo.econz.net").build();
 
@@ -37,7 +39,8 @@ class EmailDraftServiceTest {
         props = mock(AssistantProperties.class);
         when(props.enabled()).thenReturn(true);
         limiter = mock(AssistantRateLimiter.class);
-        service = new EmailDraftService(gemini, props, limiter, new HtmlSanitizerService(), mapper);
+        campaignContext = mock(CampaignDraftContext.class);
+        service = new EmailDraftService(gemini, props, limiter, new HtmlSanitizerService(), mapper, campaignContext);
     }
 
     private void modelSays(String text) {
@@ -46,11 +49,62 @@ class EmailDraftServiceTest {
     }
 
     private static DraftRequest request(Purpose purpose, String body, Turn... turns) {
-        return new DraftRequest(purpose, List.of(turns), body, "Hello", "Asha Rao", "Pardhesh Maddala", true);
+        return new DraftRequest(purpose, List.of(turns), body, "Hello", "Asha Rao", "Pardhesh Maddala", true, null);
     }
 
     private static Turn user(String text) { return new Turn(Role.USER, text); }
     private static Turn assistant(String text) { return new Turn(Role.ASSISTANT, text); }
+
+    // ─── Campaign background ───────────────────────────────────────────────────
+
+    private static DraftRequest campaignRequest(Purpose purpose, CampaignRef ref) {
+        return new DraftRequest(purpose, List.of(user("write the first email")), "", null, null, null, false, ref);
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<ObjectNode> asked() {
+        ArgumentCaptor<List<ObjectNode>> contents = ArgumentCaptor.forClass(List.class);
+        verify(gemini).generate(anyString(), contents.capture(), any(), any(GeminiClient.Options.class));
+        return contents.getValue();
+    }
+
+    @Test
+    void theCampaignBackgroundGoesInFrontOfTheInstruction() {
+        modelSays("[[MESSAGE]]\nok");
+        UUID campaign = UUID.randomUUID(), style = UUID.randomUUID();
+        when(campaignContext.background(eq(user), any())).thenReturn("Campaign background <<<Enterprise>>>");
+
+        service.draft(user, campaignRequest(Purpose.CAMPAIGN_HTML, new CampaignRef(campaign, null, true, false, style, "to everyone")));
+
+        String text = asked().get(0).path("parts").get(0).path("text").asText();
+        assertTrue(text.startsWith("Campaign background <<<Enterprise>>>"), text);
+        assertTrue(text.endsWith("Instruction: write the first email"));
+        verify(campaignContext).background(user, new CampaignDraftContext.Request(campaign, null, true, false, style, "to everyone"));
+    }
+
+    @Test
+    void aWrittenEmailAsksForNoDesignAndACrmEmailGetsNoCampaign() {
+        modelSays("[[MESSAGE]]\nok");
+        CampaignRef ref = new CampaignRef(UUID.randomUUID(), null, true, true, UUID.randomUUID(), null);
+
+        service.draft(user, campaignRequest(Purpose.CAMPAIGN_TEXT, ref));
+        verify(campaignContext).background(eq(user), argThat(r -> r.styleEmailId() == null));
+
+        reset(campaignContext);
+        service.draft(user, campaignRequest(Purpose.CRM_EMAIL, ref));
+        verifyNoInteractions(campaignContext);
+    }
+
+    @Test
+    void aCampaignTheUserMayNotSeeIsRefusedBeforeTheModelIsAsked() {
+        when(campaignContext.background(any(), any()))
+                .thenThrow(com.econz.crm.common.exception.ResourceNotFoundException.of("Campaign", "id", UUID.randomUUID()));
+
+        assertThrows(com.econz.crm.common.exception.ResourceNotFoundException.class, () -> service.draft(user,
+                campaignRequest(Purpose.CAMPAIGN_TEXT, new CampaignRef(UUID.randomUUID(), null, true, true, null, null))));
+
+        verifyNoInteractions(gemini);
+    }
 
     // ─── Reading the answer ────────────────────────────────────────────────────
 
@@ -119,7 +173,7 @@ class EmailDraftServiceTest {
 
     @Test
     void anEmptyDraftIsSaidToBeEmpty() {
-        DraftRequest r = new DraftRequest(Purpose.CAMPAIGN_TEXT, List.of(user("write an invite")), "  ", null, null, null, false);
+        DraftRequest r = new DraftRequest(Purpose.CAMPAIGN_TEXT, List.of(user("write an invite")), "  ", null, null, null, false, null);
         String turn = EmailDraftService.lastTurn(r, "write an invite");
         assertTrue(turn.contains("<<<\n(empty)\n>>>"));
         assertTrue(turn.contains("Current subject: (none)"));

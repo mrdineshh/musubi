@@ -1,11 +1,13 @@
 import { Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { CampaignEmail, JourneyDefinition, JourneyProgress } from '../models/campaign.model';
+import { CampaignEmail, CampaignStatus, JourneyDefinition, JourneyProgress } from '../models/campaign.model';
+import { CrmDatePipe } from '../../../shared/pipes/crm-date.pipe';
+import { designTooLong, placementOf, reachedSteps } from './journey-live';
 import { lockProblem } from './journey-lock';
 import { JourneyContext } from './journey-context';
 import { JourneyChainComponent } from './journey-chain.component';
 import {
-  JourneyTree, NodeType, TreeNode, UnsupportedJourneyError, analyze, emptyTree, flatten, unflatten
+  JourneyTree, NodeType, TreeNode, UnsupportedJourneyError, analyze, emptyTree, findNode, flatten, unflatten
 } from './journey-tree';
 
 interface PaletteItem {
@@ -21,12 +23,13 @@ const ZOOMS = [0.6, 0.75, 0.9, 1, 1.15, 1.3];
  * (or added with the + on any connector), moved by dragging a card's header, and a Condition fans out into Yes / No
  * branches. The designer works on a tree and saves it as the flat step list the engine already runs.
  *
- * Read-only (campaign no longer a draft): the same picture, with live progress on each card.
+ * Once people are on the journey, the cards show it: who has reached each step, a glow on the steps people are standing
+ * on, how each condition split them, and the way they came.
  */
 @Component({
   selector: 'crm-journey-builder',
   standalone: true,
-  imports: [CommonModule, JourneyChainComponent],
+  imports: [CommonModule, JourneyChainComponent, CrmDatePipe],
   providers: [JourneyContext],
   styleUrls: ['../ui/campaign-theme.css'],
   template: `
@@ -78,9 +81,16 @@ const ZOOMS = [0.6, 0.75, 0.9, 1, 1.15, 1.3];
         </div>
       </div>
 
-      <div class="general" *ngIf="editable && lockedSteps.length">
+      <div class="general" *ngIf="tooLong() as t">
+        <div class="general-item general-item--warn" role="alert">
+          This journey takes up to {{ t.needs }} and would run until {{ t.finish | crmDate }}, but the campaign ends on {{ endDate | crmDate }}.
+          Emails not sent by then are never sent.
+        </div>
+      </div>
+
+      <div class="general" *ngIf="editable && locked().length">
         <div class="general-item general-item--info">
-          <b>This campaign is running.</b> Steps people have reached are locked (<i>Reached</i>) and stay as they are. You can change or add steps they have not reached yet.
+          <b>People are on this journey.</b> Steps they have reached are locked (marked with a lock) and stay as they are. You can change or add steps they have not reached yet.
         </div>
         <div class="general-item" *ngIf="lockIssue() as issue">{{ issue }}</div>
       </div>
@@ -215,6 +225,13 @@ export class JourneyBuilderComponent implements OnChanges {
   @Input() audienceCount = 0;
   /** Positions of steps people have reached (a running campaign): they stay as they are. */
   @Input() lockedSteps: number[] = [];
+  @Input() status: CampaignStatus | null = null;
+  @Input() startDate: string | null | undefined = null;
+  @Input() endDate: string | null | undefined = null;
+  /** An email is to be written for a step; {@link assignEmail} puts it on the step once saved. */
+  @Output() writeEmail = new EventEmitter<{ nodeId: string; placement: string | null }>();
+  /** Someone wants to see who is standing on a step. */
+  @Output() showPeople = new EventEmitter<{ step: number; title: string; waiting: boolean }>();
 
   @Output() save = new EventEmitter<JourneyDefinition>();
 
@@ -240,14 +257,48 @@ export class JourneyBuilderComponent implements OnChanges {
     this.ctx.tree = () => this.tree;
     this.ctx.mutate = fn => this.change(fn, false);
     this.ctx.update = fn => this.change(fn, true);
+    this.ctx.writeEmail = node => this.writeEmail.emit({
+      nodeId: node.id,
+      placement: placementOf(this.tree, node.id, id => this.ctx.emails().find(e => e.id === id)?.name ?? null)
+    });
+    this.ctx.showPeople = node => {
+      if (node.index === null) return;
+      const email = this.ctx.emails().find(e => e.id === node.emailId);
+      const unit = node.waitValue === 1 ? node.waitUnit.slice(0, -1) : node.waitUnit;
+      this.showPeople.emit({
+        step: node.index, waiting: node.type === 'WAIT',
+        title: node.type === 'WAIT' ? `Waiting ${node.waitValue} ${unit}` : `Send ${email ? '“' + email.name + '”' : 'email'}`
+      });
+    };
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     this.ctx.editable.set(this.editable);
     this.ctx.emails.set(this.emails);
     this.ctx.progress.set(this.progress);
-    this.ctx.locked.set(new Set(this.lockedSteps ?? []));
+    this.ctx.saved.set(this.journey);
+    this.ctx.status.set(this.status);
+    // Steps reached since the page was opened are locked too, as the progress figures show them.
+    this.ctx.locked.set(new Set([...(this.lockedSteps ?? []), ...reachedSteps(this.progress)]));
     if (changes['journey']) this.load();
+  }
+
+  locked(): number[] {
+    return [...this.ctx.locked()];
+  }
+
+  /** Before the campaign runs: the journey would outlast it. */
+  tooLong() {
+    const def = this.unsupported || this.tree.roots.length === 0 ? null : flatten(this.tree);
+    return designTooLong(def, this.status, this.startDate, this.endDate);
+  }
+
+  /** Puts an email on a step, as a change that can be undone and still has to be saved. */
+  assignEmail(nodeId: string, emailId: string): boolean {
+    const node = findNode(this.tree.roots, nodeId);
+    if (!node || !this.editable) return false;
+    this.change(() => (node.emailId = emailId), false);
+    return true;
   }
 
   analysis = () => this.ctx.analysis();
@@ -264,8 +315,8 @@ export class JourneyBuilderComponent implements OnChanges {
 
   /** A change that would disturb a step people have reached (checked again by the server). */
   lockIssue(): string | null {
-    if (!this.editable || !this.lockedSteps.length || !this.dirty || this.tree.roots.length === 0) return null;
-    return lockProblem(this.journey, flatten(this.tree), this.lockedSteps);
+    if (!this.editable || !this.locked().length || !this.dirty || this.tree.roots.length === 0) return null;
+    return lockProblem(this.journey, flatten(this.tree), this.locked());
   }
 
   saveTitle(): string {
@@ -336,8 +387,10 @@ export class JourneyBuilderComponent implements OnChanges {
   onKey(event: KeyboardEvent): void {
     if (event.key === 'Escape') this.ctx.menuAt.set(null);
     if (!this.editable || !(event.ctrlKey || event.metaKey)) return;
-    const tag = (event.target as HTMLElement | null)?.tagName;
-    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    const target = event.target as HTMLElement | null;
+    const tag = target?.tagName;
+    // undo in a text box, or in an editor opened over the journey, belongs to that box
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || target?.isContentEditable || target?.closest?.('[role="dialog"]')) return;
     const key = event.key.toLowerCase();
     if (key === 'z' && !event.shiftKey) { event.preventDefault(); this.undo(); }
     else if (key === 'y' || (key === 'z' && event.shiftKey)) { event.preventDefault(); this.redo(); }

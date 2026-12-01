@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -57,6 +58,7 @@ public class CampaignService {
     private final MarketingHtmlSanitizer marketingSanitizer;
     private final VisibilityScopeHelper visibilityScope;
     private final CampaignEmailAttachmentRepository attachmentRepository;
+    private final CampaignStepEntryRepository stepEntryRepository;
 
     // ─── Campaigns ─────────────────────────────────────────────────────────────
 
@@ -282,6 +284,34 @@ public class CampaignService {
             String company = contact.getCompany() == null ? null : contact.getCompany().getCompanyName();
             return new AudienceMember(link.getId(), contact.getId(), fullName(contact), contact.getEmail(), company,
                     contact.getLifecycleStage(), link.getAddedAt(), gone, false, false);
+        });
+    }
+
+    /** The people standing on one step of the journey. What the viewer sees of each follows the audience list. */
+    @Transactional(readOnly = true)
+    public Page<JourneyPerson> journeyPeople(UUID campaignId, int step, Pageable pageable, User user) {
+        find(campaignId);
+        Page<CampaignContact> page = contactLinkRepository.findStandingOn(campaignId, step, pageable);
+        List<UUID> memberIds = page.getContent().stream().map(CampaignContact::getId).toList();
+        Map<UUID, LocalDateTime> since = new HashMap<>();
+        if (!memberIds.isEmpty()) {
+            for (CampaignStepEntry e : stepEntryRepository.findByCampaignIdAndStepIndexAndMemberIdIn(campaignId, step, memberIds)) {
+                since.put(e.getMemberId(), e.getEnteredAt());
+            }
+        }
+        return page.map(link -> {
+            LocalDateTime reached = since.get(link.getId());
+            if (link.isImported()) {
+                return new JourneyPerson(link.getId(), null, fullName(link.getFirstName(), link.getLastName(), link.getEmail()),
+                        link.getEmail(), null, false, true, reached, link.getNextRunAt());
+            }
+            Contact contact = link.getContact();
+            if (!recordAccessService.canViewContact(user, contact)) {
+                return new JourneyPerson(link.getId(), contact.getId(), null, null, null, true, false, reached, link.getNextRunAt());
+            }
+            String company = contact.getCompany() == null ? null : contact.getCompany().getCompanyName();
+            return new JourneyPerson(link.getId(), contact.getId(), fullName(contact), contact.getEmail(), company, false, false,
+                    reached, link.getNextRunAt());
         });
     }
 

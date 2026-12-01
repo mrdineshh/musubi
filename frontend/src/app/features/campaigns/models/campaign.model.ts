@@ -384,8 +384,26 @@ export interface JourneyView {
 
 export interface StepProgress {
   index: number;
+  /** How many people have reached this step. */
   entered: number;
+  /** How many are standing on it now: waiting on a Wait, or for the email to leave. */
   here: number;
+  /** For a Wait step: when the first of them moves on. */
+  nextDueAt: string | null;
+}
+
+/** A person standing on a journey step. */
+export interface JourneyPerson {
+  memberId: string;
+  contactId: string | null;
+  name: string | null;
+  email: string | null;
+  companyName: string | null;
+  /** The viewer may not see this contact. */
+  restricted: boolean;
+  imported: boolean;
+  since: string | null;
+  nextRunAt: string | null;
 }
 
 export interface JourneyProgress {
@@ -395,6 +413,10 @@ export interface JourneyProgress {
   exited: number;
   exitReasons: Record<string, number>;
   steps: StepProgress[];
+  /** The average share of their own path people have covered, 0 to 1. */
+  percent: number | null;
+  /** When the last person can finish if no email is held up. */
+  expectedFinishAt: string | null;
 }
 
 export const EXIT_REASON_LABELS: Record<string, string> = {

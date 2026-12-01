@@ -20,6 +20,16 @@ interface ChatMessage {
   subjectUsed?: boolean;
 }
 
+/** The campaign an email belongs to, so Gemini can be given its context. */
+export interface CampaignSource {
+  campaignId: string;
+  emailId: string | null;
+  /** The campaign's other emails. */
+  emails: { id: string; name: string; designed: boolean }[];
+  /** Where this email sits in the journey being designed, in words. */
+  placement: string | null;
+}
+
 /** Where the box has been dragged to, in screen pixels. */
 interface BoxPos { left: number; top: number; width: number; height: number; }
 
@@ -75,11 +85,30 @@ const FOLLOW_UPS: Record<DraftPurpose, string[]> = {
         </button>
       </header>
 
+      <div class="ctx" *ngIf="campaign as c">
+        <span class="ctx-h">Gemini can read</span>
+        <label class="ctx-chip" [class.on]="shareDetails" title="The campaign's name, goal, description and dates">
+          <input type="checkbox" [(ngModel)]="shareDetails" /> Campaign details
+        </label>
+        <label class="ctx-chip" *ngIf="c.emails.length" [class.on]="shareEmails" title="Subject, text and links of the other emails">
+          <input type="checkbox" [(ngModel)]="shareEmails" /> {{ c.emails.length }} other {{ c.emails.length === 1 ? 'email' : 'emails' }}
+        </label>
+        <label class="ctx-style" *ngIf="purpose === 'CAMPAIGN_HTML' && designs().length">
+          Same design as
+          <select [(ngModel)]="styleId" aria-label="Follow the design of">
+            <option value="">no other email</option>
+            <option *ngFor="let d of designs()" [value]="d.id">{{ d.name }}</option>
+          </select>
+        </label>
+        <small class="ctx-place" *ngIf="c.placement">This step: {{ c.placement }}</small>
+        <small class="ctx-note">Nothing about your contacts is shared.</small>
+      </div>
+
       <div class="scroll" #scroll>
         <div class="intro" *ngIf="!messages().length && !loading()">
           <p>{{ intro }}</p>
           <div class="ideas">
-            <button type="button" *ngFor="let i of ideas()" class="idea" (click)="useIdea(i)">{{ i }}</button>
+            <button type="button" *ngFor="let i of starters()" class="idea" (click)="useIdea(i)">{{ i }}</button>
           </div>
         </div>
 
@@ -164,6 +193,15 @@ const FOLLOW_UPS: Record<DraftPurpose, string[]> = {
     .chip { flex-shrink: 0; padding: 4px 11px; border: 1px solid var(--primary-200); border-radius: 999px; background: var(--bg-surface); color: var(--text-secondary); font: inherit; font-size: 11.5px; cursor: pointer; transition: background .15s, border-color .15s; }
     .chip:hover { background: var(--bg-surface); border-color: var(--primary); }
 
+    .ctx { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--bg-surface-subtle); font-size: 11.5px; color: var(--text-secondary); }
+    .ctx-h { font-weight: 700; }
+    .ctx-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-surface); cursor: pointer; }
+    .ctx-chip.on { border-color: var(--primary); color: var(--text-primary); }
+    .ctx-chip input { margin: 0; accent-color: var(--primary); }
+    .ctx-style { display: inline-flex; align-items: center; gap: 6px; }
+    .ctx-style select { max-width: 170px; padding: 3px 6px; border: 1px solid var(--border-dark); border-radius: 8px; background: var(--bg-surface); color: var(--text-primary); font: inherit; }
+    .ctx-place { flex-basis: 100%; color: var(--text-primary); }
+    .ctx-note { flex-basis: 100%; color: var(--text-muted); font-size: 10.5px; }
     .composer { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid var(--border); background: var(--bg-surface); }
     .composer textarea { flex: 1; resize: none; max-height: 120px; min-height: 38px; padding: 9px 12px; border: 1px solid var(--border-dark); border-radius: 12px; font: inherit; font-size: 12.5px; line-height: 1.4; color: var(--text-primary); background: var(--bg-surface); }
     .composer textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(47, 111, 237, .16); background: var(--bg-surface); }
@@ -193,6 +231,12 @@ export class AiDraftChatComponent {
   @Input() recipients = '';
   @Input() senderName = '';
   @Input() signatureAdded = false;
+  @Input() campaign: CampaignSource | null = null;
+
+  /** What the user lets Gemini read; remembered while the editor is open. */
+  shareDetails = true;
+  shareEmails = true;
+  styleId = '';
 
   /** Put this into the email: the whole body, and the subject when it was empty. */
   @Output() apply = new EventEmitter<{ body?: string; subject?: string }>();
@@ -306,7 +350,24 @@ export class AiDraftChatComponent {
   draft = '';
   private nextId = 1;
 
-  ideas = computed(() => START_IDEAS[this.purpose] ?? []);
+  /** Suggestions to begin with; for a campaign email they follow from what the campaign already has. */
+  starters(): string[] {
+    const c = this.campaign;
+    if (!c) return START_IDEAS[this.purpose] ?? [];
+    const placed = c.placement ? ['Write this email for its place in the journey'] : [];
+    const first = c.emails[0]?.name;
+    if (!first) {
+      return [...placed, 'Write the first email of this campaign from its details', 'Write a short invitation to book a call'];
+    }
+    return [...placed, 'Write the next email of this campaign',
+      `Follow up with people who clicked a link in “${first}”`, `Remind people who did not open “${first}”`].slice(0, 3);
+  }
+
+  /** The other emails that have a design to follow. */
+  designs(): { id: string; name: string }[] {
+    return this.campaign?.emails.filter(e => e.designed) ?? [];
+  }
+
   followUps = computed(() => FOLLOW_UPS[this.purpose] ?? []);
 
   useIdea(text: string): void {
@@ -350,7 +411,15 @@ export class AiDraftChatComponent {
       subject: before.subject,
       recipients: this.recipients || undefined,
       senderName: this.senderName || undefined,
-      signatureAdded: this.signatureAdded
+      signatureAdded: this.signatureAdded,
+      campaign: this.campaign ? {
+        campaignId: this.campaign.campaignId,
+        emailId: this.campaign.emailId,
+        details: this.shareDetails,
+        otherEmails: this.shareEmails,
+        styleEmailId: this.purpose === 'CAMPAIGN_HTML' && this.styleId ? this.styleId : null,
+        placement: this.campaign.placement
+      } : undefined
     }).subscribe({
       next: res => {
         const r = res.data;

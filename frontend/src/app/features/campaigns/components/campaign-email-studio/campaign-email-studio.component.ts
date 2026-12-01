@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output, ViewChild, computed, inject, signal, OnChanges } from '@angular/core';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +9,7 @@ import { RbacService } from '../../../../core/auth/rbac.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { CampaignEmail, CampaignEmailRequest, EmailAttachment, EmailContentType } from '../../models/campaign.model';
 import { RichTextEditorComponent } from '../../../../shared/components/rich-text-editor/rich-text-editor.component';
-import { AiDraftChatComponent } from '../../../../shared/components/ai-draft-chat/ai-draft-chat.component';
+import { AiDraftChatComponent, CampaignSource } from '../../../../shared/components/ai-draft-chat/ai-draft-chat.component';
 import { ATTACH_MAX_FILES, ATTACH_MAX_FILE_BYTES, ATTACH_MAX_TOTAL_BYTES, checkNewFiles } from '../../ui/attachment-rules';
 import { EmailFrameComponent } from '../../ui/email-frame.component';
 import { buildPreviewDoc, MERGE_FIELDS, stripCodeFence } from '../../ui/email-preview';
@@ -136,10 +136,10 @@ interface AttachedRow {
 
           <div class="ai-dock">
             <crm-ai-draft-chat purpose="CAMPAIGN_TEXT" title="Write with Gemini" [open]="aiText() && mode() === 'RICH_TEXT'"
-              [getDraft]="textDraft" [senderName]="ownerName" (apply)="applyText($event)" (close)="aiText.set(false)"
+              [getDraft]="textDraft" [senderName]="ownerName" [campaign]="aiSource" (apply)="applyText($event)" (close)="aiText.set(false)"
               [intro]="textIntro" placeholder="e.g. Invite our customers to the 12 Nov webinar on onboarding"></crm-ai-draft-chat>
             <crm-ai-draft-chat purpose="CAMPAIGN_HTML" title="Design with Gemini" [open]="aiHtml() && mode() === 'HTML'"
-              [getDraft]="htmlDraft" [senderName]="ownerName" (apply)="applyHtml($event)" (close)="aiHtml.set(false)"
+              [getDraft]="htmlDraft" [senderName]="ownerName" [campaign]="aiSource" (apply)="applyHtml($event)" (close)="aiHtml.set(false)"
               [intro]="htmlIntro" placeholder="e.g. Spring sale, navy and gold, a big Shop now button linking to https://…"></crm-ai-draft-chat>
           </div>
 
@@ -320,7 +320,7 @@ interface AttachedRow {
     }
   `]
 })
-export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
+export class CampaignEmailStudioComponent implements OnChanges, OnInit, OnDestroy {
   private readonly confirmDialog = inject(ConfirmDialogService);
   private api = inject(CampaignApiService);
   private toast = inject(ToastService);
@@ -333,6 +333,24 @@ export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
   @Input() submitting = false;
   /** Which way in to start with for a new email. */
   @Input() startMode: EmailContentType = 'RICH_TEXT';
+  /** The campaign's emails, so Gemini can be told about the others. */
+  @Input() siblings: CampaignEmail[] = [];
+  /** Where the email sits in the journey being designed, when the editor was opened from a journey step. */
+  @Input() placement: string | null = null;
+  /** Open with the Gemini box showing. */
+  @Input() startAi = false;
+
+  aiSource: CampaignSource | null = null;
+
+  ngOnChanges(): void {
+    this.aiSource = {
+      campaignId: this.campaignId,
+      emailId: this.initialData?.id ?? null,
+      emails: this.siblings.filter(e => e.id !== this.initialData?.id)
+        .map(e => ({ id: e.id, name: e.name, designed: e.contentType === 'HTML' && !!e.bodyHtml?.trim() })),
+      placement: this.placement
+    };
+  }
 
   /** The email, plus what changed about its files: new ones to upload and existing ones to remove. */
   @Output() save = new EventEmitter<EmailStudioSave>();
@@ -413,6 +431,7 @@ export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
     } else {
       this.mode.set(this.startMode);
     }
+    if (this.startAi) (this.mode() === 'HTML' ? this.aiHtml : this.aiText).set(true);
     this.refreshPreview();
     this.initialJson = this.snapshot();
     this.google.load();
@@ -480,8 +499,8 @@ export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
   // ─── Gemini ────────────────────────────────────────────────────────────
 
   /** The bubbles are open or closed independently; each keeps its own conversation while this editor is open. */
-  readonly textIntro = 'Tell me what this campaign email is about and who it is for. I will write it with merge fields like {{firstName}}, and you can ask me to change anything.';
-  readonly htmlIntro = 'Tell me what to put in the email and how it should look: the content, colours, graphics and links. I will design it and it appears in the preview. Then ask for fixes, like a darker header or a link in the button.';
+  readonly textIntro = 'I can read what is ticked above, so just say what this email should do and who it is for. I will write it with merge fields like {{firstName}}, and you can ask me to change anything.';
+  readonly htmlIntro = 'I can read what is ticked above, so say what this email should do and how it should look. I will design it and it appears in the preview. Then ask for fixes, like a darker header or a link in the button.';
   readonly aiText = signal(false);
   readonly aiHtml = signal(false);
 

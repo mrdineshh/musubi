@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { CampaignEmail, JourneyProgress } from '../models/campaign.model';
+import { CampaignEmail, CampaignStatus, JourneyDefinition, JourneyProgress } from '../models/campaign.model';
 import {
   Analysis, JourneyTree, NodeType, TreeNode, containsChain, findNode, locate, moveNode, newNode, normalize
 } from './journey-tree';
@@ -18,6 +18,9 @@ export class JourneyContext {
   readonly editable = signal(false);
   readonly emails = signal<CampaignEmail[]>([]);
   readonly progress = signal<JourneyProgress | null>(null);
+  /** The journey as saved: what the progress figures refer to. */
+  readonly saved = signal<JourneyDefinition | null>(null);
+  readonly status = signal<CampaignStatus | null>(null);
   /** Positions of the steps people have reached in a running campaign: they cannot be edited, moved or removed. */
   readonly locked = signal<ReadonlySet<number>>(new Set());
   readonly analysis = signal<Analysis>(NO_ANALYSIS);
@@ -26,6 +29,10 @@ export class JourneyContext {
   readonly menuAt = signal<string | null>(null);
 
   tree: () => JourneyTree = () => ({ stopOnReply: true, roots: [] });
+  /** Opens the email editor with Gemini for a step that has no email yet. */
+  writeEmail: (node: TreeNode) => void = () => {};
+  /** Opens the list of people standing on a step. */
+  showPeople: (node: TreeNode) => void = () => {};
   /** Runs a structural change: records undo history, tidies the tree, re-checks it. */
   mutate: (fn: () => void) => void = fn => fn();
   /** Like mutate, for typing in a field: quick successive edits share one undo step. */

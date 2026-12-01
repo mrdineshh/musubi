@@ -81,10 +81,33 @@ public final class CampaignDtos {
             long exited,
             /** Why contacts left early, e.g. UNSUBSCRIBED, REPLIED, SEND_FAILED. */
             java.util.Map<String, Long> exitReasons,
-            List<StepProgress> steps) {}
+            List<StepProgress> steps,
+            /** The average share of their own path people have covered, 0 to 1; null with nobody in the journey. */
+            Double percent,
+            /** When the last person can finish if no email is held up; null when nobody is on the way. */
+            LocalDateTime expectedFinishAt) {}
 
-    /** Contacts that reached a step, and how many are on it right now. */
-    public record StepProgress(int index, long entered, long here) {}
+    /**
+     * Contacts that reached a step, and how many are standing on it right now (waiting on a WAIT step, or for the email
+     * of a SEND_EMAIL step to leave). {@code nextDueAt}: for a WAIT step, when the first of them moves on.
+     */
+    public record StepProgress(int index, long entered, long here, LocalDateTime nextDueAt) {}
+
+    /** A person standing on a journey step. */
+    public record JourneyPerson(
+            UUID memberId,
+            /** Null for a person from an uploaded list. */
+            UUID contactId,
+            String name,
+            String email,
+            String companyName,
+            /** True when the viewer may not see this contact; the identifying fields are then blank. */
+            boolean restricted,
+            boolean imported,
+            /** When they reached this step. */
+            LocalDateTime since,
+            /** When the engine looks at them next: the end of their wait, or the next check on their email. */
+            LocalDateTime nextRunAt) {}
 
     public record EmailAnalytics(
             UUID emailId,

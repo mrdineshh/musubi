@@ -22,7 +22,7 @@ import java.util.UUID;
  * Campaigns API (phase 1: campaigns, audience, email assets).
  *
  * <ul>
- *   <li>GET|PUT /{id}/journey, POST /{id}/journey/approve</li>
+ *   <li>GET|PUT /{id}/journey, POST /{id}/journey/approve, GET /{id}/journey/steps/{step}/people</li>
  *   <li>GET /{id}/analytics, GET /sending-status, POST /{id}/emails/{emailId}/send</li>
  *   <li>GET /summary, GET /by-contact/{contactId}, GET / (list), GET /{id}, POST /, PUT /{id}, DELETE /{id}, PUT /{id}/status</li>
  *   <li>GET|POST /{id}/contacts, DELETE /{id}/contacts/{contactId}</li>
@@ -104,6 +104,17 @@ public class CampaignController {
         CampaignJourneyService.JourneyView approved = journeyService.approve(id, user);
         audit(user, "CAMPAIGN_SENDING_APPROVED", id, "Approved sending the journey from their own Gmail");
         return ResponseEntity.ok(ApiResponse.of(approved));
+    }
+
+    /** Who is standing on one step of the journey right now. */
+    @GetMapping("/{id}/journey/steps/{step}/people")
+    public ResponseEntity<PagedApiResponse<CampaignDtos.JourneyPerson>> journeyPeople(
+            @CurrentUser User user, @PathVariable UUID id, @PathVariable int step,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size) {
+        rbacService.requirePermission(user, "campaign.view");
+        guard.requireView(user, id);
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100));
+        return ResponseEntity.ok(PagedApiResponse.of(campaignService.journeyPeople(id, step, pageable, user)));
     }
 
     @GetMapping("/{id}/analytics")

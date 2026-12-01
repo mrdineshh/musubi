@@ -17,6 +17,9 @@ public interface CampaignStepEntryRepository extends JpaRepository<CampaignStepE
     @Query("SELECT DISTINCT e.stepIndex FROM CampaignStepEntry e WHERE e.campaignId = :campaignId")
     List<Integer> enteredSteps(@Param("campaignId") UUID campaignId);
 
+    /** When these people reached this step. */
+    List<CampaignStepEntry> findByCampaignIdAndStepIndexAndMemberIdIn(UUID campaignId, int stepIndex, java.util.Collection<UUID> memberIds);
+
     /** Rows of [stepIndex, number of audience members that reached it]. */
     @Query("SELECT e.stepIndex, COUNT(e) FROM CampaignStepEntry e WHERE e.campaignId = :campaignId GROUP BY e.stepIndex")
     List<Object[]> countsByStep(@Param("campaignId") UUID campaignId);

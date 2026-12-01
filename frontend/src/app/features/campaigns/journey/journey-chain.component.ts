@@ -1,6 +1,7 @@
 import { Component, Input, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { JourneyContext } from './journey-context';
+import { stepAt } from './journey-live';
 import { JourneyCardComponent } from './journey-card.component';
 import { NodeType, TreeNode } from './journey-tree';
 
@@ -25,13 +26,13 @@ import { NodeType, TreeNode } from './journey-tree';
           <crm-journey-card [node]="n"></crm-journey-card>
 
           <ng-container *ngIf="n.type === 'CONDITION'">
-            <div class="fork-stem" aria-hidden="true"></div>
+            <div class="fork-stem" [class.fork-stem--done]="travelled(n.yes[0]) || travelled(n.no[0])" aria-hidden="true"></div>
             <div class="fork">
-              <div class="branch branch--yes">
+              <div class="branch branch--yes" [class.branch--done]="travelled(n.yes[0])">
                 <span class="tag tag--yes">Yes</span>
                 <crm-journey-chain [nodes]="n.yes" [keyPrefix]="n.id + ':yes'"></crm-journey-chain>
               </div>
-              <div class="branch branch--no">
+              <div class="branch branch--no" [class.branch--done]="travelled(n.no[0])">
                 <span class="tag tag--no">No</span>
                 <crm-journey-chain [nodes]="n.no" [keyPrefix]="n.id + ':no'"></crm-journey-chain>
               </div>
@@ -48,7 +49,7 @@ import { NodeType, TreeNode } from './journey-tree';
 
     <ng-template #slot let-i="i">
       <div class="slot" [class.slot--empty]="nodes.length === 0 && ctx.editable()"
-           [class.slot--armed]="armed()" [class.slot--over]="overKey === slotKey(i)"
+           [class.slot--armed]="armed()" [class.slot--over]="overKey === slotKey(i)" [class.slot--done]="travelled(nodes[i])"
            (dragover)="onOver($event, i)" (dragleave)="onLeave(i)" (drop)="onDrop($event, i)">
         <span class="line"></span>
         <span class="drop-pill">
@@ -101,6 +102,9 @@ import { NodeType, TreeNode } from './journey-tree';
     .slot--armed .add, .slot--armed .add-label { display: none; }
     .slot--over .drop-pill { border-style: solid; border-color: var(--c-brand-3); background: var(--primary-50); color: var(--c-brand); transform: scale(1.06); }
     .slot--over .line { background: var(--c-brand-3); }
+    /* the way people have gone */
+    .slot--done { color: var(--primary); }
+    .slot--done .line { background: var(--primary); width: 3px; margin-left: -1.5px; }
 
     .add {
       position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
@@ -152,6 +156,8 @@ import { NodeType, TreeNode } from './journey-tree';
     .tag--yes { background: var(--c-send-soft); color: var(--c-send); box-shadow: 0 0 0 2px var(--bg-surface); }
     .tag--no { background: var(--danger-light); color: var(--danger); box-shadow: 0 0 0 2px var(--bg-surface); }
     .branch crm-journey-chain { margin-top: -2px; }
+    .branch--done::after { background: var(--primary); width: 3px; margin-left: -1.5px; }
+    .branch--done::before, .fork-stem--done { background: var(--primary); }
   `]
 })
 export class JourneyChainComponent {
@@ -164,6 +170,11 @@ export class JourneyChainComponent {
   overKey: string | null = null;
 
   trackId = (_: number, n: TreeNode) => n.id;
+
+  /** Someone has gone along the connector into this step. */
+  travelled(n: TreeNode | undefined): boolean {
+    return !!n && (stepAt(this.ctx.progress(), n.index)?.entered ?? 0) > 0;
+  }
 
   endsWithCondition(): boolean {
     return this.nodes.length > 0 && this.nodes[this.nodes.length - 1].type === 'CONDITION';

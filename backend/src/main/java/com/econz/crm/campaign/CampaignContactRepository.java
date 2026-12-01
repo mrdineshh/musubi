@@ -91,9 +91,29 @@ public interface CampaignContactRepository extends JpaRepository<CampaignContact
     @Query("SELECT cc.exitReason, COUNT(cc) FROM CampaignContact cc WHERE cc.campaign.id = :campaignId AND cc.journeyStatus = 'EXITED' GROUP BY cc.exitReason")
     List<Object[]> exitReasonCounts(@Param("campaignId") UUID campaignId);
 
-    /** Rows of [stepIndex, count] for contacts currently on each step. */
-    @Query("SELECT cc.currentStep, COUNT(cc) FROM CampaignContact cc WHERE cc.campaign.id = :campaignId AND cc.journeyStatus = 'ACTIVE' GROUP BY cc.currentStep")
-    List<Object[]> currentStepCounts(@Param("campaignId") UUID campaignId);
+    /**
+     * One row per contact still in the journey: [the last step they reached (null: none yet), when the engine looks at
+     * them next]. Not {@code currentStep}: during a wait that already names the step after it.
+     */
+    @Query("""
+            SELECT (SELECT MAX(e.stepIndex) FROM CampaignStepEntry e WHERE e.campaignId = :campaignId AND e.memberId = cc.id), cc.nextRunAt
+            FROM CampaignContact cc WHERE cc.campaign.id = :campaignId AND cc.journeyStatus = 'ACTIVE'
+            """)
+    List<Object[]> activePositions(@Param("campaignId") UUID campaignId);
+
+    /** The contacts standing on one step (the last one they reached; everyone not yet looked at stands on the first). */
+    @Query(value = """
+            SELECT cc FROM CampaignContact cc LEFT JOIN FETCH cc.contact
+            WHERE cc.campaign.id = :campaignId AND cc.journeyStatus = 'ACTIVE'
+              AND COALESCE((SELECT MAX(e.stepIndex) FROM CampaignStepEntry e WHERE e.campaignId = :campaignId AND e.memberId = cc.id), 0) = :step
+            ORDER BY cc.nextRunAt, cc.id
+            """, countQuery = """
+            SELECT COUNT(cc) FROM CampaignContact cc
+            WHERE cc.campaign.id = :campaignId AND cc.journeyStatus = 'ACTIVE'
+              AND COALESCE((SELECT MAX(e.stepIndex) FROM CampaignStepEntry e WHERE e.campaignId = :campaignId AND e.memberId = cc.id), 0) = :step
+            """)
+    org.springframework.data.domain.Page<CampaignContact> findStandingOn(@Param("campaignId") UUID campaignId, @Param("step") int step,
+                                                                         org.springframework.data.domain.Pageable pageable);
 
     /** Rows of [campaignId, contacts that finished the journey: completed it or left early]. */
     @Query("SELECT cc.campaign.id, COUNT(cc) FROM CampaignContact cc WHERE cc.campaign.id IN :ids AND cc.journeyStatus IN ('COMPLETED', 'EXITED') GROUP BY cc.campaign.id")

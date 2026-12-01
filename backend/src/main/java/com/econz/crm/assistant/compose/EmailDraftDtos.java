@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
+import java.util.UUID;
 
 /** Request and response of the email drafting assistant. */
 public final class EmailDraftDtos {
@@ -28,6 +29,19 @@ public final class EmailDraftDtos {
     public record Turn(@NotNull Role role, @NotBlank @Size(max = 4000) String text) {}
 
     /**
+     * For a campaign email: which parts of the campaign Gemini may read. The browser only says which; the server reads
+     * them, and only for a campaign the user may see.
+     *
+     * @param emailId      the email being written, when it has been saved before
+     * @param details      the campaign's name, goal, description and dates
+     * @param otherEmails  the campaign's other emails
+     * @param styleEmailId an earlier email whose design this one should follow (designed emails only)
+     * @param placement    where the email sits in a journey that is still being designed, in words
+     */
+    public record CampaignRef(@NotNull UUID campaignId, UUID emailId, boolean details, boolean otherEmails, UUID styleEmailId,
+                              @Size(max = 600) String placement) {}
+
+    /**
      * The whole conversation so far, the newest user message last. The browser keeps it while the editor is open and
      * sends it each time, so nothing about the chat is stored on the server. The draft the user is looking at travels
      * with every request, so changes they made by hand are seen too.
@@ -41,7 +55,9 @@ public final class EmailDraftDtos {
             @Size(max = 500) String recipients,
             @Size(max = 200) String senderName,
             /** True when a signature is added after the body automatically, so the body must not sign off with a name. */
-            boolean signatureAdded) {}
+            boolean signatureAdded,
+            /** Campaign emails only: what Gemini may know about the campaign. */
+            @Valid CampaignRef campaign) {}
 
     /**
      * message: what the assistant says back (always). subject and body: only when it wrote or changed them; body is

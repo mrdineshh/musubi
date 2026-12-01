@@ -10,6 +10,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.*;
 
 /**
@@ -195,18 +197,20 @@ public class CampaignEngagementService {
         }
         Map<Integer, Long> entered = new HashMap<>();
         for (Object[] row : stepEntryRepository.countsByStep(id)) entered.put((Integer) row[0], (Long) row[1]);
-        Map<Integer, Long> here = new HashMap<>();
-        for (Object[] row : contactRepository.currentStepCounts(id)) here.put((Integer) row[0], (Long) row[1]);
+        List<JourneyTimeline.Standing> active = contactRepository.activePositions(id).stream()
+                .map(row -> new JourneyTimeline.Standing(row[0] == null ? 0 : (Integer) row[0], (LocalDateTime) row[1]))
+                .toList();
+        long pending = status.getOrDefault(CampaignContact.JourneyStatus.PENDING, 0L);
+        long completed = status.getOrDefault(CampaignContact.JourneyStatus.COMPLETED, 0L);
+        long exited = status.getOrDefault(CampaignContact.JourneyStatus.EXITED, 0L);
+        JourneyTimeline.Result timeline = JourneyTimeline.of(campaign.getJourney().getSteps(), active, pending,
+                completed + exited, LocalDateTime.now(ZoneOffset.UTC));
         List<StepProgress> steps = new ArrayList<>();
         for (int i = 0; i < campaign.getJourney().getSteps().size(); i++) {
-            steps.add(new StepProgress(i, entered.getOrDefault(i, 0L), here.getOrDefault(i, 0L)));
+            steps.add(new StepProgress(i, entered.getOrDefault(i, 0L), timeline.here().getOrDefault(i, 0L), timeline.nextDue().get(i)));
         }
-        return new JourneyProgress(
-                status.getOrDefault(CampaignContact.JourneyStatus.PENDING, 0L),
-                status.getOrDefault(CampaignContact.JourneyStatus.ACTIVE, 0L),
-                status.getOrDefault(CampaignContact.JourneyStatus.COMPLETED, 0L),
-                status.getOrDefault(CampaignContact.JourneyStatus.EXITED, 0L),
-                reasons, steps);
+        return new JourneyProgress(pending, status.getOrDefault(CampaignContact.JourneyStatus.ACTIVE, 0L), completed, exited,
+                reasons, steps, timeline.percent(), timeline.expectedFinishAt());
     }
 
     static Double rate(long part, long sent) {

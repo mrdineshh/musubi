@@ -68,7 +68,7 @@ class CampaignServiceTest {
         when(attachmentRepository.infoByEmailIds(any())).thenReturn(List.of());
         service = new CampaignService(campaigns, mock(com.econz.crm.notification.NotificationService.class), links, emails, contacts, users, access, rbac, sanitizer, props, sends, suppressions,
                 mock(CampaignEngagementService.class), mock(CampaignJourneyService.class), new MarketingHtmlSanitizer(),
-                mock(com.econz.crm.access.VisibilityScopeHelper.class), attachmentRepository);
+                mock(com.econz.crm.access.VisibilityScopeHelper.class), attachmentRepository, mock(CampaignStepEntryRepository.class));
     }
 
     private Campaign campaign(CampaignStatus status) {
@@ -334,7 +334,7 @@ class CampaignServiceTest {
         notifications = mock(com.econz.crm.notification.NotificationService.class);
         return new CampaignService(campaigns, notifications, links, emails, contacts, users, access, rbac, sanitizer, props, sends, suppressions,
                 mock(CampaignEngagementService.class), journeyMock, new MarketingHtmlSanitizer(),
-                mock(com.econz.crm.access.VisibilityScopeHelper.class), attachmentRepository);
+                mock(com.econz.crm.access.VisibilityScopeHelper.class), attachmentRepository, mock(CampaignStepEntryRepository.class));
     }
 
     private void readyToRun(Campaign c) {

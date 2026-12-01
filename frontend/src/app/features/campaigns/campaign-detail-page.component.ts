@@ -41,6 +41,8 @@ import { CampaignEmailFollowUpComponent } from './components/campaign-email-foll
 import { CampaignCloneDialogComponent } from './components/campaign-clone-dialog/campaign-clone-dialog.component';
 import { EMAIL_SEGMENTS, EmailSegment, inEmailSegment } from './ui/email-segments';
 import { JourneyBuilderComponent } from './journey/journey-builder.component';
+import { JourneyProgressComponent } from './journey/journey-progress.component';
+import { JourneyPeopleComponent } from './journey/journey-people.component';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
@@ -73,7 +75,7 @@ interface FunnelRow {
     CampaignAudiencePickerComponent,
     CampaignEmailFollowUpComponent,
     CampaignCloneDialogComponent,
-    JourneyBuilderComponent,
+    JourneyBuilderComponent, JourneyProgressComponent, JourneyPeopleComponent,
     ConfirmationDialogComponent,
     PaginationComponent,
     CountUpDirective,
@@ -206,7 +208,7 @@ interface FunnelRow {
 
           <div class="jp" *ngIf="showJourneyProgress(c)" [attr.data-live]="c.status === 'ACTIVE'">
             <div class="jp-top">
-              <span class="jp-title">Journey progress</span>
+              <span class="jp-title">Contacts finished</span>
               <span class="jp-nums"><b>{{ c.journeyFinished | number }}</b> of {{ c.contactCount | number }} contacts finished<em>{{ journeyPct(c) | number: '1.0-0' }}%</em></span>
             </div>
             <div class="jp-bar" role="progressbar" [attr.aria-valuenow]="journeyPct(c)" aria-valuemin="0" aria-valuemax="100" aria-label="Journey progress">
@@ -471,7 +473,14 @@ interface FunnelRow {
             </div>
           </article>
 
+          <crm-journey-progress *ngIf="progressToShow(c) as p" [progress]="p" [campaign]="c" />
+
           <crm-journey-builder
+            [status]="c.status"
+            [startDate]="c.startDate"
+            [endDate]="c.endDate"
+            (showPeople)="peopleOnStep.set($event)"
+            (writeEmail)="writeForStep($event)"
             [journey]="journeyView()?.journey ?? null"
             [emails]="emails()"
             [editable]="!!journeyView()?.editable && c.canEdit"
@@ -655,10 +664,14 @@ interface FunnelRow {
       </div>
     </div>
 
+    <crm-journey-people *ngIf="peopleOnStep() as ps" [campaignId]="campaign()!.id" [step]="ps.step" [title]="ps.title"
+      [waiting]="ps.waiting" [status]="campaign()!.status" (close)="peopleOnStep.set(null)" />
+
     <!-- Email studio -->
     <crm-campaign-email-studio *ngIf="showEmailModal() && campaign() as c"
       [initialData]="editingEmail() || undefined" [campaignId]="c.id" [ownerName]="c.ownerName"
-      [startMode]="emailStartMode()" [submitting]="submitting()"
+      [startMode]="emailStartMode()" [submitting]="submitting()" [siblings]="emails()"
+      [placement]="writingFor()?.placement ?? null" [startAi]="!!writingFor()"
       (save)="saveEmail($event)" (cancel)="showEmailModal.set(false)"></crm-campaign-email-studio>
 
     <!-- Email preview -->
@@ -1030,7 +1043,12 @@ export class CampaignDetailPageComponent implements OnInit {
   emailToSend = signal<CampaignEmail | null>(null);
   sendingStatus = signal<SendingStatus | null>(null);
   analytics = signal<CampaignAnalytics | null>(null);
+  @ViewChild(JourneyBuilderComponent) private journeyBuilder?: JourneyBuilderComponent;
+  /** The journey step an email is being written for. */
+  writingFor = signal<{ nodeId: string; placement: string | null } | null>(null);
   journeyView = signal<JourneyView | null>(null);
+  /** The journey step whose people are being listed. */
+  peopleOnStep = signal<{ step: number; title: string; waiting: boolean } | null>(null);
   analyticsLoading = signal(false);
   selectedEmailId = signal<string | null>(null);
   emailAnalysis = signal<EmailAnalysis | null>(null);
@@ -1056,7 +1074,7 @@ export class CampaignDetailPageComponent implements OnInit {
       const c = this.campaign();
       if (!c) return;
       this.loadCampaign(c.id, true);
-      if (this.tab() === 'analytics') this.loadAnalytics(true);
+      if (this.showsFigures()) this.loadAnalytics(true);
       if (this.tab() === 'audience' && (b.overflow || b.changes.some(x => x.kind === 'RELATED'))) {
         this.loadAudience(this.audiencePage());
       }
@@ -1077,15 +1095,25 @@ export class CampaignDetailPageComponent implements OnInit {
       const c = this.campaign();
       if (!c || c.status !== 'ACTIVE' || document.hidden) return;
       this.loadCampaign(c.id, true);
-      if (this.tab() === 'analytics') {
-        this.loadAnalytics(true);
-      }
+      if (this.showsFigures()) this.loadAnalytics(true);
     }, 20000);
     this.destroyRef.onDestroy(() => clearInterval(timer));
   }
 
   showJourneyProgress(c: Campaign): boolean {
     return c.journeySteps > 0 && c.status !== 'DRAFT' && c.contactCount > 0;
+  }
+
+  /** The tabs that draw live figures. */
+  private showsFigures(): boolean {
+    return this.tab() === 'analytics' || this.tab() === 'journey';
+  }
+
+  /** The progress card of the journey tab: once someone is under way or done. */
+  progressToShow(c: Campaign): JourneyProgress | null {
+    const p = this.analytics()?.journey;
+    const started = !!p && p.active + p.completed + p.exited > 0;
+    return started && p!.percent !== null && c.status !== 'DRAFT' && c.status !== 'SCHEDULED' ? p! : null;
   }
 
   journeyPct(c: Campaign): number {
@@ -1102,6 +1130,7 @@ export class CampaignDetailPageComponent implements OnInit {
     this.audiencePage.set(0);
     this.analytics.set(null);
     this.journeyView.set(null);
+    this.peopleOnStep.set(null);
     this.selectedEmailId.set(null);
     this.emailAnalysis.set(null);
     this.emailSegment.set('all');
@@ -1160,6 +1189,7 @@ export class CampaignDetailPageComponent implements OnInit {
         this.journeyView.set(res.data);
         this.toast.success('Journey saved');
         this.refresh();
+        this.loadAnalytics(true);
       },
       error: (err: HttpErrorResponse) => {
         this.submitting.set(false);
@@ -1211,8 +1241,10 @@ export class CampaignDetailPageComponent implements OnInit {
         if (this.tab() === 'analytics') this.loadEmailAnalysis(!!this.emailAnalysis());
       },
       error: (err) => {
-        this.analytics.set(null);
         this.analyticsLoading.set(false);
+        // a background refresh that fails keeps the figures on screen and tries again
+        if (quiet && this.analytics()) return;
+        this.analytics.set(null);
         this.toast.error(err, 'Could not load the analytics');
       }
     });
@@ -1454,6 +1486,7 @@ export class CampaignDetailPageComponent implements OnInit {
       next: res => {
         this.campaign.set(res.data);
         this.toast.success(`Campaign moved to ${CAMPAIGN_STATUS_LABELS[status]}`);
+        if (this.showsFigures()) this.loadAnalytics(true);
       },
       error: (err: HttpErrorResponse) => this.toast.error(this.errorMessage(err, 'Could not change the status'))
     });
@@ -1601,7 +1634,14 @@ export class CampaignDetailPageComponent implements OnInit {
     return doc;
   }
 
+  /** A journey step asks for its email: the editor opens with Gemini, which is told where the step sits. */
+  writeForStep(step: { nodeId: string; placement: string | null }): void {
+    this.openEmailForm(null, 'HTML');
+    this.writingFor.set(step);
+  }
+
   openEmailForm(email: CampaignEmail | null, mode: EmailContentType = 'RICH_TEXT'): void {
+    this.writingFor.set(null);
     this.editingEmail.set(email);
     this.emailStartMode.set(mode);
     this.showEmailModal.set(true);
@@ -1620,6 +1660,11 @@ export class CampaignDetailPageComponent implements OnInit {
         const problems = await this.syncAttachments(c.id, res.data.id, save);
         this.submitting.set(false);
         this.showEmailModal.set(false);
+        const step = this.writingFor();
+        this.writingFor.set(null);
+        if (step && !editing && this.journeyBuilder?.assignEmail(step.nodeId, res.data.id)) {
+          this.toast.info('The email is on the journey step. Save the journey to keep it there.');
+        }
         if (problems.length) {
           this.toast.error(`${editing ? 'Email updated' : 'Email added'}, but ${problems.length === 1 ? 'a file' : problems.length + ' files'} could not be attached: ${problems.join(' ')}`);
         } else {

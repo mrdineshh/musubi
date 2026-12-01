@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { JourneyCheck } from '../models/campaign.model';
 import { JourneyContext } from './journey-context';
+import { branchSplit, stepAt, whenText } from './journey-live';
+import { parseUtcDate } from '../../../shared/utils/date.utils';
 import { Issue, TreeNode, WaitUnit, waitMinutes } from './journey-tree';
 
 export const CHECK_LABELS: Record<JourneyCheck, string> = {
@@ -28,7 +30,8 @@ const TYPE_LABELS: Record<TreeNode['type'], string> = {
   styleUrls: ['../ui/campaign-theme.css'],
   template: `
     <div class="card" [attr.data-type]="node.type" [class.card--error]="hasError()" [class.card--readonly]="!ctx.editable()"
-         [class.card--source]="isSource()">
+         [class.card--source]="isSource()" [class.card--passed]="!!reach()?.entered" [class.card--here]="standing() === 'live'"
+         [class.card--held]="standing() === 'paused'">
       <div class="head" [attr.draggable]="ctx.editable() && !isLocked() ? 'true' : null" (dragstart)="onDragStart($event)" (dragend)="onDragEnd()"
            [title]="isLocked() ? 'People have reached this step, so it stays as it is' : (ctx.editable() ? 'Drag to move this step' : '')">
         <svg *ngIf="ctx.editable() && !isLocked()" class="grip" width="10" height="14" viewBox="0 0 10 14" fill="currentColor" aria-hidden="true">
@@ -42,12 +45,12 @@ const TYPE_LABELS: Record<TreeNode['type'], string> = {
         </span>
         <span class="type">{{ label }}</span>
         <span class="spacer"></span>
-        <span class="lock" *ngIf="isLocked()" title="People have reached this step, so it stays as it is">
+        <span class="lock" *ngIf="isLocked()" title="People have reached this step, so it stays as it is" aria-label="Locked">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-          Reached
+          <ng-container *ngIf="!reach()">Reached</ng-container>
         </span>
-        <span class="reach" *ngIf="reach() as r" [title]="r.entered + ' contacts reached this step; ' + r.here + ' are on it now'">
-          <b>{{ r.entered }}</b> reached<ng-container *ngIf="r.here"> · <i class="live"></i>{{ r.here }} here</ng-container>
+        <span class="reach" *ngIf="reach() as r" [title]="r.entered + ' contacts have reached this step'">
+          <b>{{ r.entered | number }}</b> reached
         </span>
         <button *ngIf="ctx.editable() && !isLocked()" type="button" class="x" (click)="ctx.remove(node)" title="Remove this step" aria-label="Remove step">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -63,7 +66,12 @@ const TYPE_LABELS: Record<TreeNode['type'], string> = {
                 {{ e.name }}{{ ctx.isUsedElsewhere(e.id, node.id) ? ' (used)' : '' }}
               </option>
             </select>
-            <p class="hint" *ngIf="ctx.emails().length === 0">No emails yet. Create them in the Emails tab first.</p>
+            <button type="button" class="write" *ngIf="!node.emailId" (click)="ctx.writeEmail(node)"
+                    title="Gemini writes it knowing the campaign and who reaches this step">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.4 4.9 2.6 7.6 8 8-5.4.4-7.6 3.1-8 8-.4-4.9-2.6-7.6-8-8 5.4-.4 7.6-3.1 8-8z"/></svg>
+              Write with Gemini
+            </button>
+            <p class="hint" *ngIf="ctx.emails().length === 0">No emails yet. Write one here, or in the Emails tab.</p>
           </ng-container>
           <ng-template #sendRead><strong class="value">{{ email()?.name || 'An email' }}</strong></ng-template>
           <p class="sub" *ngIf="email() as e">{{ e.subject }}</p>
@@ -91,6 +99,18 @@ const TYPE_LABELS: Record<TreeNode['type'], string> = {
         </ng-container>
       </div>
 
+      <button type="button" class="here" *ngIf="hereText() as text" (click)="ctx.showPeople(node)" title="See who is on this step"
+              [class.here--paused]="standing() === 'paused'" [class.here--stopped]="standing() === 'stopped'">
+        <i class="dot" aria-hidden="true"></i><span>{{ text }}</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+
+      <div class="split" *ngIf="split() as s">
+        <span class="split-yes">Yes <b>{{ s.yes | number }}</b></span>
+        <span class="split-no">No <b>{{ s.no | number }}</b></span>
+        <small>decided at once</small>
+      </div>
+
       <ul class="issues" *ngIf="issues().length">
         <li *ngFor="let i of issues()" [class.issue--warn]="i.level === 'warn'">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
@@ -114,6 +134,41 @@ const TYPE_LABELS: Record<TreeNode['type'], string> = {
     .card--error { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.08), var(--c-shadow); }
     .card--source { opacity: 0.4; transform: scale(0.98); }
 
+    /* A running journey: steps already travelled are tinted; a step with people on it glows. */
+    .card--passed { border-color: color-mix(in srgb, var(--accent) 55%, var(--c-line)); }
+    .card--here {
+      border-color: var(--accent); animation: cmpPop 0.35s var(--c-spring) both, jyGlow 2.6s ease-in-out 0.35s infinite;
+    }
+    .card--held { border-color: var(--viz-amber); box-shadow: 0 0 0 3px color-mix(in srgb, var(--viz-amber) 30%, transparent); }
+    @keyframes jyGlow {
+      0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent), var(--c-shadow); }
+      50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 20%, transparent), 0 0 28px 4px color-mix(in srgb, var(--accent) 45%, transparent); }
+    }
+    .here {
+      display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 14px; border: 0; cursor: pointer; text-align: left;
+      border-top: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); background: var(--accent-soft); color: var(--accent);
+      font: inherit; font-size: 12px; font-weight: 700;
+    }
+    .here:hover { filter: brightness(0.97); }
+    .here:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .here span { flex: 1; }
+    .here .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: cmpPulse 1.8s ease-out infinite; }
+    .here--paused { background: var(--c-warn-soft); color: var(--warning); }
+    .here--stopped { background: var(--c-end-soft); color: var(--c-end); }
+    .here--paused .dot, .here--stopped .dot { animation: none; }
+    .split { display: flex; align-items: center; gap: 8px; padding: 0 14px 12px; font-size: 11.5px; }
+    .split span { padding: 2px 9px; border-radius: 999px; font-weight: 700; }
+    .split-yes { background: var(--c-send-soft); color: var(--c-send); }
+    .split-no { background: var(--danger-light); color: var(--danger); }
+    .split small { margin-left: auto; color: var(--c-muted); font-size: 11px; }
+    .card.card--error { border-color: var(--danger); }
+    .write { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 7px 10px; border: 1px dashed var(--primary-200); border-radius: 10px; background: var(--bg-surface); color: var(--c-brand); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    .write:hover { border-style: solid; border-color: var(--primary); background: var(--c-brand-soft); }
+    @media (prefers-reduced-motion: reduce) {
+      .card--here { animation: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent); }
+      .here .dot { animation: none; }
+    }
+
     .head {
       display: flex; align-items: center; gap: 8px; padding: 9px 10px 9px 12px; background: var(--accent-soft); color: var(--accent);
       border-bottom: 1px solid color-mix(in srgb, var(--accent) 14%, transparent);
@@ -126,7 +181,7 @@ const TYPE_LABELS: Record<TreeNode['type'], string> = {
       width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
       background: var(--bg-surface); box-shadow: 0 1px 2px rgba(10, 14, 35, 0.12); flex-shrink: 0;
     }
-    .type { font-size: 11px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
+    .type { font-size: 11px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; white-space: nowrap; }
     .spacer { flex: 1; }
     .lock { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--text-muted) 14%, transparent); color: var(--c-ink-2); }
     .reach {
@@ -134,7 +189,6 @@ const TYPE_LABELS: Record<TreeNode['type'], string> = {
       white-space: nowrap; box-shadow: 0 1px 2px rgba(10, 14, 35, 0.1);
     }
     .reach b { font-weight: 800; }
-    .live { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--c-send); margin-right: 3px; vertical-align: 1px; animation: cmpPulse 1.8s ease-out infinite; }
     .x {
       display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 0; border-radius: 7px;
       background: transparent; color: inherit; cursor: pointer; opacity: 0; transition: opacity 0.15s, background 0.15s, color 0.15s;
@@ -200,12 +254,33 @@ export class JourneyCardComponent {
     return !!d && d.kind === 'move' && d.id === this.node.id;
   }
 
-  /** Contacts that reached this step and how many are on it now (only for a saved step). */
+  /** What has happened on this step so far (only for a saved step that someone has reached). */
   reach() {
-    const idx = this.node.index;
-    const p = this.ctx.progress();
-    if (idx === null || !p || this.ctx.editable()) return null;
-    return p.steps.find(s => s.index === idx) ?? null;
+    const s = stepAt(this.ctx.progress(), this.node.index);
+    return s && (s.entered > 0 || s.here > 0) ? s : null;
+  }
+
+  /** People on this step now: moving along, held by a pause, or left behind when the campaign ended. */
+  standing(): 'live' | 'paused' | 'stopped' | null {
+    if (!this.reach()?.here || this.node.type === 'CONDITION') return null;
+    const status = this.ctx.status();
+    return status === 'ACTIVE' ? 'live' : status === 'PAUSED' ? 'paused' : 'stopped';
+  }
+
+  hereText(): string | null {
+    const state = this.standing();
+    if (!state) return null;
+    const s = this.reach()!;
+    const n = s.here.toLocaleString('en-IN');
+    if (state === 'paused') return `${n} paused here`;
+    if (state === 'stopped') return `${n} stopped here`;
+    return this.node.type === 'WAIT'
+      ? `${n} waiting · next moves ${whenText(parseUtcDate(s.nextDueAt))}`
+      : `${n} waiting to be sent`;
+  }
+
+  split() {
+    return this.node.type === 'CONDITION' ? branchSplit(this.ctx.saved(), this.ctx.progress(), this.node.index) : null;
   }
 
   setEmail(v: string | null) { return () => { this.node.emailId = v; }; }
