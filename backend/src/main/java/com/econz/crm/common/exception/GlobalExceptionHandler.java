@@ -128,6 +128,14 @@ public class GlobalExceptionHandler {
     // ─── 500 Catch-all ────────────────────────────────────────────────────────
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(Exception ex) {
+        // The request itself was wrong (a parameter missing, a method or content type not supported, too large): Spring
+        // says which status that is, so it is answered with it instead of looking like a fault of the server.
+        if (ex instanceof org.springframework.web.ErrorResponse mistake && mistake.getStatusCode().is4xxClientError()) {
+            HttpStatus status = HttpStatus.valueOf(mistake.getStatusCode().value());
+            String detail = mistake.getBody().getDetail();
+            return ResponseEntity.status(status).headers(mistake.getHeaders())
+                    .body(ErrorResponse.of(status.name(), detail != null ? detail : status.getReasonPhrase()));
+        }
         log.error("Unhandled exception", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ErrorResponse.of("INTERNAL_ERROR", "An unexpected error occurred. Please try again."));
