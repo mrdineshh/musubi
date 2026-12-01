@@ -1,7 +1,8 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-11-30. **Live: backend 00174-vc5 (rel-20261130-7), frontend 00197-fz4 (rel-20261130-8, commit
-`f1790f1`), schema V80.** Rollback targets: frontend 00196-ks4; backend 00173-smf (V80 only adds tables, so rolling back is safe).
+The single to-do list. Last updated 2026-12-01. **Live: backend 00175-crn (rel-20261201-1, Spring Boot 3.5.16, branch
+`chore/spring-boot-3.5`, commit `f7b6146`), frontend 00197-fz4 (rel-20261130-8), schema V80.** Rollback: backend 00174-vc5 (no database
+change, safe). **The branch is not merged into `main` yet: do not deploy the backend from `main` until it is.**
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
@@ -12,7 +13,13 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 
 ## 0. Remaining, in the order to do them
 **Next**
-- [ ] **Spring Boot 3.5 upgrade** (section 4): redo it on a new branch, test, then decide about the database copy.
+- [ ] **Test the Spring Boot upgrade on the live site** (deployed 2026-12-01). Then merge `chore/spring-boot-3.5` into `main`.
+      - sign in; open and edit a company, contact and deal; log a note
+      - send an email from a contact and reply to it from outside: both appear on the contact (Google push messages)
+      - schedule a meeting: it appears in Google Calendar; change it there: the change comes back
+      - make a contract preview PDF and a Word copy; ask the assistant something; run a report
+      - a test campaign to your own address; the extension in Gmail
+      - next day: no new issues on Bugs > Auto-detected and no failed background jobs
 
 **To test (deployed 2026-11-30, the user will test and bring the results to the next round)**
 - [ ] With a non-admin account, log a note and a call from a company that has a deal the person cannot open: it saves the first time,
@@ -64,7 +71,7 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 20. [ ] Close the localhost access opened for the UI changes, once they are finished (section 2).
 
 **When time allows**
-21. [ ] Spring Boot 3.5 upgrade (moved to "Next" above; details in section 4).
+21. [ ] Spring Boot 4, after the 3.5 upgrade is merged (section 4).
 22. [ ] Campaigns: footer postal address and bounce detection (section 6).
 23. [x] Tester guide, testing runbook and design system doc brought up to date (2026-11-30).
 24. [ ] Smaller items: single-use OAuth `state`, tests for the email-send and meeting-create access checks, remove Sheets/Drive scopes from the
@@ -229,15 +236,12 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       database can be rebuilt; take a manual backup first (`gcloud sql backups create --instance econz-crm-prod`).
 - [ ] A baseline migration (`V1`) generated with `pg_dump` from the real schema, so an EMPTY database can be built from
       scratch (the old SQL in `db/legacy` cannot).
-- [ ] **Spring Boot upgrade.** It was built on 2026-11-17 on a branch `chore/spring-boot-3.5` that was never pushed to GitHub; it was
-      lost when the project folder was cloned again on 2026-11-30. Nothing else depended on it and it is small to redo (all in
-      `backend/pom.xml`): Spring Boot 3.3.13 -> 3.5.16, `spring-cloud-gcp-starter-pubsub` 5.4.3 -> 7.4.10, `firebase-admin`
-      9.3.0 -> 9.12.0, and remove the two pinned `gax` / `gax-grpc` 2.48.0 dependencies (they dragged in an old protobuf that broke
-      the Pub/Sub classes). Check for newer patch versions, and **push the branch** this time. Steps:
-      (1) apply on a new branch from `main`; (2) all tests, plus start the whole backend against a temporary local database;
-      (3) with the user's approval, a temporary copy of `econz-crm-prod`: sign-in, Gmail/Calendar sync, contract PDFs, campaigns,
-      assistant. The copy holds saved Google connections, so the test app must not be able to send mail or change calendars: set that
-      up before creating it; (4) merge, deploy, delete the copy.
+- [ ] **Spring Boot upgrade: 3.5.16 DEPLOYED 2026-12-01 from the branch, awaiting the user's test and the merge into `main`.** Only
+      `backend/pom.xml` plus one fix (wrong requests answer 400/405 instead of 500). `spring-cloud-gcp-dependencies` is imported so
+      the Google libraries are one matched set; do not pin gax or the Google HTTP clients by hand. Checked before release: 887 tests,
+      old and new versions compared on a temporary database (same results), all 80 entities loaded read-only from the live database.
+- [ ] **Spring Boot 4** (later): 3.5 has had no free fixes since 2026-06-30. 4.1 is supported to July 2027 and is a bigger change
+      (Spring 7, Jackson 3, spring-cloud-gcp 8).
 - [ ] Flyway OSS 10.22 only lists PostgreSQL up to 17 (Cloud SQL is 18): works with a warning; upgrade when a version supports 18.
 - Working rule: one live database, `econz-crm-prod`. For major changes clone it to a temporary instance, test there, deploy,
   delete the clone (see `deploy/README.md`). Never run a local backend against prod; no Google flows on a clone.
