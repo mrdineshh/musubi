@@ -12,6 +12,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigInteger;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -26,6 +27,13 @@ public final class AgreementDocx {
     private static final String MUTED = "64748B";
     private static final String LINK = "155CC5";
     private static final String FONT = "Arial";
+
+    // A4 in twentieths of a point, and the page's side margins
+    private static final int PAGE_WIDTH = 11906;
+    private static final int SIDE_MARGIN = 950;
+    static final int TEXT_WIDTH = PAGE_WIDTH - 2 * SIDE_MARGIN;
+    /** The space between a table's edge and the text in its cells. */
+    static final int CELL_PADDING = 108;
 
     private AgreementDocx() {}
 
@@ -71,14 +79,14 @@ public final class AgreementDocx {
                 styled(doc.createParagraph(), ParagraphAlignment.CENTER, "MASTER SALES AND SERVICES AGREEMENT", 17, true, false, false, BRAND, 0, 20);
                 styled(doc.createParagraph(), ParagraphAlignment.CENTER, "( " + values.get("contract.productLine") + " Associated Services)", 10, false, true, false, MUTED, 0, 160);
                 XWPFTable t = doc.createTable(1, 2);
-                width(t);
+                width(t, 1, 1);
                 cell(t.getRow(0).getCell(0), "Agreement No.: " + values.get("contract.number"), false, "DCE6F2", INK);
                 cell(t.getRow(0).getCell(1), "Execution Date : " + values.get("contract.executionDate"), false, "DCE6F2", INK);
                 doc.createParagraph();
             }
             case "signatures" -> {
                 XWPFTable t = doc.createTable(5, 2);
-                width(t);
+                width(t, 1, 1);
                 cell(t.getRow(0).getCell(0), AgreementData.clientSignatureHeading(values), true, BRAND, "FFFFFF");
                 cell(t.getRow(0).getCell(1), AgreementData.ECONZ_SIGNATURE_HEADING, true, BRAND, "FFFFFF");
                 cell(t.getRow(1).getCell(0), "Signature:\n\n", false, null, INK);
@@ -107,7 +115,7 @@ public final class AgreementDocx {
         String heading = "Schedule " + which.number() + ".  " + which.title() + (which == ProductSchedule.PROFESSIONAL_SERVICE ? " (if applicable)" : "");
         styled(doc.createParagraph(), ParagraphAlignment.LEFT, heading, 10, true, false, true, BRAND, 200, 80);
         XWPFTable t = doc.createTable(rows.rows().size() + 1, 7);
-        width(t);
+        width(t, 2.3, 1.0, 1.2, 1.35, 1.25, 1.0, 1.35);   // the same proportions as the PDF
         String cur = c.getCurrency() == null ? "" : c.getCurrency().name();
         String[] head = {"SKU / Product", "Quantity", "Unit Price (" + cur + ")", "Commitment Type", "Payment Frequency", "Credit Terms", "Total"};
         for (int i = 0; i < 7; i++) cell(t.getRow(0).getCell(i), head[i], true, BRAND, "FFFFFF");
@@ -137,7 +145,10 @@ public final class AgreementDocx {
     private static void table(XWPFDocument doc, List<List<String>> rows) {
         int cols = rows.stream().mapToInt(List::size).max().orElse(1);
         XWPFTable t = doc.createTable(rows.size(), cols);
-        width(t);
+        double[] shares = new double[cols];
+        Arrays.fill(shares, 1);
+        if (cols == 2) { shares[0] = 0.8; shares[1] = 9.2; }   // a number or letter beside its text, as in the PDF
+        width(t, shares);
         for (int r = 0; r < rows.size(); r++) {
             for (int i = 0; i < cols; i++) {
                 String text = i < rows.get(r).size() ? rows.get(r).get(i) : "";
@@ -216,20 +227,47 @@ public final class AgreementDocx {
         }
     }
 
-    private static void width(XWPFTable t) {
-        t.setWidth("100%");
+    /**
+     * Lines the table up with the text: its edges sit on the page margins, with the cell text just inside them. Without
+     * the indent a table starts one cell padding to the left of the text (Word and Google Docs place a table by where its
+     * first cell's text begins). Columns get fixed widths in the given proportions.
+     */
+    private static void width(XWPFTable t, double... shares) {
+        t.setCellMargins(0, CELL_PADDING, 0, CELL_PADDING);
+        t.setWidth(String.valueOf(TEXT_WIDTH));
+        CTTblPr properties = t.getCTTbl().getTblPr();
+        CTTblWidth indent = properties.isSetTblInd() ? properties.getTblInd() : properties.addNewTblInd();
+        indent.setType(STTblWidth.DXA);
+        indent.setW(BigInteger.valueOf(CELL_PADDING));
+
+        double total = Arrays.stream(shares).sum();
+        int[] widths = new int[shares.length];
+        int used = 0;
+        for (int i = 0; i < shares.length; i++) {
+            widths[i] = i == shares.length - 1 ? TEXT_WIDTH - used : (int) Math.round(TEXT_WIDTH * shares[i] / total);
+            used += widths[i];
+        }
+        CTTblGrid grid = t.getCTTbl().getTblGrid() != null ? t.getCTTbl().getTblGrid() : t.getCTTbl().addNewTblGrid();
+        while (grid.sizeOfGridColArray() > 0) grid.removeGridCol(0);
+        for (int w : widths) grid.addNewGridCol().setW(BigInteger.valueOf(w));
+        for (XWPFTableRow row : t.getRows()) {
+            for (int i = 0; i < widths.length && i < row.getTableCells().size(); i++) {
+                row.getCell(i).setWidthType(TableWidthType.DXA);
+                row.getCell(i).setWidth(String.valueOf(widths[i]));
+            }
+        }
     }
 
     private static void page(XWPFDocument doc) {
         CTSectPr sect = doc.getDocument().getBody().addNewSectPr();
         CTPageSz size = sect.addNewPgSz();
-        size.setW(BigInteger.valueOf(11906));
+        size.setW(BigInteger.valueOf(PAGE_WIDTH));
         size.setH(BigInteger.valueOf(16838));
         CTPageMar mar = sect.addNewPgMar();
         mar.setTop(BigInteger.valueOf(1300));
         mar.setBottom(BigInteger.valueOf(1100));
-        mar.setLeft(BigInteger.valueOf(950));
-        mar.setRight(BigInteger.valueOf(950));
+        mar.setLeft(BigInteger.valueOf(SIDE_MARGIN));
+        mar.setRight(BigInteger.valueOf(SIDE_MARGIN));
         mar.setHeader(BigInteger.valueOf(450));
         mar.setFooter(BigInteger.valueOf(450));
     }

@@ -102,6 +102,27 @@ class AgreementTemplateTest {
         }
     }
 
+    /** A table must start and end on the page margins, in the order and in the NDA. */
+    @Test
+    void everyTableInTheWordCopyLinesUpWithTheText() throws Exception {
+        for (ContractKind kind : ContractKind.values()) {
+            byte[] docx = AgreementDocx.render(AgreementTemplateService.SampleContract.of(kind), AgreementSource.defaults(kind));
+            try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(docx))) {
+                assertFalse(doc.getTables().isEmpty());
+                for (var table : doc.getTables()) {
+                    var properties = table.getCTTbl().getTblPr();
+                    assertEquals(String.valueOf(AgreementDocx.CELL_PADDING), String.valueOf(properties.getTblInd().getW()));
+                    assertEquals(AgreementDocx.TEXT_WIDTH, table.getWidth());
+                    assertEquals(AgreementDocx.CELL_PADDING, table.getCellMarginLeft());
+                    long columns = table.getCTTbl().getTblGrid().getGridColList().stream()
+                            .mapToLong(c -> Long.parseLong(String.valueOf(c.getW()))).sum();
+                    assertEquals(AgreementDocx.TEXT_WIDTH, columns);
+                    assertEquals(table.getRow(0).getTableCells().size(), table.getCTTbl().getTblGrid().sizeOfGridColArray());
+                }
+            }
+        }
+    }
+
     @Test
     void onlyTheSchedulesWithProductsAreInTheWordCopyAndThePage() throws Exception {
         Contract c = AgreementTemplateService.SampleContract.of(ContractKind.ORDER);
