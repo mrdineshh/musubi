@@ -83,6 +83,9 @@ public interface CampaignRepository extends JpaRepository<Campaign, UUID> {
             + "AND c.startDate IS NOT NULL AND c.startDate <= :today")
     List<Campaign> findScheduledStartingBy(@Param("today") java.time.LocalDate today);
 
+    /** Campaigns in this status that are meant to start on that day. */
+    List<Campaign> findByStatusAndStartDate(CampaignStatus status, java.time.LocalDate startDate);
+
     /** Running or paused campaigns whose end date is before today. */
     @Query("SELECT c FROM Campaign c WHERE c.status IN :statuses AND c.endDate IS NOT NULL AND c.endDate < :today")
     List<Campaign> findEndedBefore(@Param("today") java.time.LocalDate today, @Param("statuses") Collection<CampaignStatus> statuses);

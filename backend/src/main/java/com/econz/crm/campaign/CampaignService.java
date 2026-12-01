@@ -134,6 +134,11 @@ public class CampaignService {
             throw new IllegalArgumentException(
                     "A " + label(c.getStatus()) + " campaign cannot move to " + label(target) + ".");
         }
+        if ((target == CampaignStatus.ACTIVE || target == CampaignStatus.SCHEDULED) && endDatePassed(c)) {
+            // it would be completed at once by the schedule job, possibly after the first emails had already gone out
+            throw new IllegalArgumentException("The end date (" + day(c.getEndDate())
+                    + ") has passed. Edit the campaign and choose new dates first.");
+        }
         if (target == CampaignStatus.SCHEDULED) {
             if (c.getStartDate() == null) {
                 throw new IllegalArgumentException("Set a start date first (Edit campaign), then schedule it.");
@@ -173,6 +178,15 @@ public class CampaignService {
     public void startScheduled(UUID id) {
         Campaign c = campaignRepository.lockById(id).orElse(null);
         if (c == null || c.getStatus() != CampaignStatus.SCHEDULED) return;
+        if (endDatePassed(c)) {
+            // the job could not run in time: nothing is sent for a campaign that is already over
+            c.setStatus(CampaignStatus.DRAFT);
+            campaignRepository.save(c);
+            tellOwner(c, com.econz.crm.notification.NotificationType.CAMPAIGN_UPDATED, "Campaign not started",
+                    "\"" + c.getName() + "\" was not started because its end date (" + day(c.getEndDate())
+                            + ") has passed. It is a draft again: choose new dates to run it.");
+            return;
+        }
         try {
             requireReadyToActivate(c);
             journeyService.prepareActivation(c, null);
@@ -189,6 +203,31 @@ public class CampaignService {
         journeyService.enroll(saved);
         tellOwner(saved, com.econz.crm.notification.NotificationType.CAMPAIGN_LAUNCHED, "Campaign started",
                 "\"" + saved.getName() + "\" started on its start date.");
+    }
+
+    /**
+     * Tells the owner, in the app only, that a campaign meant to start on {@code startDate} is still a draft and so will
+     * not start by itself. Once for each campaign and start date.
+     */
+    @Transactional
+    public void remindIfUnscheduled(UUID id, LocalDate startDate) {
+        Campaign c = campaignRepository.findById(id).orElse(null);
+        if (c == null || c.getStatus() != CampaignStatus.DRAFT || !startDate.equals(c.getStartDate())) return;
+        notificationService.notify(c.getOwner(), null, com.econz.crm.notification.NotificationService.Draft.of(
+                        com.econz.crm.notification.NotificationType.CAMPAIGN_UPDATED, "CAMPAIGN", "Campaign not scheduled yet",
+                        "\"" + c.getName() + "\" is set to start tomorrow (" + day(startDate) + ") but is still a draft, so it will "
+                                + "not start by itself. Open it and click Schedule, or change the date.",
+                        c.getId(), c.getName(), com.econz.crm.notification.NotificationService.linkFor("CAMPAIGN", c.getId()))
+                .withDedupe("campaign-unscheduled-" + c.getId() + "-" + startDate));
+    }
+
+    /** Dates are read in India time, like the schedule job; the end date itself is still part of the campaign. */
+    private static boolean endDatePassed(Campaign c) {
+        return c.getEndDate() != null && c.getEndDate().isBefore(LocalDate.now(CampaignScheduleService.ZONE));
+    }
+
+    private static String day(LocalDate date) {
+        return date.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
     }
 
     /** Completes a running or paused campaign once its end date has passed (called by the schedule job). */

@@ -22,6 +22,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { CountUpDirective } from './ui/count-up.directive';
 import { StatusPillComponent } from './ui/status-pill.component';
+import { datesPassed } from './ui/campaign-dates';
 import { AvatarComponent } from './ui/avatar.component';
 import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
@@ -132,6 +133,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
                 {{ item.startDate ? (item.startDate | crmDate) : '—' }} – {{ item.endDate ? (item.endDate | crmDate) : '—' }}
               </span>
+              <span class="cmp-chip cmp-chip--amber" *ngIf="datesPassed(item)" title="The end date has passed. Open the campaign and choose new dates to run it.">Dates have passed</span>
               <span class="cmp-chip cmp-chip--indigo" *ngIf="item.journeySteps">
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v6a4 4 0 0 0 4 4h4a4 4 0 0 1 4 4v4"/><circle cx="6" cy="3" r="1.5"/></svg>
                 {{ item.journeySteps }}-step journey
@@ -400,6 +402,8 @@ export class CampaignsPageComponent implements OnInit {
   private loadSummary(): void {
     this.api.summary().subscribe({ next: res => this.summary.set(res.data), error: () => {} });
   }
+
+  readonly datesPassed = datesPassed;
 
   setStatus(status: CampaignStatus | ''): void {
     this.statusFilter = status;

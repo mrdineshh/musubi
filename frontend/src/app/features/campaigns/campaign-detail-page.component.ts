@@ -1,3 +1,4 @@
+import { datesPassed, todayInIndia } from './ui/campaign-dates';
 import { Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -90,8 +91,8 @@ interface FunnelRow {
 
         <div class="actions" *ngIf="campaign() as c">
           <button class="cmp-btn cmp-btn--primary" *ngIf="c.canEdit && (c.status === 'DRAFT' || c.status === 'PAUSED' || c.status === 'SCHEDULED')"
-                  [disabled]="!sendingStatus()?.enabled || googleBroken()"
-                  [title]="!sendingStatus()?.enabled ? 'Email sending is not enabled yet' : (googleBroken() ? 'Reconnect Google first' : 'Start sending this campaign')"
+                  [disabled]="!sendingStatus()?.enabled || googleBroken() || datesPassed(c)"
+                  [title]="datesPassed(c) ? 'The end date has passed. Edit the campaign and choose new dates first.' : (!sendingStatus()?.enabled ? 'Email sending is not enabled yet' : (googleBroken() ? 'Reconnect Google first' : 'Start sending this campaign'))"
                   (click)="setStatus('ACTIVE')">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
             {{ c.status === 'PAUSED' ? 'Resume' : (c.status === 'SCHEDULED' ? 'Start now' : (c.startDate && !startInPast(c) ? 'Activate now' : 'Activate')) }}
@@ -150,6 +151,15 @@ interface FunnelRow {
           <button class="cmp-btn cmp-btn--sm gw-btn" (click)="google.connect()" [disabled]="google.connecting()">
             {{ google.connecting() ? 'Opening Google…' : 'Reconnect Google' }}
           </button>
+        </div>
+
+        <div class="google-warning" *ngIf="datesPassed(c)" role="alert" id="campaign-dates-passed">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v2M12 19h.01"/></svg>
+          <span class="gw-text">
+            <strong>The dates have passed.</strong>
+            This campaign ended on {{ c.endDate | crmDate }}. Choose new dates to {{ c.status === 'PAUSED' ? 'resume' : 'run' }} it.
+          </span>
+          <button class="cmp-btn cmp-btn--sm gw-btn" *ngIf="c.canEdit" (click)="showEditModal.set(true)">Change dates</button>
         </div>
 
         <section class="hero cmp-card fade-up" style="--i: 1">
@@ -285,7 +295,7 @@ interface FunnelRow {
                 </li>
                 <li class="step" [class.step--done]="c.status !== 'DRAFT' && c.status !== 'SCHEDULED'">
                   <span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>
-                  <span class="step-text"><b>Launch</b><small>{{ c.status === 'DRAFT' ? (c.startDate && !startInPast(c) ? 'Activate now, or schedule it for the start date' : 'Activate when you are ready') : (c.status === 'SCHEDULED' ? 'Starts ' + (c.startDate | crmDate) + ' at 9:00 AM IST' : 'Launched') }}</small></span>
+                  <span class="step-text"><b>Launch</b><small>{{ c.status === 'DRAFT' ? (datesPassed(c) ? 'Change the dates first: the end date has passed' : (c.startDate && !startInPast(c) ? 'Activate now, or schedule it for the start date' : 'Activate when you are ready')) : (c.status === 'SCHEDULED' ? 'Starts ' + (c.startDate | crmDate) + ' at 9:00 AM IST' : 'Launched') }}</small></span>
                 </li>
               </ul>
             </article>
@@ -1386,11 +1396,11 @@ export class CampaignDetailPageComponent implements OnInit {
     return c.status !== 'COMPLETED' && c.status !== 'ARCHIVED';
   }
 
+  readonly datesPassed = datesPassed;
+
   /** The start date is before today in India time (the schedule job reads dates there). */
   startInPast(c: Campaign): boolean {
-    if (!c.startDate) return false;
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
-    return c.startDate < today;
+    return !!c.startDate && c.startDate < todayInIndia();
   }
 
   canMoveTo(c: Campaign, target: CampaignStatus): boolean {

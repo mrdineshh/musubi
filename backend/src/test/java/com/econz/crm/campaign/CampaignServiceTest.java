@@ -413,6 +413,98 @@ class CampaignServiceTest {
     }
 
     @Test
+    void aCampaignWhoseEndDateHasPassedCannotBeActivatedResumedOrScheduled() {
+        CampaignService svc = scheduling();
+        LocalDate today = LocalDate.now(CampaignScheduleService.ZONE);
+        for (CampaignStatus from : List.of(CampaignStatus.DRAFT, CampaignStatus.PAUSED, CampaignStatus.SCHEDULED)) {
+            Campaign c = campaign(from);
+            c.setStartDate(today.minusDays(9));
+            c.setEndDate(today.minusDays(1));
+            readyToRun(c);
+            IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                    () -> svc.changeStatus(c.getId(), CampaignStatus.ACTIVE, owner));
+            assertTrue(e.getMessage().contains("end date"), e.getMessage());
+            assertEquals(from, c.getStatus());
+        }
+        Campaign draft = campaign(CampaignStatus.DRAFT);
+        draft.setStartDate(today.minusDays(9));
+        draft.setEndDate(today.minusDays(1));
+        assertThrows(IllegalArgumentException.class, () -> svc.changeStatus(draft.getId(), CampaignStatus.SCHEDULED, owner));
+        verify(journeyMock, never()).enroll(any());
+        // it can still be put away
+        svc.changeStatus(draft.getId(), CampaignStatus.ARCHIVED, owner);
+        assertEquals(CampaignStatus.ARCHIVED, draft.getStatus());
+    }
+
+    @Test
+    void theEndDateItselfStillAllowsActivating() {
+        CampaignService svc = scheduling();
+        Campaign c = campaign(CampaignStatus.DRAFT);
+        c.setEndDate(LocalDate.now(CampaignScheduleService.ZONE));
+        readyToRun(c);
+        svc.changeStatus(c.getId(), CampaignStatus.ACTIVE, owner);
+        assertEquals(CampaignStatus.ACTIVE, c.getStatus());
+    }
+
+    @Test
+    void aScheduledCampaignThatIsAlreadyOverGoesBackToDraftAndSendsNothing() {
+        CampaignService svc = scheduling();
+        Campaign c = campaign(CampaignStatus.SCHEDULED);
+        c.setEndDate(LocalDate.now(CampaignScheduleService.ZONE).minusDays(1));
+        readyToRun(c);
+        when(campaigns.lockById(c.getId())).thenReturn(Optional.of(c));
+
+        svc.startScheduled(c.getId());
+
+        assertEquals(CampaignStatus.DRAFT, c.getStatus());
+        verify(journeyMock, never()).enroll(any());
+        verify(notifications).notify(eq(owner), any(), any());
+    }
+
+    @Test
+    void theOwnerOfADraftStartingTomorrowIsRemindedOncePerStartDate() {
+        CampaignService svc = scheduling();
+        LocalDate tomorrow = LocalDate.of(2026, 12, 11);
+        Campaign c = campaign(CampaignStatus.DRAFT);
+        c.setStartDate(tomorrow);
+
+        svc.remindIfUnscheduled(c.getId(), tomorrow);
+
+        var reminder = org.mockito.ArgumentCaptor.forClass(com.econz.crm.notification.NotificationService.Draft.class);
+        verify(notifications).notify(eq(owner), any(), reminder.capture());
+        assertTrue(reminder.getValue().message().contains("11/12/2026"), reminder.getValue().message());
+        assertEquals("campaign-unscheduled-" + c.getId() + "-2026-12-11", reminder.getValue().dedupeKey());
+
+        // not for one that was scheduled in the meantime, or whose date changed
+        Campaign scheduled = campaign(CampaignStatus.SCHEDULED);
+        scheduled.setStartDate(tomorrow);
+        svc.remindIfUnscheduled(scheduled.getId(), tomorrow);
+        c.setStartDate(tomorrow.plusDays(3));
+        svc.remindIfUnscheduled(c.getId(), tomorrow);
+        verify(notifications, times(1)).notify(any(), any(), any());
+    }
+
+    @Test
+    void remindersGoOutOnlyShortlyAfterTheStartHourTheDayBefore() {
+        CampaignService svc = mock(CampaignService.class);
+        props.setSendingEnabled(true);
+        CampaignScheduleService schedule = new CampaignScheduleService(campaigns, svc, props,
+                mock(org.springframework.transaction.PlatformTransactionManager.class));
+        Campaign c = campaign(CampaignStatus.DRAFT);
+        LocalDate tomorrow = LocalDate.of(2026, 12, 11);
+        when(campaigns.findByStatusAndStartDate(CampaignStatus.DRAFT, tomorrow)).thenReturn(List.of(c));
+        var dayBefore = LocalDate.of(2026, 12, 10);
+
+        schedule.runDue(dayBefore.atTime(props.getScheduleStartHour() - 1, 59).atZone(CampaignScheduleService.ZONE));
+        schedule.runDue(dayBefore.atTime(props.getScheduleStartHour(), 20).atZone(CampaignScheduleService.ZONE));
+        schedule.runDue(dayBefore.atTime(props.getScheduleStartHour() + 5, 0).atZone(CampaignScheduleService.ZONE));
+        verify(svc, never()).remindIfUnscheduled(any(), any());
+
+        schedule.runDue(dayBefore.atTime(props.getScheduleStartHour(), 1).atZone(CampaignScheduleService.ZONE));
+        verify(svc).remindIfUnscheduled(c.getId(), tomorrow);
+    }
+
+    @Test
     void runningAndPausedCampaignsCompleteAfterTheirEndDateOnly() {
         CampaignService svc = scheduling();
         LocalDate today = LocalDate.of(2026, 12, 10);

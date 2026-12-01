@@ -14,8 +14,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Starts scheduled campaigns on their start date and completes running ones after their end date. Runs from the
- * "campaign-journey-tick" job, every minute.
+ * Starts scheduled campaigns on their start date, completes running ones after their end date, and reminds owners the
+ * day before about campaigns still in draft. Runs from the "campaign-journey-tick" job, every minute.
  *
  * Dates are dates, not moments, so they are read in India time like the rest of the CRM: a campaign starts at
  * {@code app.campaigns.schedule-start-hour} (09:00 by default) on its start date, and ends when its end date is over
@@ -28,6 +28,11 @@ import java.util.UUID;
 public class CampaignScheduleService {
 
     static final ZoneId ZONE = ZoneId.of("Asia/Kolkata");
+    /**
+     * Reminders go out in the first minutes after the start hour. A short window (several job runs, in case one is
+     * missed) means a reminder the owner has deleted does not keep coming back all day.
+     */
+    private static final int REMINDER_MINUTES = 15;
 
     private final CampaignRepository campaigns;
     private final CampaignService campaignService;
@@ -64,6 +69,20 @@ public class CampaignScheduleService {
                     campaignService.endIfDue(id, today);
                 } catch (Exception e) {
                     log.warn("[CampaignSchedule] Could not end campaign {}: {}", id, e.getMessage());
+                }
+            }
+        }
+        if (now.getHour() == props.getScheduleStartHour() && now.getMinute() < REMINDER_MINUTES) {
+            LocalDate tomorrow = today.plusDays(1);
+            List<UUID> unscheduled = tx.execute(s -> campaigns.findByStatusAndStartDate(CampaignStatus.DRAFT, tomorrow)
+                    .stream().map(Campaign::getId).toList());
+            if (unscheduled != null) {
+                for (UUID id : unscheduled) {
+                    try {
+                        campaignService.remindIfUnscheduled(id, tomorrow);
+                    } catch (Exception e) {
+                        log.warn("[CampaignSchedule] Could not remind about campaign {}: {}", id, e.getMessage());
+                    }
                 }
             }
         }
