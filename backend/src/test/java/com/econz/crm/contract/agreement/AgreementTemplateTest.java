@@ -2,6 +2,7 @@ package com.econz.crm.contract.agreement;
 
 import com.econz.crm.contract.*;
 import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
+import org.apache.poi.xwpf.usermodel.TableRowAlign;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.junit.jupiter.api.Test;
 
@@ -102,23 +103,39 @@ class AgreementTemplateTest {
         }
     }
 
-    /** A table must start and end on the page margins, in the order and in the NDA. */
+    /** Every box has visible lines (a thickness and a colour), and sits like the PDF's: full width, or narrower and placed. */
     @Test
-    void everyTableInTheWordCopyLinesUpWithTheText() throws Exception {
+    void theWordCopyDrawsItsTablesLikeThePdf() throws Exception {
         for (ContractKind kind : ContractKind.values()) {
             byte[] docx = AgreementDocx.render(AgreementTemplateService.SampleContract.of(kind), AgreementSource.defaults(kind));
             try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(docx))) {
-                assertFalse(doc.getTables().isEmpty());
+                int boxes = 0;
                 for (var table : doc.getTables()) {
                     var properties = table.getCTTbl().getTblPr();
-                    assertEquals(String.valueOf(AgreementDocx.CELL_PADDING), String.valueOf(properties.getTblInd().getW()));
-                    assertEquals(AgreementDocx.TEXT_WIDTH, table.getWidth());
-                    assertEquals(AgreementDocx.CELL_PADDING, table.getCellMarginLeft());
+                    var borders = properties.getTblBorders();
+                    boolean lined = !"none".equals(String.valueOf(borders.getTop().getVal()));
+                    if (lined) {
+                        boxes++;
+                        for (var edge : List.of(borders.getTop(), borders.getLeft(), borders.getBottom(), borders.getRight(),
+                                borders.getInsideH(), borders.getInsideV())) {
+                            assertEquals("single", String.valueOf(edge.getVal()));
+                            assertEquals(String.valueOf(AgreementDocx.BORDER), String.valueOf(edge.getSz()));
+                            assertNotNull(edge.getColor());
+                        }
+                    }
+                    if (table.getWidth() == AgreementDocx.TEXT_WIDTH) {
+                        assertEquals(String.valueOf(AgreementDocx.CELL_PADDING), String.valueOf(properties.getTblInd().getW()));
+                    } else {
+                        assertNotNull(table.getTableAlignment(), "a narrower table is centred or set at the right");
+                    }
                     long columns = table.getCTTbl().getTblGrid().getGridColList().stream()
                             .mapToLong(c -> Long.parseLong(String.valueOf(c.getW()))).sum();
-                    assertEquals(AgreementDocx.TEXT_WIDTH, columns);
-                    assertEquals(table.getRow(0).getTableCells().size(), table.getCTTbl().getTblGrid().sizeOfGridColArray());
+                    assertEquals(table.getWidth(), columns);
                 }
+                assertTrue(boxes >= 1);
+                var signatures = doc.getTables().stream().filter(t -> t.getText().contains("For and on behalf of")).findFirst().orElseThrow();
+                assertEquals(52 * 20, signatures.getRow(1).getHeight(), "room to sign");
+                assertEquals(TableRowAlign.CENTER, signatures.getTableAlignment());
             }
         }
     }
