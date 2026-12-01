@@ -1,8 +1,7 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-12-01. **Live: backend 00175-crn (rel-20261201-1, Spring Boot 3.5.16, branch
-`chore/spring-boot-3.5`, commit `f7b6146`), frontend 00197-fz4 (rel-20261130-8), schema V80.** Rollback: backend 00174-vc5 (no database
-change, safe). **The branch is not merged into `main` yet: do not deploy the backend from `main` until it is.**
+The single to-do list. Last updated 2026-12-01. **Live: backend 00176-cdm, frontend 00198-hq7 (both rel-20261201-2, `main`, commit
+`a639b09`), schema V80.** Rollback targets: backend 00175-crn, frontend 00197-fz4 (no database change in this release).
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
@@ -12,26 +11,18 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 ---
 
 ## 0. Remaining, in the order to do them
+**To test (rel-20261201-2, deployed 2026-12-01)**
+- [ ] **Word copy** of an order and an NDA in Google Docs: every table starts and ends in line with the text.
+- [ ] **Campaign whose dates have passed** (for example "Enterprise Sales Campaign"): the list and the page say "Dates have passed",
+      Activate is greyed out, "Change dates" opens the form; with new dates it can be activated or scheduled.
+- [ ] **Reminder:** give a draft a start date at least two days ahead, then leave it unscheduled: the day
+      before it, between 9:00 and 9:15 IST, its owner gets one in-app notification (no email).
+
 **Next**
-- [ ] **Test the Spring Boot upgrade on the live site** (deployed 2026-12-01). Then merge `chore/spring-boot-3.5` into `main`.
-      - sign in; open and edit a company, contact and deal; log a note
-      - send an email from a contact and reply to it from outside: both appear on the contact (Google push messages)
-      - schedule a meeting: it appears in Google Calendar; change it there: the change comes back
-      - make a contract preview PDF and a Word copy; ask the assistant something; run a report
-      - a test campaign to your own address; the extension in Gmail
-      - next day: no new issues on Bugs > Auto-detected and no failed background jobs
+- [ ] Automatic bug finding, phase 2: workflow checks (section 3).
 
-**To test (deployed 2026-11-30, the user will test and bring the results to the next round)**
-- [ ] With a non-admin account, log a note and a call from a company that has a deal the person cannot open: it saves the first time,
-      and that deal is not offered. Same for "+ Link record".
-
-**2026-11-30 fixes (rel-20261130-5 and -6)**
-- [x] Tested by the user 2026-11-30: good. Pushed to GitHub.
-
-**Check automatic bug finding (rel-20261130-7)**
-- [ ] Super Admin sees Bugs > **Auto-detected**; others do not. Block one request in the browser's developer tools, reload, then
-      Refresh: "No answer from the server" appears. Resolve it and delete it.
-- [ ] Ask the assistant something: the audit log shows only "Assistant response generated". A newly synced email shows no subject there.
+**Tested by the user 2026-12-01: good**
+- [x] Spring Boot 3.5 upgrade on the live site (merged into `main`); the non-admin linking fix; bug finding; the audit log entries.
 
 **Check on the live site** (earlier releases)
 - [ ] **Sign-in under our own address (2026-11-30):** the window shows musubi.econz.ai. If anyone still sees `redirect_uri_mismatch` on
@@ -71,7 +62,7 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 20. [ ] Close the localhost access opened for the UI changes, once they are finished (section 2).
 
 **When time allows**
-21. [ ] Spring Boot 4, after the 3.5 upgrade is merged (section 4).
+21. [ ] Spring Boot 4 (section 4).
 22. [ ] Campaigns: footer postal address and bounce detection (section 6).
 23. [x] Tester guide, testing runbook and design system doc brought up to date (2026-11-30).
 24. [ ] Smaller items: single-use OAuth `state`, tests for the email-send and meeting-create access checks, remove Sheets/Drive scopes from the
@@ -236,10 +227,8 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       database can be rebuilt; take a manual backup first (`gcloud sql backups create --instance econz-crm-prod`).
 - [ ] A baseline migration (`V1`) generated with `pg_dump` from the real schema, so an EMPTY database can be built from
       scratch (the old SQL in `db/legacy` cannot).
-- [ ] **Spring Boot upgrade: 3.5.16 DEPLOYED 2026-12-01 from the branch, awaiting the user's test and the merge into `main`.** Only
-      `backend/pom.xml` plus one fix (wrong requests answer 400/405 instead of 500). `spring-cloud-gcp-dependencies` is imported so
-      the Google libraries are one matched set; do not pin gax or the Google HTTP clients by hand. Checked before release: 887 tests,
-      old and new versions compared on a temporary database (same results), all 80 entities loaded read-only from the live database.
+- [x] **Spring Boot 3.5.16** (2026-12-01): tested by the user and merged into `main`. `spring-cloud-gcp-dependencies` is imported so
+      the Google libraries are one matched set; do not pin gax or the Google HTTP clients by hand.
 - [ ] **Spring Boot 4** (later): 3.5 has had no free fixes since 2026-06-30. 4.1 is supported to July 2027 and is a bigger change
       (Spring 7, Jackson 3, spring-cloud-gcp 8).
 - [ ] Flyway OSS 10.22 only lists PostgreSQL up to 17 (Cloud SQL is 18): works with a warning; upgrade when a version supports 18.
@@ -285,6 +274,9 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [ ] **Orbit data import.** The `import_refs` table is ready; needs a sample export from Orbit when the time comes.
 
 ## 6. Product: Campaigns
+- [x] **Start and end dates** (2026-12-01): a campaign past its end date cannot be activated, resumed or scheduled and is marked "Dates
+      have passed"; a scheduled one that is already over returns to draft and sends nothing; the owner of a draft starting tomorrow is
+      reminded in the app (9:00 to 9:15 IST, once per start date). A start date never sends by itself without **Schedule**.
 - [ ] Bounce detection (parse mailer-daemon mail in the sender's inbox, or move to a mail provider).
 - [ ] Decide: keep sending through each owner's Gmail, or move campaigns to an email provider (which would also report bounces).
 - [ ] No record of a live test of: the unsubscribe page, stop-on-reply, the daily cap, and a reply from an uploaded (non-contact) person.
@@ -323,7 +315,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       on 2026-11-30. The rest is Angular, Firebase and 221 kB of global CSS; going under 700 means loading the app's styles after
       sign-in, which needs a visual check of every screen.
 - [ ] `node frontend/scripts/check-colors.js` reports 124 colour literals outside `tokens.css`.
-- [ ] No frontend unit-test runner is installed (`ng test` has nothing to run); only the backend (884 tests) is covered.
+- [ ] No frontend unit-test runner is installed (`ng test` has nothing to run); only the backend (893 tests) is covered.
 
 ## 8. Documentation
 - [ ] Before a release that maps a new or restored column, check it against the live database: unit tests and the health check do not notice
@@ -336,13 +328,14 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - Auto deploy from GitHub.
 - Tester-feedback destination in the tester guide (not needed).
 
-## 10a. Done recently (2026-11-24 to 30, all deployed and pushed)
+## 10a. Done recently (2026-11-24 to 12-01, all deployed)
 - 24 to 25: aurora light and dark theme across the app, extension, contract emails and signing page; own calendar, notifications,
   report-a-bug, pagination and pop-up polish; deleting an order removes the deal that was created for it; an activity shows only
   through the record whose timeline you are viewing.
 - 27: organisation sign-in with view-only start and admin notification; audit trail of changes, record openings and system jobs; list of
   screen changes (bell, profile, signatures, dashboard, campaigns form, contract filters, template editor, permissions buttons, short
   browser cache for reference lists); a contact shows only the contracts they sign.
+- 12-01: Spring Boot 3.5.16; wrong requests answer 400/405 instead of 500; Word copy tables line up; campaign date rules.
 - 30: Support section removed; Deactivate/Activate users (V79); audit logs kept 12 months; view-only people see Teams; typed signature
   font; agreement templates read the same on Windows and Linux builds; automatic bug finding phase 1 (V80); second project owner; sign-in under musubi.econz.ai; extension 3.7.2 popup loop fixed;
   missing Gmail permission asks to reconnect; sign-in no longer sends its token to Gmail setup; popup messages and
