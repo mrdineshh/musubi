@@ -1,0 +1,16 @@
+# Musubi is a sign-in workspace. Only the front page (the sign-in page) and the privacy policy are meant to be found.
+# Everything else is the signed-in application and the customers' signing pages, which are never listed.
+# The scripts and styles stay open so that search engines can draw the sign-in page.
+User-agent: *
+Allow: /$
+Allow: /login$
+Allow: /privacy$
+Allow: /*.js$
+Allow: /*.css$
+Allow: /*.svg$
+Allow: /*.png$
+Allow: /*.ico$
+Allow: /*.woff2$
+Disallow: /
+
+Sitemap: https://musubi.econz.ai/sitemap.xml
