@@ -30,6 +30,8 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
       its owner gets one in-app notification (no email).
 
 **Next**
+- [ ] **Import the last 12 months of mail and meetings when someone connects Google** (planned 2026-12-02, NOT started; waiting for the
+      user's yes and three answers, section 7). Today only mail and events from the moment of connecting are tracked.
 - [ ] Automatic bug finding, phase 2: workflow checks (section 3).
 
 **Tested by the user 2026-12-01: good**
@@ -304,6 +306,22 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [x] Sending is ON in production (decided 2026-11-23, see section 2). Setup notes: `deploy/README.md`. Plan: `Econz_CRM_Campaigns_Email_Plan.docx`.
 
 ## 7. Product: everything else
+- [ ] **12-month history import on connecting Google (planned, not started; user said "tell me first, then I will say whether to do it").**
+      Decided so far: fetch the last **12 months**; keep a **consent screen** before Google's own screen (Agree / Cancel; the 12-month wording
+      only once the import is switched on); a **progress bar** for emails and for invites (counted separately); imported past meetings are
+      marked **Completed** (cancelled ones skipped); **no duplicates** (a real email is stored once by its Message-ID; imports run one person
+      at a time); **no per-contact import button**.
+      How it would work: search Gmail for the contacts' addresses in batches of about 25 (`after:` date plus from/to/cc/bcc), then process
+      each match through the existing `processMailboxMessage` (headers first, full message only if a contact is involved). Calendar: list the
+      12 months and keep events the person took part in that have a contact attendee (the existing sync skips events that ended before
+      connecting; `trackingStartedAt` is the cut-off). Runs as a scheduled job every minute (the backend gets no CPU between requests, so a
+      background thread would stall), with a small progress table (new migration), resumable. Switched OFF by default; start on the first
+      connect only, plus a button "Import the last 12 months" on the Google connection card (also how it is tested on the user's account).
+      Open answers needed: (1) images in old mail: skip embedding or cap small (suggested: cap small); (2) offer the button to everyone or
+      first only to the user; (3) OK to create the new minute-by-minute Cloud Scheduler job.
+      Facts: disk 10 GB SSD, auto-grows with no limit, DB 73 MB on 2026-12-02; stored emails average about 275 KB (images embedded up to 4 MB
+      each and 8 MB per mail) so size is the main cost risk; instance is 1 CPU / 3.75 GB; backups with point-in-time recovery grow with it.
+      Cannot be tested locally (shared prod DB): ship dark, test live on the user's own account.
 - [x] Support / Tickets sample pages removed 2026-11-30.
 - [x] Bell: no dot wanted (decided 2026-11-30).
 - [x] Teams: view-only people see every active team and its members, and change nothing (deployed 2026-11-30).
