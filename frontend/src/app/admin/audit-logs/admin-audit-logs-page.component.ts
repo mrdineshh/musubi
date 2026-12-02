@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -8,7 +8,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
 import { AvatarComponent } from '../../features/campaigns/ui/avatar.component';
 import { DateInputComponent } from '../../shared/components/date-input/date-input.component';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
-import { SelectMenuComponent, SelectMenuOption } from '../../shared/components/select-menu/select-menu.component';
+import { SearchBarComponent } from '../../shared/components/search-bar/search-bar.component';
 import { formatIstDateTime, formatUtcDateTime, istDayToUtcParam, parseUtcDate } from '../../shared/utils/date.utils';
 
 type Period = 'hour' | 'today' | '7d' | '30d' | 'all';
@@ -31,7 +31,7 @@ const GROUPS: { key: Group; label: string; hint: string }[] = [
   { key: 'SYSTEM', label: 'System', hint: 'Background jobs, clean-ups and the assistant' }
 ];
 
-const TYPES: SelectMenuOption[] = [
+const TYPES: { value: string; label: string }[] = [
   { value: '', label: 'Anything' },
   { value: 'CONTACT', label: 'Contacts' },
   { value: 'COMPANY', label: 'Companies' },
@@ -57,7 +57,7 @@ const TYPES: SelectMenuOption[] = [
 @Component({
   selector: 'crm-admin-audit-logs-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, AvatarComponent, DateInputComponent, PaginationComponent, SelectMenuComponent],
+  imports: [CommonModule, FormsModule, RouterModule, AvatarComponent, DateInputComponent, PaginationComponent, SearchBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../../features/campaigns/ui/campaign-theme.css'],
   template: `
@@ -65,25 +65,63 @@ const TYPES: SelectMenuOption[] = [
       <header class="head fade-up">
         <div>
           <h1 class="title">Audit log</h1>
-          <p class="sub">Who did what in Musubi, in plain words. Entries are kept for 12 months and cannot be changed.</p>
         </div>
       </header>
 
-      <div class="bar fade-up" style="--i: 1">
-        <div class="periods" role="tablist" aria-label="How far back">
-          <button *ngFor="let p of periods" type="button" role="tab" class="chip" [class.on]="period() === p.key"
-                  [attr.aria-selected]="period() === p.key" (click)="setPeriod(p.key)">{{ p.label }}</button>
+      <!-- The same toolbar and filter bar as every other list in the application (drawn at normal size inside this page). -->
+      <div class="toolbar-container std fade-up" style="--i: 1">
+        <div class="crm-toolbar">
+          <div class="periods" role="tablist" aria-label="How far back">
+            <button *ngFor="let p of periods" type="button" role="tab" class="chip" [class.on]="period() === p.key"
+                    [attr.aria-selected]="period() === p.key" (click)="setPeriod(p.key)">{{ p.label }}</button>
+          </div>
+
+          <crm-search-bar placeholder="Search a name or a word" [value]="search()" (search)="onSearch($event)"></crm-search-bar>
+
+          <button class="btn btn-ghost" (click)="panel.set(!panel())" [attr.aria-expanded]="panel()">
+            <svg class="btn-icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+            Filters
+            <span class="filter-count-badge" *ngIf="activeCount() > 0">{{ activeCount() }}</span>
+          </button>
+
+          <span class="count" aria-live="polite">{{ total() | number }} {{ total() === 1 ? 'event' : 'events' }}</span>
         </div>
-        <span class="spacer"></span>
-        <span class="count" aria-live="polite">{{ total() | number }} {{ total() === 1 ? 'event' : 'events' }}</span>
-        <label class="search">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="search" placeholder="Search a name or a word" [ngModel]="search()" (ngModelChange)="onSearch($event)" aria-label="Search the audit log" />
-        </label>
-        <button type="button" class="cmp-btn" [class.cmp-btn--primary]="panel()" (click)="panel.set(!panel())" aria-haspopup="dialog" [attr.aria-expanded]="panel()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>
-          Filters<span class="badge" *ngIf="activeCount()">{{ activeCount() }}</span>
-        </button>
+
+        <div class="filter-panel" *ngIf="panel()">
+          <div class="filter-group">
+            <label class="filter-label" for="audit-person">Person</label>
+            <select id="audit-person" class="filter-select" style="width: 135px;" [ngModel]="person()" (ngModelChange)="setPerson($event)">
+              <option value="">Everyone</option>
+              <option *ngFor="let u of users()" [value]="u.id">{{ u.name || u.email }}</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label">What</label>
+            <button *ngFor="let g of groups" type="button" class="chip chip--sm" [class.on]="has(g.key)" [attr.aria-pressed]="has(g.key)"
+                    [title]="g.hint" (click)="toggleGroup(g.key)">{{ g.label }}</button>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label" for="audit-type">Done to</label>
+            <select id="audit-type" class="filter-select" style="width: 125px;" [ngModel]="type()" (ngModelChange)="setType($event)">
+              <option *ngFor="let t of types" [value]="t.value">{{ t.label }}</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label">From (exact)</label>
+            <crm-date-input datetime class="input dt" [ngModel]="from()" [max]="to()" (ngModelChange)="setFrom($event)" ariaLabel="From, date and time in IST"></crm-date-input>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">To (exact)</label>
+            <crm-date-input datetime class="input dt" [ngModel]="to()" [min]="from()" (ngModelChange)="setTo($event)" ariaLabel="To, date and time in IST"></crm-date-input>
+          </div>
+
+          <div style="display: flex; gap: 6px; margin-left: auto;">
+            <button class="btn btn-ghost" (click)="resetAll()">Clear</button>
+          </div>
+        </div>
       </div>
 
       <div class="active fade-up" *ngIf="activeChips().length" style="--i: 2">
@@ -191,52 +229,6 @@ const TYPES: SelectMenuOption[] = [
       <crm-pagination [page]="page()" [size]="pageSize" [totalElements]="total()" [totalPages]="totalPages()" (pageChange)="goTo($event)"></crm-pagination>
     </div>
 
-    <!-- Filters -->
-    <div class="scrim" *ngIf="panel()" (click)="panel.set(false)"></div>
-    <aside class="drawer" *ngIf="panel()" role="dialog" aria-label="Filters" aria-modal="true">
-      <header class="d-head">
-        <h2>Filters</h2>
-        <button type="button" class="d-x" (click)="panel.set(false)" aria-label="Close filters">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        </button>
-      </header>
-
-      <div class="d-body">
-        <div class="field">
-          <span class="lab">Person</span>
-          <app-select-menu [options]="people()" [ngModel]="person()" (ngModelChange)="setPerson($event)" placeholder="Everyone" searchPlaceholder="Find a person" />
-        </div>
-
-        <div class="field">
-          <span class="lab">What</span>
-          <div class="groups">
-            <button *ngFor="let g of groups" type="button" class="chip chip--sm" [class.on]="has(g.key)" [attr.aria-pressed]="has(g.key)"
-                    [title]="g.hint" (click)="toggleGroup(g.key)">{{ g.label }}</button>
-          </div>
-          <small class="hint">{{ whatHint() }}</small>
-        </div>
-
-        <div class="field">
-          <span class="lab">Done to</span>
-          <app-select-menu [options]="types" [ngModel]="type()" (ngModelChange)="setType($event)" placeholder="Anything" [searchable]="false" />
-        </div>
-
-        <div class="field">
-          <span class="lab">From (exact)</span>
-          <crm-date-input datetime [ngModel]="from()" [max]="to()" (ngModelChange)="setFrom($event)" ariaLabel="From, date and time in IST" />
-        </div>
-        <div class="field">
-          <span class="lab">To (exact)</span>
-          <crm-date-input datetime [ngModel]="to()" [min]="from()" (ngModelChange)="setTo($event)" ariaLabel="To, date and time in IST" />
-          <small class="hint">Times are Indian Standard Time.</small>
-        </div>
-      </div>
-
-      <footer class="d-foot">
-        <button type="button" class="cmp-btn" (click)="resetAll()">Reset all</button>
-        <button type="button" class="cmp-btn cmp-btn--primary" (click)="panel.set(false)">Show {{ total() | number }} {{ total() === 1 ? 'event' : 'events' }}</button>
-      </footer>
-    </aside>
   `,
   styles: [`
     /* Drawn at 80% like the other modern pages, so every page shares one scale. */
@@ -245,20 +237,17 @@ const TYPES: SelectMenuOption[] = [
     .title { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.025em; }
     .sub { margin: 4px 0 0; color: var(--c-muted); font-size: 13.5px; }
 
-    .bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
-    .periods { display: flex; gap: 8px; flex-wrap: wrap; }
-    .chip { border: 1px solid var(--c-line); background: var(--bg-surface); color: var(--c-ink-2); font: inherit; font-size: 13px; font-weight: 600; padding: 7px 16px; border-radius: 99px; cursor: pointer; transition: all 0.18s var(--c-ease); }
-    .chip:hover { border-color: var(--c-brand-3); color: var(--c-brand); }
-    .chip.on { background: var(--gradient-primary); border-color: transparent; color: var(--text-on-primary); box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--c-brand-3) 60%, transparent); }
+    /* The standard toolbar and filter bar are built for normal size; this page is drawn at 80%, so they are scaled back up. */
+    .std { zoom: 1.25; margin-bottom: 12px; }
+    .periods { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary); font: inherit; font-size: 10.5px; font-weight: 600; padding: 4px 12px; border-radius: 99px; cursor: pointer; transition: all 0.18s var(--c-ease); white-space: nowrap; }
+    .chip:hover { border-color: var(--primary); color: var(--text-primary); }
+    .chip.on { background: var(--gradient-primary); border-color: transparent; color: var(--text-on-primary); }
     .chip:focus-visible { outline: 2px solid var(--c-brand-3); outline-offset: 2px; }
-    .chip--sm { padding: 5px 13px; font-size: 12.5px; }
-    .spacer { flex: 1; }
-    .count { font-size: 13px; font-weight: 700; color: var(--c-muted); font-variant-numeric: tabular-nums; }
-    .search { display: flex; align-items: center; gap: 8px; width: 280px; max-width: 100%; padding: 0 12px; border: 1px solid var(--c-line); border-radius: 10px; background: var(--bg-surface); color: var(--c-muted); }
-    .search:focus-within { border-color: var(--c-brand-3); box-shadow: 0 0 0 3px var(--c-brand-ring); }
-    .search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; padding: 9px 0; font: inherit; font-size: 13px; color: var(--c-ink); }
-    .badge { margin-left: 8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--gradient-primary); color: var(--text-on-primary); font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--c-line); }
-    .cmp-btn--primary .badge { background: var(--bg-surface); color: var(--c-ink); }
+    .chip--sm { padding: 3px 10px; font-size: 10px; }
+    .count { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .dt { display: inline-flex; width: 150px; white-space: nowrap; }
+    .filter-group crm-date-input { min-width: 150px; }
 
     .active { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     .tag { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--c-brand-ring); background: var(--c-brand-soft); color: var(--c-brand); font: inherit; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px; cursor: pointer; }
@@ -313,21 +302,6 @@ const TYPES: SelectMenuOption[] = [
     .kv span { color: var(--c-muted); }
     .kv b { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
 
-    .scrim { position: fixed; inset: 0; z-index: 1400; background: var(--bg-overlay); animation: cmpFade 0.2s both; }
-    .drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 1410; width: min(380px, 100vw); display: flex; flex-direction: column; background: var(--bg-surface); color: var(--c-ink);
-      border-left: 1px solid var(--c-line); box-shadow: -24px 0 60px -20px rgba(10, 14, 35, 0.35); animation: auditSlide 0.25s var(--c-ease) both; }
-    @keyframes auditSlide { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-    .d-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 12px; }
-    .d-head h2 { margin: 0; font-size: 18px; font-weight: 800; }
-    .d-x { border: 0; background: transparent; color: var(--c-muted); cursor: pointer; padding: 6px; border-radius: 8px; display: inline-flex; }
-    .d-x:hover { background: var(--c-surface-2); color: var(--c-ink); }
-    .d-body { flex: 1; overflow: auto; padding: 4px 20px 16px; display: flex; flex-direction: column; gap: 18px; }
-    .field { display: flex; flex-direction: column; gap: 7px; }
-    .lab { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-muted); }
-    .groups { display: flex; flex-wrap: wrap; gap: 8px; }
-    .hint { color: var(--c-faint); font-size: 11.5px; line-height: 1.4; }
-    .d-foot { display: flex; gap: 10px; justify-content: space-between; padding: 14px 20px; border-top: 1px solid var(--c-line-2); }
-
     @media (max-width: 1100px) {
       .row { grid-template-columns: 130px 170px 90px minmax(160px, 1fr) 24px; }
       .row > .on { display: none; }
@@ -341,9 +315,8 @@ const TYPES: SelectMenuOption[] = [
       .row > .when { order: 2; }
       .row > :nth-child(3) { order: 3; justify-self: end; }
       .row > .chev { display: none; }
-      .search { width: 100%; }
     }
-    @media (prefers-reduced-motion: reduce) { .drawer, .detail, .scrim { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .detail { animation: none; } }
   `]
 })
 export class AdminAuditLogsPageComponent implements OnInit, OnDestroy {
@@ -377,11 +350,6 @@ export class AdminAuditLogsPageComponent implements OnInit, OnDestroy {
   readonly total = signal(0);
   readonly totalPages = signal(0);
 
-  readonly people = computed<SelectMenuOption[]>(() => [
-    { value: '', label: 'Everyone' },
-    ...this.users().map(u => ({ value: u.id, label: u.name || u.email, sub: u.email }))
-  ]);
-
   readonly activeChips = computed(() => {
     const chips: { label: string; clear: () => void }[] = [];
     if (this.person()) chips.push({ label: 'Person: ' + (this.users().find(u => u.id === this.person())?.name ?? 'selected'), clear: () => this.setPerson('') });
@@ -397,7 +365,6 @@ export class AdminAuditLogsPageComponent implements OnInit, OnDestroy {
   });
   readonly activeCount = computed(() => this.activeChips().length);
 
-  private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private requests = 0;
 
   constructor() {
@@ -411,7 +378,7 @@ export class AdminAuditLogsPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.requests++;   // an answer arriving after the page is gone is ignored
   }
 
   // ─── Loading ───────────────────────────────────────────────────────────────
@@ -488,8 +455,7 @@ export class AdminAuditLogsPageComponent implements OnInit, OnDestroy {
 
   onSearch(value: string): void {
     this.search.set(value);
-    if (this.searchTimer) clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => this.reload(), 350);
+    this.reload();
   }
 
   setPerson(id: string): void { this.person.set(id || ''); this.reload(); }
@@ -534,12 +500,7 @@ export class AdminAuditLogsPageComponent implements OnInit, OnDestroy {
 
   trackById = (_: number, log: AuditLogDto) => log.id;
 
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    if (this.panel()) this.panel.set(false);
-  }
-
-  // ─── Showing an entry ──────────────────────────────────────────────────────
+    // ─── Showing an entry ──────────────────────────────────────────────────────
 
   /** "5 min ago", "2 days ago"; the exact time is on the line below and in the tooltip. */
   ago(value?: string | null): string {
