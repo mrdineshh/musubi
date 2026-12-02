@@ -1,7 +1,8 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-12-01. **Live: backend 00176-cdm, frontend 00198-hq7 (both rel-20261201-2, `main`, commit
-`a639b09`), schema V80.** Rollback targets: backend 00175-crn, frontend 00197-fz4 (no database change in this release).
+The single to-do list. Last updated 2026-12-02. **Live: backend 00178-4pp (rel-20261201-4), frontend 00201-k7p (rel-20261202-1); `main` commit
+`d418a64`, pushed; schema V81.** Rollback targets: backend 00177-bww, frontend 00200-cht (the last release changed only the frontend; the backend one
+before it had no database change).
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
@@ -11,12 +12,22 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 ---
 
 ## 0. Remaining, in the order to do them
-**To test (rel-20261201-2, deployed 2026-12-01)**
-- [ ] **Word copy** of an order and an NDA in Google Docs: every table starts and ends in line with the text.
-- [ ] **Campaign whose dates have passed** (for example "Enterprise Sales Campaign"): the list and the page say "Dates have passed",
-      Activate is greyed out, "Change dates" opens the form; with new dates it can be activated or scheduled.
-- [ ] **Reminder:** give a draft a start date at least two days ahead, then leave it unscheduled: the day
-      before it, between 9:00 and 9:15 IST, its owner gets one in-app notification (no email).
+**To test (deployed 2026-12-01 and 2-12)**
+- [ ] **Word copy** of an order and an NDA in Google Docs (changed 2026-12-01: borders now have a thickness and colour, signature and title
+      boxes are narrower and centred like the PDF). Check boxes, borders and the signature area against the PDF.
+- [ ] **Sending approval:** a campaign with a journey cannot be activated, resumed or scheduled until its owner clicks **Approve sending** on the
+      Journey tab (banner, greyed buttons). "Enterprise Sales Campaign" (paused) lost its automatic approval (V81) and needs one before resuming.
+      A manager sees the owner's name and no approve button.
+- [ ] **Live journey view** (run a small journey to your own addresses, waits of a few minutes, one condition): glowing cards where people are,
+      waiting people on the Wait card, Yes/No split on the condition, tinted path, "How far along" percentage and finishing date, refresh without
+      reloading; pause turns the cards amber; clicking the line at the bottom of a glowing card lists the people (shared dialog style).
+- [ ] **End date warning:** an end date shorter than the journey's waits shows a warning in the designer and, once running, in "How far along".
+- [ ] **Gemini with campaign context:** "write the first email" without describing the campaign; a follow-up for people who clicked, with
+      **Same design as** the first email; **Write with Gemini** on an empty journey step, then save the journey. Check that answers use the
+      campaign's details and invent no facts or links. (Real Gemini answers have not been seen yet.)
+- [ ] **Campaign whose dates have passed:** the list and the page say "Dates have passed", Activate is greyed out, "Change dates" opens the form.
+- [ ] **Reminder:** give a draft a start date at least two days ahead, then leave it unscheduled: the day before it, between 9:00 and 9:15 IST,
+      its owner gets one in-app notification (no email).
 
 **Next**
 - [ ] Automatic bug finding, phase 2: workflow checks (section 3).
@@ -277,6 +288,15 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [x] **Start and end dates** (2026-12-01): a campaign past its end date cannot be activated, resumed or scheduled and is marked "Dates
       have passed"; a scheduled one that is already over returns to draft and sends nothing; the owner of a draft starting tomorrow is
       reminded in the app (9:00 to 9:15 IST, once per start date). A start date never sends by itself without **Schedule**.
+- [x] **Approval is explicit** (2026-12-01): activating never approves for the owner; an approval stays when the journey or emails change
+      (decided by the user, not reset). A campaign with no journey activates without one (nothing sends by itself).
+- [x] **Journey live view** (2026-12-01): people shown where they stand (last step reached, so a waiting person is on the Wait), glow and
+      pause colours, Yes/No split, tinted path, progress percentage (finished and left-early count as done) and finishing date, people list
+      per step, end-date warning. No database change; positions come from the step-entry records.
+- [x] **Gemini campaign context and writing from a journey step** (2026-12-01): the server reads the campaign details, other emails (text and
+      links), an earlier design and the email's place in the journey, for campaigns the user may see; nothing about the audience is shared.
+- [ ] Ideas not done: a "why is it stuck" reason on the email card (daily limit, Google disconnected); a person's own path on the audience
+      list; Gemini suggesting subject lines in several versions; a conditional check on more than the last email.
 - [ ] Bounce detection (parse mailer-daemon mail in the sender's inbox, or move to a mail provider).
 - [ ] Decide: keep sending through each owner's Gmail, or move campaigns to an email provider (which would also report bounces).
 - [ ] No record of a live test of: the unsubscribe page, stop-on-reply, the daily cap, and a reply from an uploaded (non-contact) person.
@@ -335,7 +355,8 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - 27: organisation sign-in with view-only start and admin notification; audit trail of changes, record openings and system jobs; list of
   screen changes (bell, profile, signatures, dashboard, campaigns form, contract filters, template editor, permissions buttons, short
   browser cache for reference lists); a contact shows only the contracts they sign.
-- 12-01: Spring Boot 3.5.16; wrong requests answer 400/405 instead of 500; Word copy tables line up; campaign date rules.
+- 12-01 and 12-02: Spring Boot 3.5.16; wrong requests answer 400/405 instead of 500; campaign date rules; Word copy table borders and boxes like the
+  PDF; explicit sending approval (V81); live journey view; Gemini with campaign context; people list in the shared dialog; one progress bar.
 - 30: Support section removed; Deactivate/Activate users (V79); audit logs kept 12 months; view-only people see Teams; typed signature
   font; agreement templates read the same on Windows and Linux builds; automatic bug finding phase 1 (V80); second project owner; sign-in under musubi.econz.ai; extension 3.7.2 popup loop fixed;
   missing Gmail permission asks to reconnect; sign-in no longer sends its token to Gmail setup; popup messages and
