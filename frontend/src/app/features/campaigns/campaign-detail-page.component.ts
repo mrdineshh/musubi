@@ -206,16 +206,6 @@ interface FunnelRow {
             </div>
           </div>
 
-          <div class="jp" *ngIf="showJourneyProgress(c)" [attr.data-live]="c.status === 'ACTIVE'">
-            <div class="jp-top">
-              <span class="jp-title">Contacts finished</span>
-              <span class="jp-nums"><b>{{ c.journeyFinished | number }}</b> of {{ c.contactCount | number }} contacts finished<em>{{ journeyPct(c) | number: '1.0-0' }}%</em></span>
-            </div>
-            <div class="jp-bar" role="progressbar" [attr.aria-valuenow]="journeyPct(c)" aria-valuemin="0" aria-valuemax="100" aria-label="Journey progress">
-              <i [style.width.%]="journeyPct(c)"></i>
-            </div>
-          </div>
-
           <ol class="life" [attr.data-stage]="lifeStage(c)" aria-label="Campaign progress">
             <li class="life-step" [class.life-step--done]="lifeStage(c) > 0" [class.life-step--now]="lifeStage(c) === 0"><span class="life-dot"></span>{{ c.status === 'SCHEDULED' ? 'Scheduled' : 'Draft' }}</li>
             <li class="life-step" [class.life-step--done]="lifeStage(c) > 1" [class.life-step--now]="lifeStage(c) === 1" [class.life-step--paused]="c.status === 'PAUSED'">
@@ -945,17 +935,6 @@ interface FunnelRow {
     .elinks { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
     .elinks-h { font-size: 11px; font-weight: 800; color: var(--c-faint); text-transform: uppercase; letter-spacing: 0.06em; }
     .erec { grid-template-columns: minmax(190px, 1.4fr) minmax(90px, 0.9fr) minmax(190px, 1.7fr) minmax(110px, 0.9fr) minmax(110px, 0.9fr); }
-    .jp { position: relative; }
-    .jp-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; font-size: 12.5px; }
-    .jp-title { font-weight: 800; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-muted); }
-    .jp-nums { color: var(--c-ink-2); }
-    .jp-nums b { color: var(--c-ink); font-weight: 800; font-variant-numeric: tabular-nums; }
-    .jp-nums em { font-style: normal; font-weight: 800; color: var(--c-brand-2); margin-left: 10px; }
-    .jp-bar { height: 10px; border-radius: 99px; background: var(--bg-surface-subtle); overflow: hidden; }
-    .jp-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--primary), var(--musubi-cyan)); transition: width 0.9s var(--c-ease); position: relative; overflow: hidden; }
-    .jp[data-live='true'] .jp-bar i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--bg-surface) 55%, transparent) 50%, transparent 80%); transform: translateX(-100%); animation: jpShine 2.2s ease-in-out infinite; }
-    @keyframes jpShine { to { transform: translateX(100%); } }
-    @media (prefers-reduced-motion: reduce) { .jp[data-live='true'] .jp-bar i::after { animation: none; } }
 
     .seg-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
     .seg { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--c-line); background: var(--bg-surface); font: inherit; font-size: 12.5px; font-weight: 600; color: var(--c-ink-2); cursor: pointer; transition: all 0.18s var(--c-ease); }
@@ -1100,10 +1079,6 @@ export class CampaignDetailPageComponent implements OnInit {
     this.destroyRef.onDestroy(() => clearInterval(timer));
   }
 
-  showJourneyProgress(c: Campaign): boolean {
-    return c.journeySteps > 0 && c.status !== 'DRAFT' && c.contactCount > 0;
-  }
-
   /** The tabs that draw live figures. */
   private showsFigures(): boolean {
     return this.tab() === 'analytics' || this.tab() === 'journey';
@@ -1114,10 +1089,6 @@ export class CampaignDetailPageComponent implements OnInit {
     const p = this.analytics()?.journey;
     const started = !!p && p.active + p.completed + p.exited > 0;
     return started && p!.percent !== null && c.status !== 'DRAFT' && c.status !== 'SCHEDULED' ? p! : null;
-  }
-
-  journeyPct(c: Campaign): number {
-    return c.contactCount ? Math.min(100, (c.journeyFinished / c.contactCount) * 100) : 0;
   }
 
   /** Moving to another campaign (after a copy, say): nothing of the previous one may stay on screen. */
