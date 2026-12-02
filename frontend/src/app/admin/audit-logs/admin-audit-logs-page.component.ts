@@ -9,6 +9,7 @@ import { AvatarComponent } from '../../features/campaigns/ui/avatar.component';
 import { DateInputComponent } from '../../shared/components/date-input/date-input.component';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { SearchBarComponent } from '../../shared/components/search-bar/search-bar.component';
+import { SelectMenuComponent, SelectMenuOption } from '../../shared/components/select-menu/select-menu.component';
 import { formatIstDateTime, formatUtcDateTime, istDayToUtcParam, parseUtcDate } from '../../shared/utils/date.utils';
 
 type Period = 'hour' | 'today' | '7d' | '30d' | 'all';
@@ -31,7 +32,7 @@ const GROUPS: { key: Group; label: string; hint: string }[] = [
   { key: 'SYSTEM', label: 'System', hint: 'Background jobs, clean-ups and the assistant' }
 ];
 
-const TYPES: { value: string; label: string }[] = [
+const TYPES: SelectMenuOption[] = [
   { value: '', label: 'Anything' },
   { value: 'CONTACT', label: 'Contacts' },
   { value: 'COMPANY', label: 'Companies' },
@@ -57,7 +58,7 @@ const TYPES: { value: string; label: string }[] = [
 @Component({
   selector: 'crm-admin-audit-logs-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, AvatarComponent, DateInputComponent, PaginationComponent, SearchBarComponent],
+  imports: [CommonModule, FormsModule, RouterModule, AvatarComponent, DateInputComponent, PaginationComponent, SearchBarComponent, SelectMenuComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../../features/campaigns/ui/campaign-theme.css'],
   template: `
@@ -69,7 +70,7 @@ const TYPES: { value: string; label: string }[] = [
       </header>
 
       <!-- The same toolbar and filter bar as every other list in the application (drawn at normal size inside this page). -->
-      <div class="toolbar-container std fade-up" style="--i: 1">
+      <div class="toolbar-container std">
         <div class="crm-toolbar">
           <div class="periods" role="tablist" aria-label="How far back">
             <button *ngFor="let p of periods" type="button" role="tab" class="chip" [class.on]="period() === p.key"
@@ -89,11 +90,8 @@ const TYPES: { value: string; label: string }[] = [
 
         <div class="filter-panel" *ngIf="panel()">
           <div class="filter-group">
-            <label class="filter-label" for="audit-person">Person</label>
-            <select id="audit-person" class="filter-select" style="width: 135px;" [ngModel]="person()" (ngModelChange)="setPerson($event)">
-              <option value="">Everyone</option>
-              <option *ngFor="let u of users()" [value]="u.id">{{ u.name || u.email }}</option>
-            </select>
+            <span class="filter-label">Person</span>
+            <app-select-menu class="pick" [options]="people()" [ngModel]="person()" (ngModelChange)="setPerson($event)" placeholder="Everyone" searchPlaceholder="Find a person" />
           </div>
 
           <div class="filter-group">
@@ -103,10 +101,8 @@ const TYPES: { value: string; label: string }[] = [
           </div>
 
           <div class="filter-group">
-            <label class="filter-label" for="audit-type">Done to</label>
-            <select id="audit-type" class="filter-select" style="width: 125px;" [ngModel]="type()" (ngModelChange)="setType($event)">
-              <option *ngFor="let t of types" [value]="t.value">{{ t.label }}</option>
-            </select>
+            <span class="filter-label">Done to</span>
+            <app-select-menu class="pick" [options]="types" [ngModel]="type()" (ngModelChange)="setType($event)" placeholder="Anything" [searchable]="false" />
           </div>
 
           <div class="filter-group">
@@ -238,7 +234,10 @@ const TYPES: { value: string; label: string }[] = [
     .sub { margin: 4px 0 0; color: var(--c-muted); font-size: 13.5px; }
 
     /* The standard toolbar and filter bar are built for normal size; this page is drawn at 80%, so they are scaled back up. */
-    .std { zoom: 1.25; margin-bottom: 12px; }
+    /* above the table, so an open dropdown list is never covered by it */
+    .std { zoom: 1.25; margin-bottom: 12px; position: relative; z-index: 30; }
+    /* no entrance animation here: a transformed parent would move the dropdown lists, which are placed on the screen */
+    .std, .std .filter-panel, .std .crm-toolbar { animation: none !important; transform: none !important; }
     .periods { display: flex; gap: 6px; flex-wrap: wrap; }
     .chip { border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary); font: inherit; font-size: 10.5px; font-weight: 600; padding: 4px 12px; border-radius: 99px; cursor: pointer; transition: all 0.18s var(--c-ease); white-space: nowrap; }
     .chip:hover { border-color: var(--primary); color: var(--text-primary); }
@@ -246,6 +245,7 @@ const TYPES: { value: string; label: string }[] = [
     .chip:focus-visible { outline: 2px solid var(--c-brand-3); outline-offset: 2px; }
     .chip--sm { padding: 3px 10px; font-size: 10px; }
     .count { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pick { display: inline-block; width: 150px; }
     .dt { display: inline-flex; width: 150px; white-space: nowrap; }
     .filter-group crm-date-input { min-width: 150px; }
 
@@ -349,6 +349,11 @@ export class AdminAuditLogsPageComponent implements OnInit, OnDestroy {
   readonly page = signal(0);
   readonly total = signal(0);
   readonly totalPages = signal(0);
+
+  readonly people = computed<SelectMenuOption[]>(() => [
+    { value: '', label: 'Everyone' },
+    ...this.users().map(u => ({ value: u.id, label: u.name || u.email, sub: u.email }))
+  ]);
 
   readonly activeChips = computed(() => {
     const chips: { label: string; clear: () => void }[] = [];

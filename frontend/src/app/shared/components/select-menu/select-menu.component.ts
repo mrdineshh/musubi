@@ -200,13 +200,16 @@ export class SelectMenuComponent implements ControlValueAccessor {
     const el = this.triggerRef?.nativeElement;
     if (!el) return;
     const r = el.getBoundingClientRect();
+    // On a page drawn with CSS zoom the field is measured in screen pixels, but the list's own size (inside the same zoom) is drawn smaller
+    // or larger. Its position stays in screen pixels; only its sizes are corrected.
+    const z = el.offsetWidth ? r.width / el.offsetWidth || 1 : 1;
     const gap = 4, margin = 12;
     const below = window.innerHeight - r.bottom - margin;
     const above = r.top - margin;
     const flip = below < 220 && above > below;
     this.left = r.left;
-    this.width = r.width;
-    this.maxH = Math.max(160, Math.min(340, flip ? above : below) - gap);
+    this.width = r.width / z;
+    this.maxH = Math.max(160, Math.min(340, (flip ? above : below) / z) - gap);
     this.top = flip ? null : r.bottom + gap;
     this.bottom = flip ? window.innerHeight - r.top + gap : null;
   }

@@ -2047,7 +2047,7 @@ crm-admin-bulk-ownership-page .card, crm-admin-bulk-ownership-page .card:hover {
   transform: none !important; animation: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; filter: none !important; will-change: auto !important; perspective: none !important; contain: none !important;
 }
 /* The reassignment card: the clipped header and white block came from the same cause; keep the rounded card tidy */
-crm-admin-bulk-ownership-page .form-container-card { overflow: visible !important; }
+crm-admin-bulk-ownership-page .form-container-card { overflow: visible !important; padding: 0 !important; }
 crm-admin-bulk-ownership-page .form-card-header { border-radius: 22px 22px 0 0; }
 crm-admin-bulk-ownership-page .form-container-card, crm-admin-bulk-ownership-page .tab-content { max-width: 100%; }
 :is(.info-card, .related-section-card, .section-card, .cmp-card, .props-card, .catalog-card, .table-wrapper, .kpi-card, .record-profile-card):is(:has(app-select-menu), :has(app-multi-select), :has(crm-date-input)),
