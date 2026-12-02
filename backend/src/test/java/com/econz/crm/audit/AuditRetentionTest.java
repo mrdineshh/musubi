@@ -31,7 +31,7 @@ import static org.mockito.Mockito.when;
 class AuditRetentionTest {
 
     private final AuditLogRepository repository = mock(AuditLogRepository.class);
-    private final AuditLogService service = new AuditLogService(repository, new ObjectMapper());
+    private final AuditLogService service = new AuditLogService(repository, new ObjectMapper(), mock(AuditNames.class));
 
     @Test
     void removesEntriesOlderThanTwelveMonthsAndRecordsIt() {

@@ -17,6 +17,18 @@ export interface AuditLogDto {
   ipAddress?: string;
   userAgent?: string;
   createdAt: string;
+  /** The pill: Added, Changed, Removed, Opened, Action, Refused, Failed, System or Assistant. */
+  kind: string;
+  /** Its colour: added, changed, removed, opened or system. */
+  tone: string;
+  /** Which "what" chip it belongs to: CHANGES, OPENED, ACCESS, REQUESTS or SYSTEM. */
+  group: string;
+  /** One sentence about what happened, without the person's name. */
+  summary: string;
+  /** What it was done to, when the record exists. */
+  targetType?: string;
+  targetName?: string;
+  targetRoute?: string;
 }
 
 export interface AuditLogSearchParams {
@@ -27,6 +39,8 @@ export interface AuditLogSearchParams {
   objectType?: string;
   recordId?: string;
   search?: string;
+  /** Comma-separated chips: CHANGES, OPENED, ACCESS, REQUESTS, SYSTEM. Empty means all. */
+  kinds?: string;
   page?: number;
   size?: number;
   sort?: string;

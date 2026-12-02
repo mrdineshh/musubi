@@ -101,7 +101,7 @@ Admin → Permissions (/admin/permissions). Shows what each role may do and lets
 Admin → Properties (/admin/properties). Administrators can define extra fields (custom properties) for companies, contacts and deals. They then appear on those records.
 
 ## Admin: audit logs
-Admin → Audit Logs (/admin/audit-logs). A history of important changes in the system, including campaign changes and sends and bug reports, for users with audit permission.
+Admin → Audit Logs (/admin/audit-logs), for users with audit permission. Every entry is told in plain words: when it happened, who did it, a kind (Added, Changed, Removed, Opened, Action, Refused, System), one sentence about what happened, and what it was done to, with a link to the record. Choose how far back to look (Last hour, Today, 7 days, 30 days, All time), search for a person's name, a record's name or a word, and open Filters to narrow by person, by kind of event (Changes, Opened, People & access, Requests, System), by kind of record and by exact dates and times (Indian time). Click an entry to see the exact time, the original wording, the request behind it, where it came from and, for edits, what it was before and after. Entries are kept for 12 months and cannot be changed.
 
 ## Using the AI assistant
 The assistant answers questions about CRM data the user can see (deals, companies, contacts, campaigns and their results, activities, meetings, email conversations, custom properties, dashboard figures), draws charts, explains how to do things in the CRM, and can open pages. It only reads data, it never changes anything. Conversations are saved and can be reopened from the history list in the assistant panel.

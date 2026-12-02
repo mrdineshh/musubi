@@ -34,12 +34,13 @@ public class AuditLogController {
             @RequestParam(required = false) String objectType,
             @RequestParam(required = false) UUID recordId,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) java.util.List<String> kinds,
             @PageableDefault(size = 25, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
             @CurrentUser User currentUser) {
 
         rbacService.requirePermission(currentUser, "audit.view");
         return ResponseEntity.ok(ApiResponse.of(
-                auditLogService.getAuditLogs(from, to, actorId, action, objectType, recordId, search, pageable)
+                auditLogService.getAuditLogs(from, to, actorId, action, objectType, recordId, search, kinds, pageable)
         ));
     }
 }
