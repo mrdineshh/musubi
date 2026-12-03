@@ -104,7 +104,10 @@ class EmailIngestionServiceTest {
         when(messageRepository.findByThreadId(any())).thenReturn(List.of());
         when(threadRepository.findByGmailThreadId(anyString())).thenReturn(Optional.empty());
         when(threadAssociationRepository.existsByThreadAndObjectTypeAndRecordId(any(), anyString(), any())).thenReturn(false);
-        when(threadAssociationRepository.findByThread(any())).thenReturn(List.of());
+        // the thread is linked to the client, who still exists
+        when(threadAssociationRepository.findByThread(any())).thenAnswer(i -> List.of(
+                com.econz.crm.email.EmailThreadAssociation.builder().thread(i.getArgument(0)).objectType("CONTACT").recordId(client.getId()).build()));
+        when(jdbcTemplate.queryForObject(anyString(), eq(Integer.class), any())).thenReturn(1);
         when(messageRepository.saveAndFlush(any(EmailMessage.class))).thenAnswer(i -> {
             EmailMessage m = i.getArgument(0);
             if (m.getId() == null) m.setId(UUID.randomUUID());
@@ -283,6 +286,19 @@ class EmailIngestionServiceTest {
 
         verify(activityService).create(argThat(r -> r.getAssociations().size() == 1
                 && r.getAssociations().get(0).getRecordId().equals(kept)), isNull());
+    }
+
+    @Test
+    @DisplayName("an email on a thread whose linked records were all deleted is left out, not failed and retried")
+    void threadWithOnlyDeletedRecordsIsIgnored() {
+        EmailThread thread = newThread();
+        when(emailThreadService.createThread(any(), any(), eq(client), eq(alice))).thenReturn(thread);
+        when(jdbcTemplate.queryForObject(anyString(), eq(Integer.class), any())).thenReturn(0);
+
+        var result = service.ingest(alice, email("A-msg", "A-thread", RFC, null, List.of(), "client@client.example", "alice@econz.net"), List.of());
+
+        assertEquals(EmailIngestionService.Outcome.IGNORED_NO_CONTACT, result.outcome());
+        verify(activityService, never()).create(any(), any());
     }
 
     // ─── several Contacts in one email ─────────────────────────────────────────────────────────────────

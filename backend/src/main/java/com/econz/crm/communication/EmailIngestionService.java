@@ -183,6 +183,10 @@ public class EmailIngestionService {
         registerThreadMailbox(thread, owner, p.gmailThreadId());
         ensureThreadContacts(thread, contacts);
 
+        // Every record the thread was linked to may have been deleted since: then there is nothing to attach the email to.
+        if (liveRefs(thread).isEmpty()) {
+            return new Result(Outcome.IGNORED_NO_CONTACT, null, null);
+        }
         Activity activity = createActivity(thread, owner, p, contacts);
         EmailMessage message = messageRepository.saveAndFlush(EmailMessage.builder()
                 .thread(thread)
@@ -388,11 +392,16 @@ public class EmailIngestionService {
 
     // ─── Activity / message helpers ───────────────────────────────────────────────────────────────────────
 
-    private Activity createActivity(EmailThread thread, User owner, ParsedEmail p, List<Contact> contacts) {
-        List<AssociationRef> refs = threadAssociationRepository.findByThread(thread).stream()
+    /** The records the thread is linked to that still exist (a thread can still point at a company or contact deleted since). */
+    private List<AssociationRef> liveRefs(EmailThread thread) {
+        return threadAssociationRepository.findByThread(thread).stream()
                 .map(a -> ref(ObjectType.valueOf(a.getObjectType()), a.getRecordId()))
-                .filter(this::stillExists)   // a thread can still point at a company or contact that was deleted since
+                .filter(this::stillExists)
                 .toList();
+    }
+
+    private Activity createActivity(EmailThread thread, User owner, ParsedEmail p, List<Contact> contacts) {
+        List<AssociationRef> refs = liveRefs(thread);
         String body = p.snippet() != null && !p.snippet().isBlank() ? p.snippet() : "(No text content)";
         ActivityResponse created = activityService.create(ActivityCreateRequest.builder()
                 .activityType(ActivityType.EMAIL)
@@ -474,7 +483,7 @@ public class EmailIngestionService {
         m.setMessageState(MessageState.ACTIVE);
         m.setDeletedAt(null);
         // Messages deleted before the CRM started keeping them have lost their timeline entry: make a new one.
-        if (m.getActivity() == null) m.setActivity(createActivity(thread, owner, p, matchContacts(owner, p)));
+        if (m.getActivity() == null && !liveRefs(thread).isEmpty()) m.setActivity(createActivity(thread, owner, p, matchContacts(owner, p)));
         messageRepository.save(m);
         thread.setStatus(EmailThreadStatus.ACTIVE);
         bumpThreadCounters(thread, m.getSentAt());
