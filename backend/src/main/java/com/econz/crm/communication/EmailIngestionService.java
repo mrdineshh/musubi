@@ -369,6 +369,19 @@ public class EmailIngestionService {
                 .build());
     }
 
+    /** False when the record the thread is linked to has been deleted, so the email is saved against the ones that remain. */
+    private boolean stillExists(AssociationRef r) {
+        String table = switch (r.getObjectType()) {
+            case COMPANY -> "companies";
+            case CONTACT -> "contacts";
+            case DEAL -> "deals";
+            default -> null;
+        };
+        if (table == null) return true;
+        Integer n = jdbcTemplate.queryForObject("SELECT COUNT(1) FROM " + table + " WHERE id = ?", Integer.class, r.getRecordId());
+        return n != null && n > 0;
+    }
+
     private static AssociationRef ref(ObjectType type, UUID id) {
         return AssociationRef.builder().objectType(type).recordId(id).associationType("ACTIVITY_TO_" + type.name()).build();
     }
@@ -378,6 +391,7 @@ public class EmailIngestionService {
     private Activity createActivity(EmailThread thread, User owner, ParsedEmail p, List<Contact> contacts) {
         List<AssociationRef> refs = threadAssociationRepository.findByThread(thread).stream()
                 .map(a -> ref(ObjectType.valueOf(a.getObjectType()), a.getRecordId()))
+                .filter(this::stillExists)   // a thread can still point at a company or contact that was deleted since
                 .toList();
         String body = p.snippet() != null && !p.snippet().isBlank() ? p.snippet() : "(No text content)";
         ActivityResponse created = activityService.create(ActivityCreateRequest.builder()

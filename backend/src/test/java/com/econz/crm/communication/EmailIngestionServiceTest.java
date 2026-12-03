@@ -264,6 +264,27 @@ class EmailIngestionServiceTest {
         assertTrue(service.isRelevant(alice, email("a", "t", "<new@x>", "<parent@x>", List.of("<parent@x>"), "stranger@else.example", "alice@econz.net")));
     }
 
+    // ─── a thread linked to a record that has since been deleted ───────────────────────────────────────
+
+    @Test
+    @DisplayName("a thread still linked to a deleted record does not stop the email being saved against the records that remain")
+    void deletedLinkedRecordIsSkipped() {
+        EmailThread thread = newThread();
+        UUID gone = UUID.randomUUID();
+        UUID kept = UUID.randomUUID();
+        when(emailThreadService.createThread(any(), any(), eq(client), eq(alice))).thenReturn(thread);
+        when(threadAssociationRepository.findByThread(any())).thenReturn(List.of(
+                com.econz.crm.email.EmailThreadAssociation.builder().thread(thread).objectType("CONTACT").recordId(gone).build(),
+                com.econz.crm.email.EmailThreadAssociation.builder().thread(thread).objectType("COMPANY").recordId(kept).build()));
+        when(jdbcTemplate.queryForObject(anyString(), eq(Integer.class), eq(gone))).thenReturn(0);
+        when(jdbcTemplate.queryForObject(anyString(), eq(Integer.class), eq(kept))).thenReturn(1);
+
+        service.ingest(alice, email("A-msg", "A-thread", RFC, null, List.of(), "client@client.example", "alice@econz.net"), List.of());
+
+        verify(activityService).create(argThat(r -> r.getAssociations().size() == 1
+                && r.getAssociations().get(0).getRecordId().equals(kept)), isNull());
+    }
+
     // ─── several Contacts in one email ─────────────────────────────────────────────────────────────────
 
     @Test
