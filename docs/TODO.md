@@ -1,8 +1,8 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-12-02. **Live: backend 00178-4pp (rel-20261201-4), frontend 00201-k7p (rel-20261202-1); `main` commit
-`d418a64`, pushed; schema V81.** Rollback targets: backend 00177-bww, frontend 00200-cht (the last release changed only the frontend; the backend one
-before it had no database change).
+The single to-do list. Last updated 2026-12-03. **Live: backend 00182-zqw (rel-20261203-3), frontend 00205-8rq (rel-20261203-2); `main` = `dev`
+at the release commit, tag `rel-20261203-3`; schema V82.** Rollback targets: backend 00180-r8v, frontend 00204-49j. Work is committed on `dev`;
+a release merges `dev` into `main` and deploys from `main` (see `CLAUDE.md`).
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
@@ -32,7 +32,7 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 **Next**
 - [ ] **Import the last 12 months of mail and meetings when someone connects Google** (planned 2026-12-02, NOT started; waiting for the
       user's yes and three answers, section 7). Today only mail and events from the moment of connecting are tracked.
-- [ ] Automatic bug finding phases 2 and 3 are built on `dev`; release them (needs the new Cloud Scheduler job, section 3).
+- [ ] Automatic bug finding phases 2 and 3 are LIVE (2026-12-03, job `crm-workflow-check` every 15 minutes). Check the Bugs page after a day and tune noisy checks.
 
 **Tested by the user 2026-12-01: good**
 - [x] Spring Boot 3.5 upgrade on the live site (merged into `main`); the non-admin linking fix; bug finding; the audit log entries.
@@ -229,14 +229,13 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       Switch off with `ISSUES_ENABLED=false`. The audit log records "Assistant response generated", never the question.
       - [x] Audit log: email subject lines are no longer recorded (2026-11-30). Older entries keep theirs: not cleared, the data is
             fake (decided 2026-11-30).
-      - [x] Phase 2 BUILT 2026-12-03 (on `dev`, NOT deployed yet): job `workflow-check` (`WorkflowChecks`, read-only, 15 checks):
+      - [x] Phase 2 BUILT 2026-12-03 (LIVE 2026-12-03): job `workflow-check` (`WorkflowChecks`, read-only, 15 checks):
             Gmail with no live watch / in error, emails parked or given up, calendar with no watch / failing / stuck, campaign emails queued
             6 h+ / stuck sending / 5+ failures a day / journey steps overdue / owner not on Gmail, signed order whose deal is not Closed Won,
             events waiting 30 min+ or dead. Only counts and ids are kept; a lasting problem is noted again only every 6 hours. Request-loop
             detection (`RequestLoopDetector`): the same read by one person over 90 times a minute (timers like change feeds are left out).
-            **At release: create the Cloud Scheduler job `crm-workflow-check`, `*/15 * * * *`, POST `<backend>/api/v1/internal/jobs/workflow-check`
-            (same OIDC settings as the others).** Switch off with `app.issues.checks.enabled=false`.
-      - [x] Phase 3 BUILT 2026-12-03 (on `dev`, NOT deployed yet, V82): button **Explain** on each issue gives "What probably happened" in a
+            The Cloud Scheduler job `crm-workflow-check` (`*/15 * * * *`) exists. Switch off with `app.issues.checks.enabled=false`.
+      - [x] Phase 3 BUILT 2026-12-03 (LIVE 2026-12-03, V82): button **Explain** on each issue gives "What probably happened" in a
             few plain sentences (no fix steps, decided 2026-12-03), made by the assistant from the already cleaned issue text only, saved on the
             issue (`explanation`), at most 30 a day (`app.issues.explain-daily-cap`). No email alerts (decided).
       - [ ] After release: check what the new checks report on the Bugs page and tune thresholds that are too noisy.
