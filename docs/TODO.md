@@ -12,21 +12,21 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 ---
 
 ## 0. Remaining, in the order to do them
-**To test (deployed 2026-12-01 and 2-12)**
-- [ ] **Word copy** of an order and an NDA in Google Docs (changed 2026-12-01: borders now have a thickness and colour, signature and title
+**Tested by the user 2026-12-03: all good (deployed 2026-12-01 and 2-12)**
+- [x] **Word copy** of an order and an NDA in Google Docs (changed 2026-12-01: borders now have a thickness and colour, signature and title
       boxes are narrower and centred like the PDF). Check boxes, borders and the signature area against the PDF.
-- [ ] **Sending approval:** a campaign with a journey cannot be activated, resumed or scheduled until its owner clicks **Approve sending** on the
+- [x] **Sending approval:** a campaign with a journey cannot be activated, resumed or scheduled until its owner clicks **Approve sending** on the
       Journey tab (banner, greyed buttons). "Enterprise Sales Campaign" (paused) lost its automatic approval (V81) and needs one before resuming.
       A manager sees the owner's name and no approve button.
-- [ ] **Live journey view** (run a small journey to your own addresses, waits of a few minutes, one condition): glowing cards where people are,
+- [x] **Live journey view** (run a small journey to your own addresses, waits of a few minutes, one condition): glowing cards where people are,
       waiting people on the Wait card, Yes/No split on the condition, tinted path, "How far along" percentage and finishing date, refresh without
       reloading; pause turns the cards amber; clicking the line at the bottom of a glowing card lists the people (shared dialog style).
-- [ ] **End date warning:** an end date shorter than the journey's waits shows a warning in the designer and, once running, in "How far along".
-- [ ] **Gemini with campaign context:** "write the first email" without describing the campaign; a follow-up for people who clicked, with
+- [x] **End date warning:** an end date shorter than the journey's waits shows a warning in the designer and, once running, in "How far along".
+- [x] **Gemini with campaign context:** "write the first email" without describing the campaign; a follow-up for people who clicked, with
       **Same design as** the first email; **Write with Gemini** on an empty journey step, then save the journey. Check that answers use the
       campaign's details and invent no facts or links. (Real Gemini answers have not been seen yet.)
-- [ ] **Campaign whose dates have passed:** the list and the page say "Dates have passed", Activate is greyed out, "Change dates" opens the form.
-- [ ] **Reminder:** give a draft a start date at least two days ahead, then leave it unscheduled: the day before it, between 9:00 and 9:15 IST,
+- [x] **Campaign whose dates have passed:** the list and the page say "Dates have passed", Activate is greyed out, "Change dates" opens the form.
+- [x] **Reminder:** give a draft a start date at least two days ahead, then leave it unscheduled: the day before it, between 9:00 and 9:15 IST,
       its owner gets one in-app notification (no email).
 
 **Next**
@@ -38,15 +38,15 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 - [x] Spring Boot 3.5 upgrade on the live site (merged into `main`); the non-admin linking fix; bug finding; the audit log entries.
 
 **Check on the live site** (earlier releases)
-- [ ] **Sign-in under our own address (2026-11-30):** the window shows musubi.econz.ai. If anyone still sees `redirect_uri_mismatch` on
+- [x] **Sign-in under our own address (2026-11-30, confirmed 2026-12-03):** the window shows musubi.econz.ai. If anyone still sees `redirect_uri_mismatch` on
       2026-12-01, look again. Do not remove either redirect URI.
 - [x] Deactivate/Activate, Teams for view-only people, typed signature (confirmed 2026-11-30).
 1. [x] **Organisation sign-in** (tested by the user 2026-11-30): an `@econz.net` account that is new to the CRM sees the view-only banner, no admin screens or audit logs, and
        cannot save; an admin gets "New person waiting for a role", assigns a role, and the person can then work and connect Gmail.
-2. [ ] **Contracts on records:** a contact shows only the contracts they sign; a colleague who signs nothing shows "No contracts on file"; the
+2. [x] **Contracts on records (confirmed 2026-12-03):** a contact shows only the contracts they sign; a colleague who signs nothing shows "No contracts on file"; the
        signing authority's name on a contract opens that contact.
-3. [ ] **Audit logs** show a record being opened and edited. **Signature:** a drawn one looks the same in the document.
-4. [ ] **Support removal:** no Support entry in the sidebar, no Support Tickets card on record pages.
+3. [x] **Audit logs (confirmed 2026-12-03)** show a record being opened and edited. **Signature:** a drawn one looks the same in the document.
+4. [x] **Support removal (confirmed 2026-12-03):** no Support entry in the sidebar, no Support Tickets card on record pages.
 
 **Decide**
 - [x] Automatic bug finding (decided 2026-11-30): Super Admins only, no email or other alerts, shown on the Bugs page, kept 90 days,
@@ -55,10 +55,8 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 
 **Next few days (small, in your hands)**
 8. [x] Extension built as a folder (not a zip, decided 2026-11-30): `extension-dist/musubi-extension`, 3.7.3.
-9. [ ] **Switch on the testers** at Admin > Extension access (only Super Admins have it unless more were added since), and give them the
-       `musubi-extension` folder (Load unpacked; for an update replace its contents and press reload). Versions 3.5 and 3.6 show errors.
-10. [ ] **Send one test alert** (Monitoring > Alerting > Notification channels > Musubi alerts > Send test) so you know the email arrives and is not in spam.
-11. [ ] **Privacy page contact details:** give me Econz's postal address and a privacy email if legal wants them on https://musubi.econz.ai/privacy.
+9. [x] **Extension tested (2026-12-03):** Sujeeth used it live (created a company and contact and imported a thread; worked), no changes wanted. The user switches new people on at Admin > Extension access when they want to (folder: `extension-dist/musubi-extension`).
+10. [x] **Test alert (2026-12-03):** the email arrived (Monitoring has no "Send test" button; Google's verification email was sent to the "Musubi alerts" channel through the API and arrived). Alerts go only to pardhesh.m@econz.net (one email channel, all 9 policies); to add someone, add a second email channel and attach it to the policies.
 
 **Chrome Web Store and everyone-gets-it rollout** (details in section 1)
 12. [ ] Register the Web Store developer account (US$5, company Google account); create the reviewer test account (switched on, fake contacts); record a 2-minute
