@@ -23,6 +23,9 @@ export interface SystemIssue {
   lastRevision: string | null;
   resolvedAt: string | null;
   resolvedByName: string | null;
+  /** A few plain sentences written by the assistant on request, or null. */
+  explanation: string | null;
+  explainedAt: string | null;
 }
 
 export interface IssueSummary {
@@ -54,6 +57,10 @@ export class SystemIssueApiService {
 
   setStatus(id: string, status: IssueStatus): Observable<ApiResponse<SystemIssue>> {
     return this.api.put<ApiResponse<SystemIssue>>(`${this.base}/${id}/status`, { status });
+  }
+
+  explain(id: string): Observable<ApiResponse<SystemIssue>> {
+    return this.api.post<ApiResponse<SystemIssue>>(`${this.base}/${id}/explain`, {});
   }
 
   delete(id: string): Observable<void> {

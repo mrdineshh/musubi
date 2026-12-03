@@ -70,6 +70,8 @@ Campaigns can be built without any of this; **nothing is sent until sending is s
    `POST <backend>/api/v1/internal/jobs/campaign-journey-tick` (moves contacts through journeys and queues their next email).
    A third job, `POST <backend>/api/v1/internal/jobs/google-connection-check` every 10 minutes (`crm-google-connection-check`), asks
    Google whether each user's saved connection still works, so a dead one is flagged for reconnect within minutes.
+   A job `POST <backend>/api/v1/internal/jobs/workflow-check` every 15 minutes (`crm-workflow-check`, `*/15 * * * *`) runs the read-only
+   checks for quietly stuck work (sync, campaigns, contracts, events) and records what it finds on the Bugs page (Auto-detected).
    Both campaign jobs are needed for campaigns with a journey; manual "Send to audience" only needs `campaign-send`.
 3. Every email of a campaign is sent from the **campaign owner's own Gmail** (an email no longer has a sender of its own), and
    replies come back to that same Gmail. Only the owner starts a send or approves a journey, and the owner must have connected Google.

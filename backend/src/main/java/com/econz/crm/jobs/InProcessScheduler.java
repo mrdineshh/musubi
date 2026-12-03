@@ -27,6 +27,9 @@ public class InProcessScheduler {
     @Scheduled(fixedDelay = 30_000, initialDelay = 75_000)
     void campaignJourney() { run("campaign-journey-tick"); }
 
+    @Scheduled(fixedDelay = 900_000, initialDelay = 420_000)
+    void workflowCheck() { run("workflow-check"); }
+
     @Scheduled(fixedDelay = 3_600_000, initialDelay = 300_000)
     void contractReminders() { run("contract-reminders"); }
 

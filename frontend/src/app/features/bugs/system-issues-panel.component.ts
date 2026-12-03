@@ -62,12 +62,19 @@ type Filter = IssueStatus | 'ALL';
           <span *ngIf="i.affectedUsers">{{ i.affectedUsers }} {{ i.affectedUsers === 1 ? 'person' : 'people' }}</span>
           <span>since {{ i.firstSeen | crmDate:'datetime' }}</span>
         </p>
+        <div class="why" *ngIf="i.explanation">
+          <span class="why-label">What probably happened</span>
+          <p>{{ i.explanation }}</p>
+        </div>
         <pre class="detail" *ngIf="open() === i.id">{{ i.detail }}</pre>
         <div class="actions">
           <button type="button" class="cmp-btn cmp-btn--ghost cmp-btn--sm" (click)="open.set(open() === i.id ? null : i.id)" [attr.aria-expanded]="open() === i.id">
             {{ open() === i.id ? 'Hide details' : 'Details' }}
           </button>
           <button type="button" class="cmp-btn cmp-btn--ghost cmp-btn--sm" (click)="copy(i)">Copy</button>
+          <button type="button" class="cmp-btn cmp-btn--ghost cmp-btn--sm" [disabled]="explaining() === i.id" (click)="explain(i)">
+            {{ explaining() === i.id ? 'Thinking…' : i.explanation ? 'Explain again' : 'Explain' }}
+          </button>
           <span class="spacer"></span>
           <button *ngIf="i.status === 'OPEN'" type="button" class="cmp-btn cmp-btn--sm" [disabled]="busy()" (click)="setStatus(i, 'IGNORED')">Ignore</button>
           <button *ngIf="i.status === 'OPEN'" type="button" class="cmp-btn cmp-btn--primary cmp-btn--sm" [disabled]="busy()" (click)="setStatus(i, 'RESOLVED')">Mark resolved</button>
@@ -124,6 +131,9 @@ type Filter = IssueStatus | 'ALL';
     .name { margin: 10px 0 0; font-size: 14px; font-weight: 700; line-height: 1.5; color: var(--c-ink); word-break: break-word; }
     .meta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 6px 0 0; font-size: 12px; color: var(--c-muted); }
     .meta code { font-size: 11.5px; padding: 2px 8px; border-radius: 6px; background: var(--c-surface-2); color: var(--c-ink-2); word-break: break-all; }
+    .why { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--c-brand-3) 8%, transparent); border: 1px solid color-mix(in srgb, var(--c-brand-3) 25%, transparent); }
+    .why-label { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--c-brand); }
+    .why p { margin: 4px 0 0; font-size: 13px; line-height: 1.55; color: var(--c-ink); }
     .detail { margin: 10px 0 0; padding: 10px 12px; max-height: 320px; overflow: auto; border-radius: 10px; background: var(--c-surface-2); border: 1px solid var(--c-line-2);
       font-size: 11.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; color: var(--c-ink-2); }
     .actions { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
@@ -168,6 +178,7 @@ export class SystemIssuesPanelComponent implements OnInit, OnDestroy {
   totalPages = signal(0);
   open = signal<string | null>(null);
   busy = signal(false);
+  explaining = signal<string | null>(null);
   toDelete = signal<SystemIssue | null>(null);
   private searchTimer?: ReturnType<typeof setTimeout>;
 
@@ -250,6 +261,21 @@ export class SystemIssuesPanelComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Asks the assistant for a few plain sentences about the issue; they are kept on it. */
+  explain(issue: SystemIssue): void {
+    this.explaining.set(issue.id);
+    this.api.explain(issue.id).subscribe({
+      next: res => {
+        this.explaining.set(null);
+        this.issues.update(list => list.map(x => (x.id === issue.id ? res.data : x)));
+      },
+      error: (err) => {
+        this.explaining.set(null);
+        this.toast.error(err, 'Could not explain this issue');
+      }
+    });
+  }
+
   remove(issue: SystemIssue): void {
     this.busy.set(true);
     this.api.delete(issue.id).subscribe({
@@ -273,6 +299,7 @@ export class SystemIssuesPanelComponent implements OnInit, OnDestroy {
       `Where: ${i.location || '-'}`,
       `Seen ${i.hits} times by ${i.affectedUsers} people, first ${i.firstSeen}, last ${i.lastSeen} (UTC)`,
       i.lastRevision ? `Revision: ${i.lastRevision}` : '',
+      i.explanation ? `What probably happened: ${i.explanation}` : '',
       i.detail || ''
     ].filter(Boolean).join('\n');
     navigator.clipboard.writeText(text).then(

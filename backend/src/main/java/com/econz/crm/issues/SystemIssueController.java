@@ -8,6 +8,11 @@ import com.econz.crm.common.response.PagedApiResponse;
 import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
 import lombok.RequiredArgsConstructor;
+import com.econz.crm.assistant.RateLimitException;
+import com.econz.crm.assistant.gemini.GeminiException;
+import com.econz.crm.common.response.ErrorResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,6 +34,7 @@ public class SystemIssueController {
 
     private final IssueStore store;
     private final RbacService rbacService;
+    private final IssueExplainer explainer;
 
     private void requireSuperAdmin(User user) {
         if (!rbacService.isSuperAdmin(user)) {
@@ -66,6 +72,31 @@ public class SystemIssueController {
         require(id);
         store.setStatus(id, status, user.getDisplayName(), LocalDateTime.now(ZoneOffset.UTC));
         return ResponseEntity.ok(ApiResponse.of(require(id)));
+    }
+
+    /** Asks the assistant for a short "what probably happened" and keeps it on the issue. */
+    @PostMapping("/{id}/explain")
+    public ResponseEntity<ApiResponse<IssueStore.Issue>> explain(@CurrentUser User user, @PathVariable UUID id) {
+        requireSuperAdmin(user);
+        return ResponseEntity.ok(ApiResponse.of(explainer.explain(require(id))));
+    }
+
+    @ExceptionHandler(GeminiException.class)
+    public ResponseEntity<ErrorResponse> handleGemini(GeminiException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).contentType(MediaType.APPLICATION_JSON)
+                .body(ErrorResponse.of("ASSISTANT_UNAVAILABLE", "The assistant could not explain this right now. Try again in a moment."));
+    }
+
+    @ExceptionHandler(RateLimitException.class)
+    public ResponseEntity<ErrorResponse> handleRateLimit(RateLimitException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()))
+                .contentType(MediaType.APPLICATION_JSON).body(ErrorResponse.of("RATE_LIMITED", ex.getMessage()));
+    }
+
+    @ExceptionHandler(IssueExplainer.UnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleDisabled(IssueExplainer.UnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).contentType(MediaType.APPLICATION_JSON)
+                .body(ErrorResponse.of("ASSISTANT_DISABLED", ex.getMessage()));
     }
 
     @DeleteMapping("/{id}")

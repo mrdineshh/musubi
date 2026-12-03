@@ -32,7 +32,7 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 **Next**
 - [ ] **Import the last 12 months of mail and meetings when someone connects Google** (planned 2026-12-02, NOT started; waiting for the
       user's yes and three answers, section 7). Today only mail and events from the moment of connecting are tracked.
-- [ ] Automatic bug finding, phase 2: workflow checks (section 3).
+- [ ] Automatic bug finding phases 2 and 3 are built on `dev`; release them (needs the new Cloud Scheduler job, section 3).
 
 **Tested by the user 2026-12-01: good**
 - [x] Spring Boot 3.5 upgrade on the live site (merged into `main`); the non-admin linking fix; bug finding; the audit log entries.
@@ -229,9 +229,17 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       Switch off with `ISSUES_ENABLED=false`. The audit log records "Assistant response generated", never the question.
       - [x] Audit log: email subject lines are no longer recorded (2026-11-30). Older entries keep theirs: not cleared, the data is
             fake (decided 2026-11-30).
-      - [ ] Phase 2: workflow checks about every 15 minutes (mailbox and calendar sync first, then campaign sending, then contract
-            signed but deal not moved, stuck events) and request-loop detection.
-      - [ ] Phase 3: AI explanation and ready-to-paste fix note, with a daily cap. No email alerts (decided).
+      - [x] Phase 2 BUILT 2026-12-03 (on `dev`, NOT deployed yet): job `workflow-check` (`WorkflowChecks`, read-only, 15 checks):
+            Gmail with no live watch / in error, emails parked or given up, calendar with no watch / failing / stuck, campaign emails queued
+            6 h+ / stuck sending / 5+ failures a day / journey steps overdue / owner not on Gmail, signed order whose deal is not Closed Won,
+            events waiting 30 min+ or dead. Only counts and ids are kept; a lasting problem is noted again only every 6 hours. Request-loop
+            detection (`RequestLoopDetector`): the same read by one person over 90 times a minute (timers like change feeds are left out).
+            **At release: create the Cloud Scheduler job `crm-workflow-check`, `*/15 * * * *`, POST `<backend>/api/v1/internal/jobs/workflow-check`
+            (same OIDC settings as the others).** Switch off with `app.issues.checks.enabled=false`.
+      - [x] Phase 3 BUILT 2026-12-03 (on `dev`, NOT deployed yet, V82): button **Explain** on each issue gives "What probably happened" in a
+            few plain sentences (no fix steps, decided 2026-12-03), made by the assistant from the already cleaned issue text only, saved on the
+            issue (`explanation`), at most 30 a day (`app.issues.explain-daily-cap`). No email alerts (decided).
+      - [ ] After release: check what the new checks report on the Bugs page and tune thresholds that are too noisy.
 - Not wanted: auto deploy from GitHub (a Cloud Build trigger). Deploys stay manual.
 
 ## 4. Data and platform

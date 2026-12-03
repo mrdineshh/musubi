@@ -26,7 +26,8 @@ public class IssueStore {
 
     public record Issue(UUID id, String source, String kind, String title, String location, String detail, long hits,
                         int affectedUsers, int severity, String status, int reopenedCount, LocalDateTime firstSeen,
-                        LocalDateTime lastSeen, String lastRevision, LocalDateTime resolvedAt, String resolvedByName) {}
+                        LocalDateTime lastSeen, String lastRevision, LocalDateTime resolvedAt, String resolvedByName,
+                        String explanation, LocalDateTime explainedAt) {}
 
     public record Summary(long open, long highOpen, long resolved, long ignored) {}
 
@@ -67,14 +68,15 @@ public class IssueStore {
     }
 
     private static final String COLUMNS = "id, source, kind, title, location, detail, hits, affected_users, severity, status, "
-            + "reopened_count, first_seen, last_seen, last_revision, resolved_at, resolved_by_name";
+            + "reopened_count, first_seen, last_seen, last_revision, resolved_at, resolved_by_name, explanation, explained_at";
 
     private static final RowMapper<Issue> ROW = (rs, n) -> new Issue(
             rs.getObject("id", UUID.class), rs.getString("source"), rs.getString("kind"), rs.getString("title"),
             rs.getString("location"), rs.getString("detail"), rs.getLong("hits"), rs.getInt("affected_users"),
             rs.getInt("severity"), rs.getString("status"), rs.getInt("reopened_count"),
             time(rs.getTimestamp("first_seen")), time(rs.getTimestamp("last_seen")), rs.getString("last_revision"),
-            time(rs.getTimestamp("resolved_at")), rs.getString("resolved_by_name"));
+            time(rs.getTimestamp("resolved_at")), rs.getString("resolved_by_name"),
+            rs.getString("explanation"), time(rs.getTimestamp("explained_at")));
 
     private static LocalDateTime time(Timestamp t) {
         return t == null ? null : t.toLocalDateTime();
@@ -123,6 +125,24 @@ public class IssueStore {
         boolean closed = !"OPEN".equals(status);
         jdbc.update("UPDATE system_issues SET status = ?, resolved_at = ?, resolved_by_name = ? WHERE id = ?",
                 status, closed ? Timestamp.valueOf(when) : null, closed ? byName : null, id);
+    }
+
+    public void saveExplanation(UUID id, String text, LocalDateTime when) {
+        jdbc.update("UPDATE system_issues SET explanation = ?, explained_at = ? WHERE id = ?", text, Timestamp.valueOf(when), id);
+    }
+
+    /** Uses one of the day's explanations. False when the daily cap is already reached (nothing is counted then). */
+    public boolean useExplanation(java.time.LocalDate day, int cap) {
+        return !jdbc.queryForList("""
+                INSERT INTO system_issue_explain_usage AS u (day, calls) VALUES (?, 1)
+                ON CONFLICT (day) DO UPDATE SET calls = u.calls + 1 WHERE u.calls < ?
+                RETURNING calls
+                """, Integer.class, java.sql.Date.valueOf(day), cap).isEmpty();
+    }
+
+    /** Gives a used explanation back, when the model could not be reached. */
+    public void giveBackExplanation(java.time.LocalDate day) {
+        jdbc.update("UPDATE system_issue_explain_usage SET calls = GREATEST(0, calls - 1) WHERE day = ?", java.sql.Date.valueOf(day));
     }
 
     public int delete(UUID id) {

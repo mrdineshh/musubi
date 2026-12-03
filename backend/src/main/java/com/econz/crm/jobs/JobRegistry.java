@@ -35,7 +35,7 @@ public class JobRegistry {
             "outbox-publish", "email-sync-retry", "calendar-stale-reaper",
             "gmail-watch-renewal", "gmail-reconciliation",
             "calendar-watch-renewal", "calendar-reconciliation", "campaign-send", "campaign-journey-tick", "google-connection-check",
-            "meeting-reminders", "contract-reminders");
+            "meeting-reminders", "contract-reminders", "workflow-check");
 
     public enum Result { RAN, DISABLED, UNKNOWN }
 
@@ -66,6 +66,9 @@ public class JobRegistry {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.econz.crm.issues.IssueRecorder issues;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.econz.crm.issues.WorkflowChecks workflowChecks;
 
     /** Runs the job and records it: every failure, and each run of the infrequent jobs. */
     public Result run(String name) {
@@ -99,6 +102,11 @@ public class JobRegistry {
     private Result execute(String name) {
         long start = System.currentTimeMillis();
         Result result = switch (name) {
+            case "workflow-check" -> {
+                if (workflowChecks == null) yield Result.DISABLED;
+                workflowChecks.run();
+                yield Result.RAN;
+            }
             case "outbox-publish" -> { outboxPublisher.publishPendingEvents(); yield Result.RAN; }
             case "calendar-stale-reaper" -> { staleJobReaper.reapStaleJobs(); yield Result.RAN; }
             case "google-connection-check" -> { googleConnectionChecker.checkAll(); yield Result.RAN; }

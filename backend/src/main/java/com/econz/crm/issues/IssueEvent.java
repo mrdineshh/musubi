@@ -18,7 +18,7 @@ public record IssueEvent(Source source, Kind kind, String title, String location
 
     public enum Source { SERVER, JOB, GOOGLE, AI, WEB }
 
-    public enum Kind { ERROR, WARNING, SERVER_ERROR, SLOW_REQUEST, JOB_FAILED, CRASH, REQUEST_FAILED, OUTDATED_PAGE }
+    public enum Kind { ERROR, WARNING, SERVER_ERROR, SLOW_REQUEST, JOB_FAILED, CRASH, REQUEST_FAILED, OUTDATED_PAGE, REQUEST_LOOP }
 
     /** The same problem always gives the same fingerprint, so repeats are counted on one issue. */
     public String fingerprint() {

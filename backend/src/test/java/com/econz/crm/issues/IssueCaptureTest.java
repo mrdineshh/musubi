@@ -136,12 +136,13 @@ class IssueCaptureTest {
     @Test
     void onlyASuperAdminSeesTheIssues() {
         IssueStore store = mock(IssueStore.class);
-        SystemIssueController controller = new SystemIssueController(store, mock(RbacService.class));
+        SystemIssueController controller = new SystemIssueController(store, mock(RbacService.class), mock(IssueExplainer.class));
         User admin = User.builder().id(UUID.randomUUID()).build();
         assertThrows(ForbiddenException.class, () -> controller.list(admin, 0, 20, null, null, null));
         assertThrows(ForbiddenException.class, () -> controller.summary(admin));
         assertThrows(ForbiddenException.class, () -> controller.setStatus(admin, UUID.randomUUID(), new SystemIssueController.StatusChange("RESOLVED")));
         assertThrows(ForbiddenException.class, () -> controller.delete(admin, UUID.randomUUID()));
+        assertThrows(ForbiddenException.class, () -> controller.explain(admin, UUID.randomUUID()));
         verifyNoInteractions(store);
     }
 

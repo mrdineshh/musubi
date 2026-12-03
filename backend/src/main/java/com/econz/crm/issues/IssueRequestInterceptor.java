@@ -18,15 +18,17 @@ public class IssueRequestInterceptor implements HandlerInterceptor {
     private static final String STARTED = "musubi.requestStarted";
 
     /** Work that is expected to take a while. */
-    private static final Pattern LONG_BY_NATURE = Pattern.compile("/(assistant|ai|internal|sync|import|webhook|pubsub|generate|preview|word|pdf|download|connect)(/|-|$)");
+    private static final Pattern LONG_BY_NATURE = Pattern.compile("/(assistant|ai|internal|sync|import|webhook|pubsub|generate|preview|word|pdf|download|connect|explain)(/|-|$)");
 
     private final IssueRecorder recorder;
+    private final RequestLoopDetector loops;
 
     @Value("${app.issues.slow-request-ms:10000}")
     private long slowMs = 10_000;
 
-    public IssueRequestInterceptor(IssueRecorder recorder) {
+    public IssueRequestInterceptor(IssueRecorder recorder, RequestLoopDetector loops) {
         this.recorder = recorder;
+        this.loops = loops;
     }
 
     @Override
@@ -52,6 +54,12 @@ public class IssueRequestInterceptor implements HandlerInterceptor {
                         route, "Last time it took " + (took / 1000) + " seconds (reported from " + (slowMs / 1000) + " seconds).",
                         "", 0, RequestInfo.userId(request)));
             }
+        }
+        if (loops.crossesLimit(RequestInfo.userId(request), request.getMethod(), route.substring(route.indexOf(' ') + 1),
+                System.currentTimeMillis())) {
+            recorder.record(new IssueEvent(IssueEvent.Source.WEB, IssueEvent.Kind.REQUEST_LOOP, "A screen keeps asking for the same thing",
+                    route, "One person's browser asked for this address more than " + loops.limit() + " times in a minute. "
+                    + "That is usually a loop in the page, not a person clicking.", "", 1, RequestInfo.userId(request)));
         }
         recorder.flush();
     }
