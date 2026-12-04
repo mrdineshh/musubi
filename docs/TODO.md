@@ -90,12 +90,12 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 20. [ ] Close the localhost access opened for the UI changes, once they are finished (section 2).
 
 **When time allows**
-21. [x] Spring Boot 4.1.3 is live (2026-12-04) and tested by the user (all screens fine). Watch the logs and Bugs page for a few days; the Jackson 3 move is a later step (section 4).
+21. [x] Spring Boot 4.1.3 is live (2026-12-04) and tested by the user (all screens fine). Watch the logs and Bugs page for a few days.
 22. [ ] Campaigns: bounce detection (section 6). The footer postal address is live.
 23. [x] Tester guide, testing runbook and design system doc brought up to date (2026-11-30).
 24. Smaller items (2026-12-04): [x] single-use sign-in `state` (V83, `OAuthStateUse`, live); [x] tests for the email-send and meeting-create access
        checks (6 tests); [x] frontend unit tests (Vitest + jsdom, `npm test`, 21 tests; run in `cloudbuild.yaml`); [x] extension 3.8.0: sign-in renews
-       itself (open Musubi tab, else a background tab for a few seconds), built, needs one real-account test and handing out; [x] Cloud Armor skipped
+       itself (open Musubi tab, else a background tab for a few seconds), tested by the user on a real account; [x] Cloud Armor skipped
        (decided 2026-12-04); [x] Drive and Sheets APIs stay enabled (the user may use them for another project; nothing in Musubi calls them).
        Still open: [ ] the user removes any Sheets/Drive scope from the consent screen in the Google console (section 2); [ ] frontend bundle over its
        size budget; [ ] optional backend behind the load balancer as `api.musubi.econz.ai`.
@@ -138,11 +138,11 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       the extension origin, session handoff from the app page, launchers logo-only and opening, popup version. Gmail, Calendar and
       the app were stand-in pages under their real addresses.
 - [x] **Real-account test done by the user (2026-11-23): passed, "good"** (install, sign in, Gmail and Calendar panels, contacts).
-- [x] **Sign-in renewal (extension 3.8.0, 2026-12-04, built, not yet handed out):** the sign-in lasts about an hour. When the server
+- [x] **Sign-in renewal (extension 3.8.0, 2026-12-04, tested by the user):** the sign-in lasts about an hour. When the server
       turns it down, the extension asks an open Musubi tab for a new one; with none open it opens Musubi in a background tab for a few
       seconds (the browser keeps the person signed in), takes the new sign-in and closes the tab, then repeats the request once. At most
       once in two minutes, never after signing out of the extension on purpose, no refresh token is stored. Checked with 14 scripted
-      cases; **needs one real-account test** (leave Gmail open with no Musubi tab for over an hour, then open a conversation).
+      cases and a real-account test by the user (Gmail open over an hour with no Musubi tab, then a conversation opened: worked).
 - [x] **Version 3.7.2 (2026-11-30):** fixes the popup that flickered and tested the connection hundreds of times a minute (seen for people
       not switched on), and open Gmail/Calendar tabs now notice a switch within a few minutes. Includes the current colours.
       Anyone on an older version needs the new zip (extract over the old folder, reload the card).
@@ -230,7 +230,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       the sign-in request sets `include_granted_scopes` and the user's account approved it earlier. The Drive and Sheets APIs stay enabled on purpose.
 - [x] Consent screen app name set to **Econz** (2026-12-04, in Google Auth Platform > Branding; the project may serve other Econz tools).
 - [x] Single-use sign-in state checked on the live site (2026-12-04).
-- [ ] Extension 3.8.0 sign-in renewal: leave Gmail open with no Musubi tab for over an hour, then open a conversation; it should renew quietly.
+- [x] Extension 3.8.0 sign-in renewal tested by the user (2026-12-04): over an hour with no Musubi tab, then a conversation opened; it worked.
 - [ ] **Know and tell users:** the app asks for `gmail.readonly` and `gmail.send` (whole mailbox, send as the user), so anyone
       who can run the backend or read the database and key can reach connected mailboxes. The tester guide says so.
 - [x] The OAuth consent screen is **Internal** and stays that way (DECIDED 2026-11-23: only Econz members use Musubi).
@@ -277,8 +277,6 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       old "Flyway lists PostgreSQL up to 17" item is answered), spring-cloud-gcp 8.3.1. Released without the read-only entity load against the live
       database (the application-default sign-in is blocked by the Workspace admin; decided by the user). Flyway 12 accepted the live migration history
       at start-up. Checked before: 958 unit tests from a clean build; old-vs-new behaviour comparison identical (329 routes); packaged jar healthy.
-- [ ] **Jackson 3** (later, before Spring Boot 4.3): the code still uses Jackson 2 through the deprecated `spring-boot-jackson2` module and
-      `spring.http.converters.preferred-json-mapper: jackson2` (about 37 files use `com.fasterxml.jackson.databind`). Move it over and drop both.
 - [ ] Rollback note: backend 00184-tf9 (Boot 3.5.16) stays the rollback target while the new version settles; delete the `chore/spring-boot-4` branch
       once it has proved itself.
 - [x] Flyway is now 12.4 (Spring Boot 4 manages it); the old PostgreSQL 17 limit of 10.22 no longer applies.
