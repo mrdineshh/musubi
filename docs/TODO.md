@@ -1,7 +1,7 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-12-04. **Live: backend 00183-kwb (rel-20261204-1), frontend 00205-8rq (rel-20261203-2); `main` = `dev`
-at the release commit, tag `rel-20261204-1`; schema V83.** Rollback targets: backend 00182-zqw, frontend 00204-49j. Work is committed on `dev`;
+The single to-do list. Last updated 2026-12-04. **Live: backend 00184-tf9 (rel-20261204-2), frontend 00206-2z6 (rel-20261204-2); `main` = `dev`
+at the release commit, tag `rel-20261204-2`; schema V84.** Rollback targets: backend 00183-kwb, frontend 00205-8rq. Work is committed on `dev`;
 a release merges `dev` into `main` and deploys from `main` (see `CLAUDE.md`).
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
@@ -73,7 +73,7 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 
 **When time allows**
 21. [ ] Spring Boot 4 (section 4).
-22. [ ] Campaigns: bounce detection (section 6). The footer postal address is built, release pending.
+22. [ ] Campaigns: bounce detection (section 6). The footer postal address is live.
 23. [x] Tester guide, testing runbook and design system doc brought up to date (2026-11-30).
 24. Smaller items (2026-12-04): [x] single-use sign-in `state` (V83, `OAuthStateUse`, live); [x] tests for the email-send and meeting-create access
        checks (6 tests); [x] frontend unit tests (Vitest + jsdom, `npm test`, 21 tests; run in `cloudbuild.yaml`); [x] extension 3.8.0: sign-in renews
@@ -281,7 +281,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 
 ## 5. Product: Contracts
 **Waiting on Pardhesh** (2026-11-23: real data is not available yet, so these wait)
-- [x] **"Prices need updating" switch** (built 2026-12-04, committed on `dev`, NOT yet released; V84 `contract_price_notice`): on Products & rates, an
+- [x] **"Prices need updating" switch** (LIVE 2026-12-04; V84 `contract_price_notice`): on Products & rates, an
       administrator (contract.manage) turns **Prices need updating** on while the prices are reviewed; while it is on, people creating an order see a
       notice that the prices may be out of date, and people without manage rights see it on Products & rates too. Off = no notice. It starts ON (the
       catalogue still has sample prices). Switching it is written to the audit log (who, on/off), and saving a SKU now lists which prices changed
@@ -319,7 +319,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       list; Gemini suggesting subject lines in several versions; a conditional check on more than the last email.
 - [ ] Bounce detection (parse mailer-daemon mail in the sender's inbox, or move to a mail provider).
 - [ ] Decide: keep sending through each owner's Gmail, or move campaigns to an email provider (which would also report bounces).
-- [x] Postal address in the campaign email footer (built 2026-12-04, committed on `dev`, NOT yet released; setting `APP_CAMPAIGNS_POSTAL_ADDRESS`; not on the privacy page).
+- [x] Postal address in the campaign email footer (LIVE 2026-12-04; setting `APP_CAMPAIGNS_POSTAL_ADDRESS`; not on the privacy page).
 - [x] Sending is ON in production (decided 2026-11-23, see section 2). Setup notes: `deploy/README.md`. Plan: `Econz_CRM_Campaigns_Email_Plan.docx`.
 
 ## 7. Product: everything else
