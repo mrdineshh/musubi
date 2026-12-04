@@ -23,6 +23,57 @@ async function requestAuthSync() {
   }
 }
 
+/** Resolves true when a newer sign-in than {@code oldToken} has been saved (by the bridge), false after {@code ms}. */
+function waitForNewToken(oldToken, ms) {
+  return new Promise((resolve) => {
+    const finish = (value) => {
+      clearTimeout(timer);
+      chrome.storage.onChanged.removeListener(listener);
+      resolve(value);
+    };
+    const listener = (changes, area) => {
+      const t = area === 'local' && changes.authToken ? changes.authToken.newValue : null;
+      if (t && t !== oldToken) finish(true);
+    };
+    const timer = setTimeout(() => finish(false), ms);
+    chrome.storage.onChanged.addListener(listener);
+  });
+}
+
+const QUIET_RENEW_GAP_MS = 2 * 60 * 1000;
+let lastQuietRenew = 0;
+
+/**
+ * Gets a fresh sign-in after the server turned the old one down (it lasts about an hour). An open Musubi tab holds the
+ * live session and is asked for it. With no Musubi tab open, Musubi is opened for a few seconds in a background tab (the
+ * browser keeps the person signed in there), the new sign-in is taken from it, and the tab is closed. Nothing is stored
+ * that could be used to sign in later, and it is never tried more than once in two minutes, nor after the person signed
+ * out of the extension on purpose. Resolves true when a new sign-in arrived.
+ */
+async function renewSignIn(oldToken) {
+  const { signedOutEmail } = await chrome.storage.local.get('signedOutEmail');
+  if (signedOutEmail) return false;
+
+  if ((await appTabs()).length) {
+    const waiting = waitForNewToken(oldToken, 4000);
+    await requestAuthSync();
+    return waiting;
+  }
+  if (Date.now() - lastQuietRenew < QUIET_RENEW_GAP_MS) return false;
+  lastQuietRenew = Date.now();
+
+  const waiting = waitForNewToken(oldToken, 20000);
+  let tab = null;
+  try {
+    tab = await chrome.tabs.create({ url: `${WEB_BASE}/`, active: false });
+    return await waiting;
+  } catch (e) {
+    return false;
+  } finally {
+    if (tab && tab.id != null) chrome.tabs.remove(tab.id).catch(() => {});
+  }
+}
+
 // Initialize extension state
 chrome.runtime.onInstalled.addListener(async (details) => {
   console.log('[Musubi] Extension installed/updated.');
@@ -78,7 +129,7 @@ async function getConfig() {
 }
 
 // Universal API request helper
-async function apiFetch(endpoint, method = 'GET', body = null) {
+async function apiFetch(endpoint, method = 'GET', body = null, renewed = false) {
   const { token, apiBase } = await getConfig();
 
   // Guard: if no auth token is present, short-circuit gracefully without failing network requests
@@ -116,8 +167,9 @@ async function apiFetch(endpoint, method = 'GET', body = null) {
         chrome.storage.local.set({ extensionAccess: { enabled: false, at: Date.now() } });
       }
       if (response.status === 401) {
-        // The sign-in token lasts about an hour; an open Musubi tab holds the live session and can renew it.
-        requestAuthSync();
+        // The sign-in token lasts about an hour. Get a new one and try the same request once more (a 401 means it was
+        // turned down before anything was done, so repeating it is safe).
+        if (!renewed && await renewSignIn(token)) return apiFetch(endpoint, method, body, true);
       }
       const errMsg = (data && data.error && typeof data.error === 'object' ? data.error.message : null)
                   || (data && data.message)

@@ -19,12 +19,12 @@ steps:
     entrypoint: mvn
     args: ["-B", "test"]
 
-  # 2. Frontend production build (type-checks and enforces the bundle budgets).
+  # 2. Frontend unit tests, then the production build (type-checks and enforces the bundle budgets).
   - id: frontend-build
     name: node:20-alpine
     dir: frontend
     entrypoint: sh
-    args: ["-c", "npm ci --legacy-peer-deps --ignore-scripts && npm run build -- --configuration production"]
+    args: ["-c", "npm ci --legacy-peer-deps --ignore-scripts && npm test -- --watch=false && npm run build -- --configuration production"]
     waitFor: ["-"]
 
   # 3. Images, tagged with the commit (the Dockerfiles rebuild from source).

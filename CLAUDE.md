@@ -25,7 +25,7 @@ Open work and planned features are in `docs/TODO.md`. The design rules for scree
 ## Testing
 
 - Backend: `cd backend && mvn -q -o clean test` (all tests must pass).
-- Frontend: `npx ng build --configuration production` from `frontend`.
+- Frontend: `npm test -- --watch=false` (Vitest, specs next to the code) and `npx ng build --configuration production`, both from `frontend`.
 - The database is shared with production. Never run the `@SpringBootTest` integration tests against it, and never
   test Gmail or Calendar flows from a local machine. Use a throwaway embedded Postgres for SQL checks.
 - Production diagnostics are read-only (SELECT only).

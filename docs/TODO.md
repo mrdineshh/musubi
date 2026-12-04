@@ -76,9 +76,12 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 21. [ ] Spring Boot 4 (section 4).
 22. [ ] Campaigns: footer postal address and bounce detection (section 6).
 23. [x] Tester guide, testing runbook and design system doc brought up to date (2026-11-30).
-24. [ ] Smaller items: single-use OAuth `state`, tests for the email-send and meeting-create access checks, remove Sheets/Drive scopes from the
-       consent screen, Cloud Armor (section 2); frontend bundle over its size budget, frontend unit tests (none exist), extension sign-in
-       refresh, optional backend behind the load balancer as `api.musubi.econz.ai`.
+24. Smaller items (2026-12-04): [x] single-use sign-in `state` (V83, `OAuthStateUse`, live); [x] tests for the email-send and meeting-create access
+       checks (6 tests); [x] frontend unit tests (Vitest + jsdom, `npm test`, 21 tests; run in `cloudbuild.yaml`); [x] extension 3.8.0: sign-in renews
+       itself (open Musubi tab, else a background tab for a few seconds), built, needs one real-account test and handing out; [x] Cloud Armor skipped
+       (decided 2026-12-04); [x] Drive and Sheets APIs stay enabled (the user may use them for another project; nothing in Musubi calls them).
+       Still open: [ ] the user removes any Sheets/Drive scope from the consent screen in the Google console (section 2); [ ] frontend bundle over its
+       size budget; [ ] optional backend behind the load balancer as `api.musubi.econz.ai`.
 
 ---
 
@@ -118,9 +121,11 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       the extension origin, session handoff from the app page, launchers logo-only and opening, popup version. Gmail, Calendar and
       the app were stand-in pages under their real addresses.
 - [x] **Real-account test done by the user (2026-11-23): passed, "good"** (install, sign in, Gmail and Calendar panels, contacts).
-- [ ] Known limit: the extension's sign-in lasts about an hour and is renewed only while a Musubi tab is open. If it lapses the
-      panel asks to sign in (opens Musubi). Option for later: let the extension refresh quietly in a background tab, or hold a
-      refresh token (a security trade-off; not done).
+- [x] **Sign-in renewal (extension 3.8.0, 2026-12-04, built, not yet handed out):** the sign-in lasts about an hour. When the server
+      turns it down, the extension asks an open Musubi tab for a new one; with none open it opens Musubi in a background tab for a few
+      seconds (the browser keeps the person signed in), takes the new sign-in and closes the tab, then repeats the request once. At most
+      once in two minutes, never after signing out of the extension on purpose, no refresh token is stored. Checked with 14 scripted
+      cases; **needs one real-account test** (leave Gmail open with no Musubi tab for over an hour, then open a conversation).
 - [x] **Version 3.7.2 (2026-11-30):** fixes the popup that flickered and tested the connection hundreds of times a minute (seen for people
       not switched on), and open Gmail/Calendar tabs now notice a switch within a few minutes. Includes the current colours.
       Anyone on an older version needs the new zip (extract over the old folder, reload the card).
@@ -185,8 +190,8 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       Super Admin). Replaced the old protections with one rule: the last Super Admin cannot be deleted, demoted or have the role
       removed (`AdminService.requireAnotherSuperAdmin`). V78 gives the role back to the original owner only if nobody holds it, so no
       lockout is possible on deploy.
-- [ ] Email/calendar hardening, smaller items from the 2026-11-17 review: make the OAuth `state` nonce single-use; unit tests for the
-      new access checks on email send and meeting create.
+- [x] Email/calendar hardening (2026-12-04, on `dev`, not released): the OAuth `state` nonce is single-use (V83 `oauth_state_used`); unit tests
+      for the access checks on email send and meeting create (`GmailSendAccessTest`, `MeetingServiceUnitTest`).
 - [x] **Campaign sending stays ON in production (DECIDED 2026-11-23)** (`CAMPAIGN_SENDING_ENABLED=true`; Scheduler jobs `crm-campaign-send`
       and `crm-campaign-journey-tick` run every minute). Nothing goes out unless a campaign owner starts a campaign or approves a
       journey; mail is sent from that person's own Gmail (about 40 a minute, 500 a day per sender), with an unsubscribe link at
@@ -198,12 +203,12 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [x] The two Gemini keys `connecter_project` and `synthetic_data_project` were deleted too (2026-11-23, at Pardhesh's request). Only the Firebase
       browser key is left. Restorable for 30 days: `gcloud services api-keys undelete 8bb3402a-98e3-48fd-87d4-7165428468ea` (connecter_project) /
       `91076be4-2de5-432a-8508-65a16aa7ba00` (synthetic_data_project).
-- [ ] Cloud Armor / edge rate limiting (optional now). Since 2026-11-18 the app itself limits per client address: 60/min for the
+- [x] Cloud Armor / edge rate limiting: SKIPPED (decided 2026-12-04; the API is not behind the load balancer, so it would not protect it). Was: (optional now). Since 2026-11-18 the app itself limits per client address: 60/min for the
       signing page, unsubscribe and the OAuth callback, 1200/min for campaign open/click links (`PublicRateLimiter`,
       `API_RATE_LIMIT_*` settings), on top of the 600/min per signed-in user. Google's pushes are verified by token instead.
       The in-app limit is per Cloud Run instance; an edge rule would add a global cap and block floods before they cost CPU.
-- [ ] In the OAuth consent screen remove any Sheets / Drive scope (`drive.file`, `spreadsheets`) and disable the Sheets and
-      Drive APIs if nothing else uses them (the app stopped asking for them on 2026-11-02).
+- [ ] In the OAuth consent screen (Google Auth Platform > Data Access) remove any Sheets / Drive scope (`drive.file`, `spreadsheets`); only the user can
+      do this in the console. The Drive and Sheets APIs stay enabled on purpose (decided 2026-12-04; 0 requests in 30 days, Musubi does not use them).
 - [ ] **Know and tell users:** the app asks for `gmail.readonly` and `gmail.send` (whole mailbox, send as the user), so anyone
       who can run the backend or read the database and key can reach connected mailboxes. The tester guide says so.
 - [x] The OAuth consent screen is **Internal** and stays that way (DECIDED 2026-11-23: only Econz members use Musubi).

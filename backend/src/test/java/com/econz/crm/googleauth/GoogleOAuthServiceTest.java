@@ -28,6 +28,7 @@ class GoogleOAuthServiceTest {
     @Mock GoogleTokenService tokenService;
     @Mock GoogleConnectionService connectionService;
     @Mock UserRepository userRepository;
+    @Mock OAuthStateUse stateUse;
 
     private GoogleOAuthProperties props;
     private GoogleOAuthService service;
@@ -40,10 +41,11 @@ class GoogleOAuthServiceTest {
         props.setClientSecret("client-secret");
         props.setRedirectUri("https://api.example.com/api/v1/integrations/google/oauth/callback");
         props.setStateSecret("state-secret");
-        service = new GoogleOAuthService(props, oauthApi, tokenService, connectionService, userRepository);
+        service = new GoogleOAuthService(props, oauthApi, tokenService, connectionService, userRepository, stateUse);
         user = User.builder().id(UUID.randomUUID()).email("alice@econz.net").name("Alice").build();
         when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
         when(tokenService.missingScopes(any())).thenReturn(List.of());
+        when(stateUse.claim(anyString(), any())).thenReturn(true);
     }
 
     @Test
@@ -79,8 +81,32 @@ class GoogleOAuthServiceTest {
         other.setClientId("x");
         other.setClientSecret("y");
         other.setStateSecret("another-secret");
-        GoogleOAuthService attacker = new GoogleOAuthService(other, oauthApi, tokenService, connectionService, userRepository);
+        GoogleOAuthService attacker = new GoogleOAuthService(other, oauthApi, tokenService, connectionService, userRepository, stateUse);
         assertNull(service.verifyState(attacker.signState(user.getId())), "signed with a different secret");
+    }
+
+    @Test
+    @DisplayName("a state that has already come back once is refused, and nothing is exchanged or saved")
+    void aStateWorksOnce() {
+        when(stateUse.claim(anyString(), any())).thenReturn(false);
+
+        GoogleOAuthService.CallbackResult r = service.handleCallback("code-1", service.signState(user.getId()), null);
+
+        assertFalse(r.ok());
+        assertEquals("invalid_state", r.reason());
+        verifyNoInteractions(oauthApi);
+        verify(tokenService, never()).saveGrant(any(), any());
+    }
+
+    @Test
+    @DisplayName("the nonce inside the state is what gets claimed, until the state expires")
+    void theNonceIsClaimed() {
+        when(oauthApi.exchangeCode("code-1")).thenReturn(new TokenGrant("acc", "ref", 3600, "all-scopes", "alice@econz.net"));
+        service.handleCallback("code-1", service.signState(user.getId()), null);
+        org.mockito.ArgumentCaptor<java.time.Instant> expires = org.mockito.ArgumentCaptor.forClass(java.time.Instant.class);
+        verify(stateUse).claim(matches("[A-Za-z0-9_-]{16}"), expires.capture());
+        assertTrue(expires.getValue().isAfter(java.time.Instant.now()));
+        assertTrue(expires.getValue().isBefore(java.time.Instant.now().plusSeconds(601)));
     }
 
     @Test

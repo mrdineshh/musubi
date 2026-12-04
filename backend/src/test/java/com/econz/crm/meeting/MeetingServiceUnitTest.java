@@ -135,6 +135,61 @@ public class MeetingServiceUnitTest {
                 .build();
     }
 
+    // ─── Who may create a meeting, and against which records ─────────────────────────────────────────────
+
+    private MeetingCreateRequest meetingFor(AssociationRef... refs) {
+        return MeetingCreateRequest.builder()
+                .googleAccessToken("a-google-token")   // so that Google WOULD be called if nothing stopped it
+                .title("Demo").startTime(Instant.now()).endTime(Instant.now().plus(1, ChronoUnit.HOURS)).timeZone("UTC")
+                .attendees(List.of(new MeetingCreateRequest.AttendeeRequest("john@customer.com", "John", AttendeeType.REQUIRED)))
+                .associations(List.of(refs))
+                .build();
+    }
+
+    private static AssociationRef assoc(ObjectType type, UUID id) {
+        return AssociationRef.builder().objectType(type).recordId(id).build();
+    }
+
+    @Test
+    @DisplayName("create - a person without the activity right cannot create a meeting, and nothing is sent to Google or saved")
+    void createNeedsTheActivityRight() {
+        doThrow(new ForbiddenException("no right")).when(rbacService).requirePermission(testUser, "activity.create");
+
+        assertThrows(ForbiddenException.class, () -> meetingService.create(meetingFor(), testUser));
+
+        verifyNoInteractions(googleCalendarService, recordGate);
+        verify(activityRepository, never()).saveAndFlush(any());
+        verify(meetingRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("create - a meeting on a record the person may not work on is refused BEFORE any invitation goes out")
+    void createRefusedForARecordTheUserCannotWorkOn() {
+        UUID contactId = UUID.randomUUID();
+        doThrow(new ForbiddenException("no access")).when(recordGate).requireRecord(testUser, "CONTACT", contactId);
+
+        assertThrows(ForbiddenException.class, () -> meetingService.create(meetingFor(assoc(ObjectType.CONTACT, contactId)), testUser));
+
+        verifyNoInteractions(googleCalendarService);
+        verify(activityRepository, never()).saveAndFlush(any());
+        verify(meetingRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("create - every contact, company and deal the meeting is attached to is checked")
+    void createChecksEveryRecord() {
+        UUID contactId = UUID.randomUUID(), companyId = UUID.randomUUID(), dealId = UUID.randomUUID();
+        lenient().doThrow(new ForbiddenException("no access")).when(recordGate).requireRecord(testUser, "DEAL", dealId);
+
+        assertThrows(ForbiddenException.class, () -> meetingService.create(
+                meetingFor(assoc(ObjectType.CONTACT, contactId), assoc(ObjectType.COMPANY, companyId), assoc(ObjectType.DEAL, dealId)), testUser));
+
+        verify(recordGate).requireRecord(testUser, "CONTACT", contactId);
+        verify(recordGate).requireRecord(testUser, "COMPANY", companyId);
+        verify(recordGate).requireRecord(testUser, "DEAL", dealId);
+        verifyNoInteractions(googleCalendarService);
+    }
+
     @Test
     @DisplayName("create - creates Activity, Meeting, resolves attendees, creates Contact association, and appends Outbox event")
     void testCreateMeeting() {

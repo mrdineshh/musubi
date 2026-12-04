@@ -26,7 +26,8 @@ import java.util.UUID;
  *  3. {@link #handleCallback} — the code is exchanged for tokens, validated (right Google account, all scopes)
  *     and stored encrypted; the Gmail watch and Calendar sync are then started in the background.
  *
- * The OAuth "state" parameter is stateless: userId + expiry + nonce, signed with HMAC-SHA256.
+ * The OAuth "state" parameter is userId + expiry + nonce, signed with HMAC-SHA256, and works once: the nonce is
+ * recorded when Google sends the browser back ({@link OAuthStateUse}).
  */
 @Service
 @RequiredArgsConstructor
@@ -41,6 +42,7 @@ public class GoogleOAuthService {
     private final GoogleTokenService tokenService;
     private final GoogleConnectionService connectionService;
     private final UserRepository userRepository;
+    private final OAuthStateUse stateUse;
 
     private final SecureRandom random = new SecureRandom();
 
@@ -81,10 +83,16 @@ public class GoogleOAuthService {
         if (code == null || code.isBlank() || state == null || state.isBlank()) {
             return CallbackResult.failure("invalid_request");
         }
-        UUID userId = verifyState(state);
-        if (userId == null) {
+        State verified = readState(state);
+        if (verified == null) {
             return CallbackResult.failure("invalid_state");
         }
+        // A state that has already come back once is refused, even though it is still signed and unexpired.
+        if (!stateUse.claim(verified.nonce(), Instant.ofEpochSecond(verified.expiresAt()))) {
+            log.warn("[GoogleOAuthService] A sign-in state was used a second time");
+            return CallbackResult.failure("invalid_state");
+        }
+        UUID userId = verified.userId();
         User user = userRepository.findById(userId).orElse(null);
         if (user == null || !user.isActive()) {
             return CallbackResult.failure("user_not_found");
@@ -137,8 +145,15 @@ public class GoogleOAuthService {
         return body + "." + hmac(body);
     }
 
+    private record State(UUID userId, long expiresAt, String nonce) {}
+
     /** @return the user id if the state is authentic and unexpired, otherwise null */
     UUID verifyState(String state) {
+        State s = readState(state);
+        return s == null ? null : s.userId();
+    }
+
+    private State readState(String state) {
         try {
             int dot = state.lastIndexOf('.');
             if (dot <= 0) return null;
@@ -150,8 +165,9 @@ public class GoogleOAuthService {
             String payload = new String(Base64.getUrlDecoder().decode(body), StandardCharsets.UTF_8);
             String[] parts = payload.split("\\.");
             if (parts.length != 3) return null;
-            if (Instant.now().getEpochSecond() > Long.parseLong(parts[1])) return null;
-            return UUID.fromString(parts[0]);
+            long exp = Long.parseLong(parts[1]);
+            if (Instant.now().getEpochSecond() > exp) return null;
+            return new State(UUID.fromString(parts[0]), exp, parts[2]);
         } catch (Exception e) {
             return null;
         }
