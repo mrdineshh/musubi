@@ -242,11 +242,11 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       errors in 5 minutes, p95 latency above 5 s for 10 minutes, backend crashed or failed a health probe, a Cloud Scheduler job
       failed, database disk above 85 %, database CPU above 90 % for 15 minutes. Where to look: Google Cloud console > Monitoring >
       Alerting. To add a second address or a phone/Chat channel: Alerting > Edit notification channels, then add it to the policies.
-- [ ] Alert follow-ups: send a test notification once (Monitoring > Alerting > Notification channels > Musubi alerts > Send test), and
+- [x] Alert follow-ups (test email received 2026-12-03): send a test notification once (Monitoring > Alerting > Notification channels > Musubi alerts > Send test), and
       tune the thresholds after a week of real use if they are too noisy or too quiet.
 - [x] **Audit log retention: 12 months** (deployed 2026-11-30). The hourly `contract-reminders` job deletes older entries and logs
       `AUDIT_LOG_PURGED`; change with `AUDIT_RETENTION_MONTHS` (0 keeps everything). Nothing is that old yet (oldest 2026-10-16).
-- [ ] **Automatic bug finding, phase 1: DEPLOYED 2026-11-30** (V80 `system_issues`). Errors, failed jobs, Google and
+- [x] **Automatic bug finding, phase 1: DEPLOYED 2026-11-30** (phases 2 and 3 live 2026-12-03; checked 2026-12-04) (V80 `system_issues`). Errors, failed jobs, Google and
       assistant failures (including quietly handled ones), 5xx and 10 s+ requests, web crashes and unanswered or 15 s+ requests are
       grouped into issues on Bugs > **Auto-detected** (Super Admins only; Resolve, Ignore, Reopen, Copy; reopens if seen again; removed
       after 90 days). Free text (log values, our own error messages, browser errors) is reduced to status codes and known technical words (`IssueSanitizer`).
