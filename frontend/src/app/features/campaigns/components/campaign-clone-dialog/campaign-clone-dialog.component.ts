@@ -49,8 +49,7 @@ import { Campaign, CloneResult } from '../../models/campaign.model';
           </div>
 
           <p class="note">
-            Not copied: the dates, who was sent what, opens, clicks and replies. The copy is a draft owned by you, and the people
-            who send its journey approve it again. Contacts you are not allowed to see are left out.
+            Not copied: dates and results. The copy is your draft, and its sending needs approval again.
           </p>
         </div>
 

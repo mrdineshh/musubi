@@ -29,6 +29,18 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 - [x] **Reminder:** give a draft a start date at least two days ahead, then leave it unscheduled: the day before it, between 9:00 and 9:15 IST,
       its owner gets one in-app notification (no email).
 
+**Round 2026-12-04b (on `dev`, NOT yet released; to test after the release)**
+- [ ] Record Visibility: a person waiting for a role shows "View only, awaiting a role" and its own note (full view, cannot change anything),
+      no longer the administrators' wording. Access itself is unchanged (intended).
+- [ ] Permissions > People: people waiting for a role are no longer listed; only people with a role can be selected.
+- [ ] Audit log: the table fills the page width.
+- [ ] In-memory cache: going back to a list, record, contract, dashboard or saved report is instant. Memory only, cleared on sign-out, on any
+      change made in this browser, and on any change reported by the live-updates feed (others' edits); records live 3 minutes at most.
+      Campaigns, mail, calendar, notifications, permissions, audit logs and bugs are never cached. Check that another person's edit still
+      shows up within a few seconds.
+- [ ] Contracts and campaigns: about 55 subtitles, hints and notes shortened to what the user needs (no flow changes).
+- [ ] Calendar: reconnecting Google no longer logs "Failed to stop watch channel" (commit 7f8db59, image rel-20261204-4 built, not deployed).
+
 **Next**
 - [ ] **Import the last 12 months of mail and meetings when someone connects Google** (planned 2026-12-02, NOT started; waiting for the
       user's yes and three answers, section 7). Today only mail and events from the moment of connecting are tracked.

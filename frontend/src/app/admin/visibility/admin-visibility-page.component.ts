@@ -126,7 +126,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                   <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                 </svg>
-                <span>{{ selectedUser()?.roleName === 'MARKETING' ? 'Sees All Companies & Contacts' : (isRevOps(selectedUser()?.roleName) ? 'Sees All Records' : 'Full System Access') }}</span>
+                <span>{{ !selectedUser()?.roleName ? 'View only, awaiting a role' : (selectedUser()?.roleName === 'MARKETING' ? 'Sees All Companies & Contacts' : (isRevOps(selectedUser()?.roleName) ? 'Sees All Records' : 'Full System Access')) }}</span>
               </div>
             </div>
 
@@ -145,6 +145,10 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
                   </svg>
                 </div>
                 <div class="notice-text">
+                  <ng-container *ngIf="!selectedUser()?.roleName">
+                    <h4>Waiting for a role: view only</h4>
+                    <p>Until an admin assigns a role, this person can view all records but cannot create, edit or delete anything.</p>
+                  </ng-container>
                   <ng-container *ngIf="isRevOps(selectedUser()?.roleName)">
                     <h4>RevOps sees every company, contact and deal</h4>
                     <p>
@@ -160,7 +164,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
                     </p>
                   </ng-container>
                   <ng-template #adminNotice>
-                    <ng-container *ngIf="!isRevOps(selectedUser()?.roleName)">
+                    <ng-container *ngIf="selectedUser()?.roleName && !isRevOps(selectedUser()?.roleName)">
                     <h4>Administrative Unrestricted Access</h4>
                     <p>
                       Administrators and Super Administrators permanently have visibility into all records across the CRM.
@@ -1120,7 +1124,7 @@ export class AdminVisibilityPageComponent implements OnInit {
   // ─── Visual Helpers ─────────────────────────────────────────────────────────
 
   formatRoleName(roleName?: string | null): string {
-    if (!roleName) return 'User';
+    if (!roleName) return 'Awaiting role';
     switch (roleName) {
       case 'SUPER_ADMIN': return 'Super Admin';
       case 'ADMIN': return 'Admin';

@@ -53,8 +53,7 @@ const STATUS_LABELS: Record<ImportRowStatus, string> = {
         <pre>First name,Last name,Email
 Asha,Rao,asha&#64;example.com</pre>
         <button type="button" class="link" (click)="downloadTemplate()">Download a template</button>
-        <p class="note">These people are added to this campaign only. They are not created as CRM contacts. Every address is checked for typos
-          and for a domain that can receive email before anything is added.</p>
+        <p class="note">Added to this campaign only, not as CRM contacts. Addresses are checked before they are added.</p>
       </div>
     </div>
 
@@ -109,7 +108,7 @@ Asha,Rao,asha&#64;example.com</pre>
                       (pageChange)="page.set($event)"></crm-pagination>
 
       <div class="foot">
-        <span class="muted" *ngIf="attentionCount() > 0">Rows that need attention are left out. Fix the file and upload it again, or accept the suggested fixes.</span>
+        <span class="muted" *ngIf="attentionCount() > 0">Rows with problems are left out. Accept the suggested fixes or upload a corrected file.</span>
         <button type="button" class="btn btn-primary" [disabled]="toAdd().length === 0 || saving()" (click)="add()">
           {{ saving() ? 'Adding…' : 'Add ' + toAdd().length + ' ' + (toAdd().length === 1 ? 'person' : 'people') }}
         </button>

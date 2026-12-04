@@ -36,7 +36,7 @@ import { indiaDay } from './journey-live';
       <p class="warn" role="alert" *ngIf="runsPastEnd">
         <b>The journey is longer than the campaign.</b>
         It can run until {{ finishDay | crmDate }}, but the campaign ends on {{ campaign.endDate | crmDate }}.
-        Emails not sent by then are never sent. Choose a later end date, or shorten the waits that nobody has reached.
+        Later emails won't be sent. Move the end date or shorten the waits.
       </p>
     </article>
   `,

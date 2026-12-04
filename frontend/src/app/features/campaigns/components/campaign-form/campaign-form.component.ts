@@ -23,7 +23,7 @@ const GOAL_IDEAS = ['Book product demos', 'Grow webinar sign-ups', 'Re-engage co
           <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
           <div class="rf-section-text">
             <h4 class="rf-section-title">Campaign basics</h4>
-            <p class="rf-section-sub">A clear name and goal help the team know what this campaign is for</p>
+            <p class="rf-section-sub">What this campaign is for</p>
           </div>
         </header>
         <div class="form-grid">
@@ -60,7 +60,7 @@ const GOAL_IDEAS = ['Book product demos', 'Grow webinar sign-ups', 'Re-engage co
           <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
           <div class="rf-section-text">
             <h4 class="rf-section-title">Schedule</h4>
-            <p class="rf-section-sub">Optional. A scheduled campaign starts by itself on the start date at 9:00 AM India time, and ends after the end date</p>
+            <p class="rf-section-sub">Optional. A scheduled campaign starts at 9:00 AM IST on the start date.</p>
           </div>
           <span class="cf-badge" *ngIf="runDays() as d">{{ d }} {{ d === 1 ? 'day' : 'days' }}</span>
         </header>
@@ -82,7 +82,7 @@ const GOAL_IDEAS = ['Book product demos', 'Grow webinar sign-ups', 'Re-engage co
           <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
           <div class="rf-section-text">
             <h4 class="rf-section-title">Owner &amp; sender</h4>
-            <p class="rf-section-sub">The owner runs the campaign and its emails are sent from their Gmail</p>
+            <p class="rf-section-sub">Emails are sent from the owner's Gmail</p>
           </div>
         </header>
         <div class="form-grid">

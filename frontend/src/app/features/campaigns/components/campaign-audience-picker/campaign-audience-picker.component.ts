@@ -85,7 +85,7 @@ import { CampaignAudienceImportComponent } from '../campaign-audience-import/cam
             </crm-pagination>
 
             <div class="confirm-all" *ngIf="confirmAll()">
-              <span>Add all <b>{{ totalElements() }}</b> contacts in this list to the campaign? Contacts without an email address, and people already in it, are skipped.</span>
+              <span>Add all <b>{{ totalElements() }}</b> contacts in this list to the campaign? People without an email, or already added, are skipped.</span>
               <span class="confirm-btns">
                 <button type="button" class="btn btn-secondary" (click)="confirmAll.set(false)" [disabled]="busy">No</button>
                 <button type="button" class="btn btn-primary" (click)="addAll()" [disabled]="busy">{{ busy ? 'Adding…' : 'Yes, add all' }}</button>

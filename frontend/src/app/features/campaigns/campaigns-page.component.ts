@@ -48,7 +48,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       <header class="head fade-up">
         <div>
           <h1 class="title">Campaigns</h1>
-          <p class="subtitle">Plan email campaigns, build their audience and watch the engagement come in.</p>
+          <p class="subtitle">Plan, send and track email campaigns.</p>
         </div>
         <button class="cmp-btn cmp-btn--primary" *ngIf="rbac.can('campaign.create')" (click)="openCreateModal()" id="btn-create-campaign">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>

@@ -2,6 +2,7 @@ import { DestroyRef, Injectable, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subject, Subscription, filter, map, debounceTime, buffer } from 'rxjs';
 import { ApiClientService, ApiResponse } from './api/api-client.service';
+import { clearLocalCache } from './local-cache.interceptor';
 
 export type LiveRecordType = 'COMPANY' | 'CONTACT' | 'DEAL' | 'CONTRACT' | 'CAMPAIGN'
   | 'USER' | 'ROLE' | 'TEAM' | 'BUG' | 'PROPERTY' | 'CATALOG' | 'TEMPLATE' | 'NOTIFICATION' | 'AUDIT';
@@ -92,7 +93,11 @@ export class LiveUpdatesService {
           const fresh = (page.changes || []).filter(c => !this.seen.has(c.id));
           fresh.forEach(c => this.seen.add(c.id));
           this.trimSeen();
-          if (fresh.length > 0 || page.overflow) this.batches.next({ changes: fresh, overflow: !!page.overflow });
+          if (fresh.length > 0 || page.overflow) {
+            // Someone changed something: drop the in-memory cache first, so the pages reloading now get fresh data.
+            clearLocalCache();
+            this.batches.next({ changes: fresh, overflow: !!page.overflow });
+          }
         },
         error: () => done()
       });

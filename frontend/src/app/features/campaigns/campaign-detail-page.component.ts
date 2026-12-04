@@ -148,7 +148,7 @@ interface FunnelRow {
           <span class="gw-text">
             <strong>Your Google connection needs attention.</strong>
             {{ google.status()?.reauthRequired ? google.attentionMessage() : (sendingStatus()?.googleProblem || 'Google is not connected.') }}
-            Campaign emails are held until you reconnect.
+            Emails are on hold until you reconnect.
           </span>
           <button class="cmp-btn cmp-btn--sm gw-btn" (click)="google.connect()" [disabled]="google.connecting()">
             {{ google.connecting() ? 'Opening Google…' : 'Reconnect Google' }}
@@ -361,7 +361,7 @@ interface FunnelRow {
             <div class="cmp-empty" *ngIf="!audienceLoading() && audience().length === 0">
               <svg width="72" height="72" viewBox="0 0 84 84" fill="none" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="var(--primary-50)"/><circle cx="34" cy="34" r="8" fill="var(--bg-surface)" stroke="var(--primary-200)" stroke-width="2"/><path d="M20 62c0-8 6-14 14-14s14 6 14 14" stroke="var(--brand-text)" stroke-width="2.4" stroke-linecap="round"/><circle cx="54" cy="36" r="6" fill="var(--bg-surface)" stroke="var(--primary-200)" stroke-width="2"/><path d="M50 50c8-1 14 4 14 12" stroke="var(--brand-text)" stroke-width="2.4" stroke-linecap="round"/></svg>
               <h3 class="cmp-empty-title">No one in this campaign yet</h3>
-              <p class="cmp-empty-text">Add CRM contacts, or upload a CSV of the people who should receive these emails.</p>
+              <p class="cmp-empty-text">Add CRM contacts or upload a CSV.</p>
               <button class="cmp-btn cmp-btn--primary" *ngIf="c.canEdit && editable(c)" (click)="showPicker.set(true)">Add people</button>
             </div>
           </article>
@@ -425,7 +425,7 @@ interface FunnelRow {
             <div class="cmp-empty">
               <svg width="72" height="72" viewBox="0 0 84 84" fill="none" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="var(--primary-50)"/><rect x="20" y="27" width="44" height="30" rx="6" fill="var(--bg-surface)" stroke="var(--primary-200)" stroke-width="2"/><path d="m22 31 20 14 20-14" stroke="var(--brand-text)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <h3 class="cmp-empty-title">No emails yet</h3>
-              <p class="cmp-empty-text">Paste a finished HTML design from your design tool, or write a simple message. You can arrange the emails in a journey afterwards.</p>
+              <p class="cmp-empty-text">Paste an HTML design or write a simple message.</p>
               <div class="empty-actions" *ngIf="c.canEdit && editable(c)">
                 <button class="cmp-btn cmp-btn--primary" (click)="openEmailForm(null, 'HTML')">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>
@@ -445,7 +445,7 @@ interface FunnelRow {
           <article class="cmp-card pad approval" *ngIf="journeyView()?.senders?.length">
             <div class="ap-head">
               <span class="ap-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
-              <div><h3 class="cmp-card-title">Sending approval</h3><p class="cmp-card-sub">The journey emails from the owner's own Gmail without anyone pressing Send. The owner approves this once; until then the campaign cannot be activated or scheduled.</p></div>
+              <div><h3 class="cmp-card-title">Sending approval</h3><p class="cmp-card-sub">The journey sends from the owner's Gmail automatically. The owner approves this once before the campaign can start.</p></div>
             </div>
             <div class="ap-rows">
               <div *ngFor="let s of journeyView()!.senders" class="ap-row">
@@ -633,7 +633,7 @@ interface FunnelRow {
             </article>
 
             <p class="foot">
-              Figures count people, not events. Opens are approximate: some mail apps load images in advance and others block them, and a click counts as an open. Bounces are not tracked yet, so there is no delivered figure.
+              Figures count people. Opens are approximate.
             </p>
           </ng-container>
         </div>

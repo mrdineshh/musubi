@@ -51,8 +51,7 @@ interface FamilyEdit { id: string | null; categoryId: string; name: string; acti
       <header class="head">
         <div>
           <h1 class="title">Products &amp; rates</h1>
-          <p class="subtitle">The catalogue orders are built from, the partner discount per deal type, and exchange rates.
-            Changes apply to contracts made or edited afterwards; contracts already out keep their values.</p>
+          <p class="subtitle">Products, deal-type discounts and exchange rates. Changes apply to new and edited contracts.</p>
         </div>
       </header>
 
@@ -69,11 +68,11 @@ interface FamilyEdit { id: string | null; categoryId: string; name: string; acti
           <label class="chk"><input type="checkbox" [checked]="priceNotice().needsUpdate" (change)="setPriceNotice($any($event.target).checked)"
             [disabled]="busy()" id="pr-price-notice" /> <strong>Prices need updating</strong></label>
           <span class="notice-text">{{ priceNotice().needsUpdate
-            ? 'On: people creating an order see a notice that the prices may be out of date. Turn this off when you have updated them.'
-            : 'Off: no notice is shown. Turn this on when the prices must be reviewed.' }}</span>
+            ? 'On: orders show that prices may be out of date. Turn off once updated.'
+            : 'Off: no notice on orders.' }}</span>
           <span class="notice-when" *ngIf="priceNotice().changedAt">Last changed by {{ priceNotice().changedByName || 'an administrator' }}, {{ priceNotice().changedAt | crmDate: 'datetime' }}</span>
         </div>
-        <p class="sample" id="price-notice-note" *ngIf="!canManage() && priceNotice().needsUpdate"><strong>Prices are due for an update.</strong> The list prices here may be out of date. Contact your administrator before relying on them.</p>
+        <p class="sample" id="price-notice-note" *ngIf="!canManage() && priceNotice().needsUpdate"><strong>Prices are due for an update.</strong> Contact your administrator if unsure.</p>
 
         <div class="crumbs" aria-label="Where you are">
           <button type="button" class="crumb" (click)="openCategory(null)" [class.here]="!category()">Catalogue</button>
@@ -180,7 +179,7 @@ interface FamilyEdit { id: string | null; categoryId: string; name: string; acti
       <!-- ═══ Deal types ═══ -->
       <section *ngIf="tab() === 'deal-types'" class="cmp-card panel">
         <h2 class="level-title">Deal types and partner discount</h2>
-        <p class="level-sub">The percentage a deal type takes off the list price, for products where the partner discount applies.</p>
+        <p class="level-sub">Discount off the list price for each deal type.</p>
         <div class="dt-row" *ngFor="let t of dealTypes()">
           <strong class="dt-name">{{ t.label }}</strong>
           <label class="pct"><input class="cmp-input" type="number" min="0" max="100" step="any" [(ngModel)]="t.partnerDiscount" [id]="'rate-' + t.code" [disabled]="!canManage()" /><span>%</span></label>
@@ -193,7 +192,7 @@ interface FamilyEdit { id: string | null; categoryId: string; name: string; acti
       <section *ngIf="tab() === 'rates'" class="cmp-card panel" id="exchange-rates">
         <div class="level-head">
           <div><h2 class="level-title">Exchange rates to INR</h2>
-            <p class="level-sub">Refreshed once a day. A rate set by hand stays until switched back to automatic. A contract keeps the rate of the day it was completed.</p></div>
+            <p class="level-sub">Updated daily. A rate set by hand stays until you switch it back.</p></div>
           <button class="cmp-btn" *ngIf="canManage()" (click)="refreshRates()" [disabled]="busy()" id="fx-refresh">Refresh now</button>
         </div>
         <div class="fx-grid">
@@ -259,7 +258,7 @@ interface FamilyEdit { id: string | null; categoryId: string; name: string; acti
 
             <div class="crm-form-section">
               <div class="crm-section-header"><span class="crm-section-title">List prices</span><span class="crm-section-line"></span></div>
-              <p class="form-hint">Per unit, for each plan the SKU is sold on. Empty means the SKU is not sold on that plan.</p>
+              <p class="form-hint">Per unit. Leave empty if not sold on that plan.</p>
               <div class="grid-wrap">
                 <table class="pgrid">
                   <thead><tr><th>Plan</th><th *ngFor="let cur of currencies">{{ cur }}</th></tr></thead>
@@ -315,7 +314,7 @@ interface FamilyEdit { id: string | null; categoryId: string; name: string; acti
             <div class="form-group form-group--full">
               <label class="form-label" for="cat-annex">Agreement annexures</label>
               <textarea class="input mono" rows="10" [(ngModel)]="c.annexureText" placeholder="Nothing is added to the agreement for these products" id="cat-annex"></textarea>
-              <span class="form-hint">Added to an order agreement for each category on the order, in the template language (### headings, links...). Google Workspace adds its support guidelines, SLA, terms and features.</span>
+              <span class="form-hint">Added to order agreements for this category (template language).</span>
             </div>
           </div>
         </div>

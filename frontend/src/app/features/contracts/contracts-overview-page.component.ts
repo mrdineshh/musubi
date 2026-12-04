@@ -57,7 +57,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
             <span class="it-turn" *ngIf="yourTurn(c) as turn">{{ turn }}</span>
             <ctr-status-pill [status]="c.status" />
           </a>
-          <p class="muted" *ngIf="!inProgress().length && !loading()">Nothing is in progress. Contracts that are not completed yet show here.</p>
+          <p class="muted" *ngIf="!inProgress().length && !loading()">Nothing in progress.</p>
           </div>
         </section>
 

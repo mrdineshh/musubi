@@ -53,8 +53,7 @@ type Tab = 'comments' | 'wording';
 
       <div class="confirm cmp-card" *ngIf="confirm() === 'send'">
         <strong>Send it back to {{ r.customerName }} unchanged?</strong>
-        <p class="muted">They get a new link to read your replies, and can sign or comment again. The agreement stays exactly as it is,
-          already signed by Econz. Internal notes are never shown to them.</p>
+        <p class="muted">They get a new link to see your replies and sign. Internal notes stay hidden.</p>
         <p class="warn-line" *ngIf="unanswered() > 0">{{ unanswered() }} of the customer's comments {{ unanswered() === 1 ? 'has' : 'have' }} no reply from Econz yet.</p>
         <div class="row-actions">
           <button class="cmp-btn" (click)="confirm.set(null)">Back</button>
@@ -63,8 +62,7 @@ type Tab = 'comments' | 'wording';
       </div>
       <div class="confirm cmp-card" *ngIf="confirm() === 'revise'">
         <strong>Reopen the contract to change it?</strong>
-        <p class="muted">It goes back to Draft. Change its details on the contract page, or its wording on the Wording tab here. Then it is approved
-          and signed by Econz again before it goes back to the customer as a revised version. The comments stay.</p>
+        <p class="muted">It goes back to Draft for changes, then is approved and signed again before it returns to the customer.</p>
         <div class="row-actions">
           <button class="cmp-btn" (click)="confirm.set(null)">Back</button>
           <button class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="revise(r)" id="btn-confirm-revise">Reopen it</button>
@@ -72,8 +70,7 @@ type Tab = 'comments' | 'wording';
       </div>
 
       <div class="banner cmp-card banner--review" *ngIf="r.status === 'CHANGES_REQUESTED'">
-        <strong>The customer sent this back with comments.</strong> Reply to each one, resolve what is settled, and add internal notes for your team.
-        Then send it back unchanged, or reopen it to make changes.
+        <strong>The customer sent this back with comments.</strong> Reply, resolve or add internal notes, then send it back or reopen it.
       </div>
       <div class="banner cmp-card" *ngIf="r.status === 'DRAFT' && r.round > 0">
         <strong>Being revised after the customer's comments.</strong> Change the details on the
@@ -97,7 +94,7 @@ type Tab = 'comments' | 'wording';
         <div class="cmp-card w-head">
           <div>
             <div class="w-title">{{ r.ownWording ? 'This contract has its own wording' : 'This contract uses its template\\'s wording' }}</div>
-            <div class="muted small">Template: {{ r.templateName || 'the default' }}. Changes here apply to this contract only; the template stays as it is.</div>
+            <div class="muted small">Template: {{ r.templateName || 'the default' }}. Changes apply to this contract only.</div>
             <div class="muted small" *ngIf="!r.canEditWording">{{ r.status === 'DRAFT' || r.status === 'REJECTED' ? 'Only RevOps can change a contract\\'s wording.' : 'The wording can be changed while the contract is a draft. Reopen it first.' }}</div>
           </div>
           <div class="w-actions">
@@ -118,7 +115,7 @@ type Tab = 'comments' | 'wording';
 
           <aside class="cmp-card w-versions">
             <h3 class="w-h">Versions</h3>
-            <p class="muted small" *ngIf="!r.wordingVersions.length">None yet. The first save keeps the template's text as version 1, so changes can be compared.</p>
+            <p class="muted small" *ngIf="!r.wordingVersions.length">None yet.</p>
             <div class="v" *ngFor="let v of r.wordingVersions; let first = first" [class.on]="viewing()?.id === v.id" (click)="viewing.set(v)">
               <div class="v-top"><strong>Version {{ v.version }}</strong><span class="cmp-chip" *ngIf="first">Current</span></div>
               <div class="muted small">{{ v.createdAt | crmDate: 'datetime' }}{{ v.createdBy ? ' · ' + v.createdBy : '' }}</div>

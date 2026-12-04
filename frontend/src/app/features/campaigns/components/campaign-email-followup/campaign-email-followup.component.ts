@@ -68,7 +68,7 @@ import { EMAIL_SEGMENTS, EmailSegment, SEGMENT_TO_API, inEmailSegment } from '..
               <button type="button" class="link" (click)="leaveAllOut()">Untick everyone</button>
             </div>
           </div>
-          <p class="note">People who unsubscribed are never added, because they can never be emailed. CRM contacts stay contacts, and people you uploaded stay uploaded people.</p>
+          <p class="note">People who unsubscribed are left out.</p>
         </div>
 
         <div class="crm-modal-footer">

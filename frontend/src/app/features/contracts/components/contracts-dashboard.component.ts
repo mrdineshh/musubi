@@ -57,7 +57,7 @@ const MIX_COLOURS = ['var(--viz-blue)', 'var(--viz-cyan)', 'var(--viz-green)', '
       <div class="dash-head">
         <div>
           <h2 class="dash-title">Analytics</h2>
-          <p class="dash-sub">In INR, over the orders you can see. ARR is the annual value of completed orders that are running today.</p>
+          <p class="dash-sub">In INR, for the orders you can see.</p>
         </div>
         <label class="region">
           <span class="lbl">Region</span>

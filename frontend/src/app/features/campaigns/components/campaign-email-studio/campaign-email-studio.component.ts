@@ -54,7 +54,7 @@ interface AttachedRow {
         <header class="head">
           <div>
             <h2 class="title">{{ initialData ? 'Edit email' : 'New email' }}</h2>
-            <p class="sub">Write it here, or paste a finished HTML design. Check it, send yourself a test, then save.</p>
+            <p class="sub">Write it here or paste an HTML design.</p>
           </div>
           <button type="button" class="x" (click)="requestClose()" aria-label="Close">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -72,7 +72,7 @@ interface AttachedRow {
           </label>
           <div class="f f--sender">
             <span>Sent from</span>
-            <div class="cmp-input" style="display:flex;align-items:center;min-height:38px;color:var(--c-muted)" title="Every email of a campaign is sent from the campaign owner's own Gmail, and replies come back to it.">
+            <div class="cmp-input" style="display:flex;align-items:center;min-height:38px;color:var(--c-muted)" title="Sent from the owner's Gmail; replies go back to it.">
               {{ ownerName || 'The campaign owner' }}'s Gmail
             </div>
           </div>
@@ -91,7 +91,7 @@ interface AttachedRow {
             <span class="seg-ink" [style.transform]="mode() === 'HTML' ? 'translateX(100%)' : 'translateX(0)'"></span>
           </div>
           <p class="mode-hint" *ngIf="mode() === 'RICH_TEXT'">A simple message with text, links and a few images.</p>
-          <p class="mode-hint" *ngIf="mode() === 'HTML'">For designed emails: paste the HTML from your design tool, or upload the .html file. It is sent exactly as designed.</p>
+          <p class="mode-hint" *ngIf="mode() === 'HTML'">Paste the HTML from your design tool, or upload an .html file.</p>
         </section>
 
         <section class="work">

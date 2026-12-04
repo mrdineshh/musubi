@@ -129,7 +129,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
         <div>
           <a class="back" [routerLink]="editingId ? ['/contracts', editingId] : ['/contracts', f.kind === 'ORDER' ? 'orders' : 'ndas']">← Back</a>
           <h1 class="title">{{ editingId ? 'Edit ' : 'New ' }}{{ f.kind === 'NDA' ? 'NDA' : 'order' }}</h1>
-          <p class="subtitle">Saved as a draft. Fields marked <span class="req">*</span> are required: every field of a section must be filled before the next one opens, and all of them before it can be sent for approval from the contract page.</p>
+          <p class="subtitle">Saved as a draft. Fields marked <span class="req">*</span> are required.</p>
         </div>
         <div class="deal-total" *ngIf="f.kind === 'ORDER' && step() === 2">
           <span>Total deal value (ACV)</span>
@@ -143,7 +143,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
       </div>
 
       <div class="banner banner--info cmp-card" *ngIf="renewalLocked()" id="ctr-renewal-lock" role="status">
-        <strong>This is a renewal.</strong> Its products, domains, plans and dates are fixed. You can change the quantity and the prices, remove a product the customer is not renewing, or choose whether a product renews again. New products belong in a new deal.
+        <strong>This is a renewal.</strong> Products, domains, plans and dates are fixed. You can change quantities and prices or remove products. New products need a new deal.
       </div>
 
       <div class="banner banner--warn cmp-card" *ngIf="managerWarning() as w" id="ctr-manager-warning"><strong>No manager to approve first.</strong> {{ w }}</div>
@@ -175,14 +175,14 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
               </ul>
             </div>
           </div>
-          <p class="hint tight" *ngIf="!accountChosen() && !newCustomerOpen()">Start by searching for the customer's account. The customer details then fill in from the company record. A new customer is added as a company first.
+          <p class="hint tight" *ngIf="!accountChosen() && !newCustomerOpen()">Search for the customer's company; their details fill in from it.
             <button type="button" class="newlink" *ngIf="rbac.can('company.create')" (click)="openNewCustomer()" id="ctr-new-customer">+ New company</button></p>
-          <p class="hint tight" *ngIf="accountChosen() && !editingId">Details below come from the company record, so a contract can never differ from it.
+          <p class="hint tight" *ngIf="accountChosen() && !editingId">Details come from the company record.
             <a class="newlink" [routerLink]="['/companies', f.companyId]" target="_blank" rel="noopener">Open the company</a></p>
 
           <div class="newcust cmp-card" *ngIf="newCustomerOpen()">
             <strong>New company</strong>
-            <p class="hint tight">The company is created with its legal and tax details, so contracts for it always match the record.</p>
+            <p class="hint tight">The company is created with these legal and tax details.</p>
             <div class="chips" role="radiogroup" aria-label="Customer's country">
               <button type="button" class="chip" *ngFor="let r of regionChips" [class.on]="f.region === r.value" (click)="setRegion(r.value)" [id]="'ctr-nc-region-' + r.value" role="radio" [attr.aria-checked]="f.region === r.value">{{ r.label }}</button>
             </div>
@@ -256,15 +256,15 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
                 {{ linkedDealName() || 'Open the deal' }}
               </a>
-              <span class="hint tight">This order is linked to the deal above. The deal's stage and amounts update automatically from this order.</span>
+              <span class="hint tight">Linked to the deal above; its stage and amounts follow this order.</span>
             </div>
           </ng-container>
           <ng-template #newDeal>
-            <p class="hint tight">A deal is created with this order. You are its owner, and its stage and amounts follow the contract.</p>
+            <p class="hint tight">A deal is created with this order, owned by you.</p>
             <div class="two">
               <label class="fld"><span class="lbl">Deal name</span>
                 <input class="cmp-input" name="dealName" [ngModel]="dealNameValue()" (ngModelChange)="setDealName($event)" maxlength="255" id="ctr-deal-name" />
-                <span class="hint tight">The same as the contract's name unless you change it. It can be renamed on the deal later.</span>
+                <span class="hint tight">Defaults to the contract name.</span>
               </label>
               <label class="fld"><span class="lbl">Expected close date <b class="req">*</b></span>
                 <crm-date-input class="cmp-input" name="dealClose" [(ngModel)]="f.dealCloseDate" inputId="ctr-deal-close" [class.miss]="isMissing('Expected close date')"></crm-date-input>
@@ -349,8 +349,8 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
         <!-- ═══ Step 2: products (orders) or NDA terms ═══ -->
         <section *ngIf="f.kind === 'ORDER'" [hidden]="step() !== 2">
           <h2 class="step-title">Commercials &amp; SKUs</h2>
-          <p class="sample-note" id="ctr-price-notice" *ngIf="catalog().priceNotice.needsUpdate">The catalogue prices are due for an update and may be out of date. Check them before relying on this order, and contact your administrator if you are unsure.</p>
-          <p class="hint" *ngIf="!skuCount()">The catalogue has no SKUs yet. Someone with contract settings access needs to add them first.</p>
+          <p class="sample-note" id="ctr-price-notice" *ngIf="catalog().priceNotice.needsUpdate">Prices are being updated and may be out of date. Contact your administrator if unsure.</p>
+          <p class="hint" *ngIf="!skuCount()">No products in the catalogue yet. Ask your administrator to add them.</p>
 
           <div class="cmp-card block product" *ngFor="let l of lines; let i = index" [attr.data-line]="i">
             <div class="product-head">
@@ -375,7 +375,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
                 </select>
               </label>
             </div>
-            <p class="note" *ngIf="l.plan === 'ONE_TIME'" [id]="'ctr-onetime-note-' + i">One-time purchase: no renewal deal is created for it, and it is not counted in ARR.</p>
+            <p class="note" *ngIf="l.plan === 'ONE_TIME'" [id]="'ctr-onetime-note-' + i">One-time purchase: no renewal, not counted in ARR.</p>
             <p class="note" *ngIf="l.plan === 'FLEX'">Flex: month to month. An end date is optional.</p>
 
             <div class="sku-row">
@@ -536,7 +536,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
             <option *ngFor="let t of templateOptions()" [value]="t.id">{{ t.name }}{{ t.isDefault ? ' (default)' : '' }}</option>
           </select>
           <p class="hint" *ngIf="chosenTemplate() as t">{{ t.description || 'The document is drawn from this template when the contract is submitted.' }}</p>
-          <p class="hint">The document is made from this template when the contract goes for approval; preview it from the contract page.</p>
+          <p class="hint">Used to make the document when it goes for approval.</p>
         </section>
 
         <section class="cmp-card block" [hidden]="step() !== 3">

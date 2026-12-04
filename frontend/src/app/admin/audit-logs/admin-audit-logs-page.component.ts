@@ -228,7 +228,7 @@ const TYPES: SelectMenuOption[] = [
   `,
   styles: [`
     /* Drawn at 80% like the other modern pages, so every page shares one scale. */
-    .page { padding: 4px 4px 32px; max-width: 1375px; zoom: 0.8; }
+    .page { padding: 4px 4px 32px; zoom: 0.8; }
     .head { margin: 4px 0 16px; }
     .title { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.025em; }
     .sub { margin: 4px 0 0; color: var(--c-muted); font-size: 13.5px; }
@@ -255,7 +255,7 @@ const TYPES: SelectMenuOption[] = [
     .linklike { border: 0; background: transparent; color: var(--c-muted); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: underline; }
 
     .table { padding: 0; overflow: hidden; }
-    .row { display: grid; grid-template-columns: 150px 210px 96px minmax(220px, 1fr) 230px 28px; gap: 14px; align-items: center; padding: 11px 18px; border-bottom: 1px solid var(--c-line-2); }
+    .row { display: grid; grid-template-columns: 150px 210px 96px minmax(220px, 1fr) minmax(230px, .45fr) 28px; gap: 14px; align-items: center; padding: 11px 18px; border-bottom: 1px solid var(--c-line-2); }
     .row:last-child { border-bottom: 0; }
     .row--head { padding-top: 10px; padding-bottom: 10px; background: var(--c-surface-2); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-faint); }
     .row--item { cursor: pointer; transition: background 0.15s; }

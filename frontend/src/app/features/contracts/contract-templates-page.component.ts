@@ -37,8 +37,7 @@ interface NewTemplate { kind: ContractKind; name: string; description: string; c
       <header class="head">
         <div>
           <h1 class="title">Agreement templates</h1>
-          <p class="subtitle">The documents customers sign. Each template has its own versions; a contract keeps the version its first document
-            was made with, so signed agreements never change.</p>
+          <p class="subtitle">The documents customers sign. A contract keeps the version it was made with.</p>
         </div>
         <button class="cmp-btn cmp-btn--primary" (click)="startNew()" id="tpl-new">+ New template</button>
       </header>
@@ -146,7 +145,7 @@ interface NewTemplate { kind: ContractKind; name: string; description: string; c
                     <dt><code>{{ '{{' }}#if x{{ '}}' }}…{{ '{{' }}/if{{ '}}' }}</code></dt><dd>Text only when x has a value; <code>{{ '{{' }}else{{ '}}' }}</code> for the other case</dd>
                     <dt><code>{{ '{{' }}pagebreak{{ '}}' }}</code></dt><dd>New page</dd>
                   </dl>
-                  <p class="guide-note">Names the CRM does not know are refused when saving, so a misspelt field never reaches a customer.</p>
+                  <p class="guide-note">Unknown field names are refused when saving.</p>
                 </aside>
               </div>
             </div>

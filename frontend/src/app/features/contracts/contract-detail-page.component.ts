@@ -93,7 +93,7 @@ const FLOW: ContractStatus[] = [
       </div>
 
       <div class="reject cmp-card" *ngIf="signingOpen() && myDesignation()">
-        <label class="lbl">Sign for Econz as {{ rbac.profile()?.name }}, {{ myDesignation() }}. Your signature, the time and your IP address are recorded. After this the contract can be sent to the customer.</label>
+        <label class="lbl">Sign for Econz as {{ rbac.profile()?.name }}, {{ myDesignation() }}. It can then be sent to the customer.</label>
         <crm-signature-pad [defaultName]="rbac.profile()?.name || ''" (changed)="signature.set($event)"></crm-signature-pad>
         <div class="reject-actions">
           <button class="cmp-btn" (click)="signingOpen.set(false)">Back</button>
@@ -104,12 +104,11 @@ const FLOW: ContractStatus[] = [
       <div class="reject cmp-card" *ngIf="ownToolOpen() && c.canSwitchToOwnTool" id="own-tool-panel">
         <strong>The customer will sign in their own tool</strong>
         <p class="muted small own-text">
-          They get a clean copy (no watermark) already signed by Econz, sign it however they like and send it back. You then upload their signed copy here,
-          which completes the contract. Nobody else has to confirm it.
+          They get a copy signed by Econz to sign their own way. Upload their signed copy here to complete the contract.
           <ng-container *ngIf="c.summary.status === 'SENT_FOR_SIGNATURE'"><strong>The signing link already sent will stop working.</strong></ng-container>
         </p>
         <label class="chk"><input type="checkbox" [(ngModel)]="emailOwnTool" id="own-tool-email" />
-          Email the document to {{ c.summary.signatoryName }} ({{ c.signatoryEmail }}) now. Leave this off to send it yourself from Documents.</label>
+          Email the document to {{ c.summary.signatoryName }} ({{ c.signatoryEmail }}) now. Leave off to send it yourself.</label>
         <div class="reject-actions">
           <button class="cmp-btn" (click)="ownToolOpen.set(false)">Back</button>
           <button class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="switchOwnTool(c)" id="btn-confirm-own-tool">Switch to their own tool</button>
@@ -118,7 +117,7 @@ const FLOW: ContractStatus[] = [
 
       <div class="reject cmp-card own-tool" *ngIf="c.signingMethod === 'EXTERNAL' && c.summary.status === 'SENT_FOR_SIGNATURE'" id="own-tool-waiting">
         <strong>Waiting for the customer's signed copy</strong>
-        <p class="muted small own-text">The customer is signing in their own tool. When they send the signed PDF back, upload it here and the contract is complete.</p>
+        <p class="muted small own-text">The customer is signing in their own tool. Upload the signed PDF here when it comes back.</p>
         <ng-container *ngIf="c.canUploadSignedCopy">
           <input #signedFile type="file" accept="application/pdf,.pdf" class="file" (change)="onSignedFile($event)" id="signed-copy-file" />
           <div class="reject-actions">
@@ -151,8 +150,7 @@ const FLOW: ContractStatus[] = [
       <div class="banner banner--review cmp-card" *ngIf="c.summary.status === 'CHANGES_REQUESTED'" id="ctr-changes-requested">
         <div class="rv-text">
           <strong>{{ c.summary.signatoryName || 'The customer' }} sent this back with comments instead of signing.</strong>
-          Read and answer them on the review page. Then send it back unchanged, or reopen it to make changes
-          (it is approved and signed again before it goes back).
+          Answer them on the review page, then send it back or reopen it for changes.
         </div>
         <a class="cmp-btn cmp-btn--primary" [routerLink]="['/contracts', c.summary.id, 'review']" id="btn-open-review">Read the comments</a>
       </div>
@@ -242,7 +240,7 @@ const FLOW: ContractStatus[] = [
               <div><dt>Margin</dt><dd class="strong">{{ money(c, c.marginAmount) }}</dd></div>
               <div><dt>Margin %</dt><dd class="strong">{{ c.marginPercent !== null ? c.marginPercent + '%' : '—' }}</dd></div>
             </dl>
-            <p class="muted small">Buy price is the list price less the partner discount and the Google discount. It is visible to the people who work on this contract and to approvers.</p>
+            <p class="muted small">Buy price is the list price less the partner and Google discounts.</p>
           </section>
 
           <section class="cmp-card block" *ngIf="c.summary.kind === 'ORDER' && c.summary.status === 'COMPLETED'">

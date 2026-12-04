@@ -83,14 +83,13 @@ const ZOOMS = [0.6, 0.75, 0.9, 1, 1.15, 1.3];
 
       <div class="general" *ngIf="tooLong() as t">
         <div class="general-item general-item--warn" role="alert">
-          This journey takes up to {{ t.needs }} and would run until {{ t.finish | crmDate }}, but the campaign ends on {{ endDate | crmDate }}.
-          Emails not sent by then are never sent.
+          This journey runs until {{ t.finish | crmDate }}, but the campaign ends on {{ endDate | crmDate }}. Later emails won't be sent.
         </div>
       </div>
 
       <div class="general" *ngIf="editable && locked().length">
         <div class="general-item general-item--info">
-          <b>People are on this journey.</b> Steps they have reached are locked (marked with a lock) and stay as they are. You can change or add steps they have not reached yet.
+          <b>People are on this journey.</b> Steps people have reached are locked. You can change or add the others.
         </div>
         <div class="general-item" *ngIf="lockIssue() as issue">{{ issue }}</div>
       </div>

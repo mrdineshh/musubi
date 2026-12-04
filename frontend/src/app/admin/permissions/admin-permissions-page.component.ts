@@ -610,7 +610,8 @@ export class AdminPermissionsPageComponent implements OnInit {
         const rolesList = roles.data || [];
         this.roles.set(rolesList);
         this.allPermissions.set(permissions.data || []);
-        this.users.set(users.data || []);
+        // People still waiting for a role are view-only and have no permissions to change: they are not listed here.
+        this.users.set((users.data || []).filter(u => !!u.roleName));
         const keep = rolesList.find(r => r.id === this.selectedRole()?.id) || rolesList[0];
         if (keep) this.applyRole(keep);
         this.isLoading.set(false);

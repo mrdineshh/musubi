@@ -23,7 +23,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
   template: `
     <div class="page">
       <h1 class="title">Documents</h1>
-      <p class="subtitle">Contract documents, watermarked with their stage until both sides have signed.</p>
+      <p class="subtitle">All contract documents.</p>
       <ctr-subnav />
 
       <section class="toolbar">
