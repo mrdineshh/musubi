@@ -178,6 +178,8 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       token in `sessionStorage`). Since 2026-11-17 the path is SAFE (Google must confirm the token belongs to the user's own
       account, see `GoogleTokenService.belongsToUser`) but it still exists because not every user has connected Google on the
       server. Remove it once everyone has connected (check `user_oauth_tokens` for rows without a refresh token).
+- [ ] **GO-LIVE SESSION (decided 2026-12-04): do these three together, rehearsed first on a throwaway database:** clear the fake data, the baseline
+      `V1` migration (section 4) and the dedicated database user below.
 - [ ] **Database user.** The backend connects as `postgres` (superuser). Create a dedicated user with only the rights the app
       needs (Flyway needs DDL rights, so either a separate migration user or a owner-level app user) and switch `DB_USERNAME`.
       DECIDED 2026-11-23: kept as is for the test users; change before real production use.
