@@ -207,8 +207,12 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       signing page, unsubscribe and the OAuth callback, 1200/min for campaign open/click links (`PublicRateLimiter`,
       `API_RATE_LIMIT_*` settings), on top of the 600/min per signed-in user. Google's pushes are verified by token instead.
       The in-app limit is per Cloud Run instance; an edge rule would add a global cap and block floods before they cost CPU.
-- [ ] In the OAuth consent screen (Google Auth Platform > Data Access) remove any Sheets / Drive scope (`drive.file`, `spreadsheets`); only the user can
-      do this in the console. The Drive and Sheets APIs stay enabled on purpose (decided 2026-12-04; 0 requests in 30 days, Musubi does not use them).
+- [x] Drive / Sheets on the consent screen: LEFT AS IT IS (decided 2026-12-04). Musubi does not ask for them; Google lists `drive.file` only because
+      the sign-in request sets `include_granted_scopes` and the user's account approved it earlier. The Drive and Sheets APIs stay enabled on purpose.
+- [x] Consent screen app name set to **Econz** (2026-12-04, in Google Auth Platform > Branding; the project may serve other Econz tools).
+- [ ] Check single-use sign-in state once on the live site: connect Google, then reopen the callback address (Back button or pasted link); it must be refused
+      with `invalid_state` (deployed 2026-12-04, V83; not yet seen refusing).
+- [ ] Extension 3.8.0 sign-in renewal: leave Gmail open with no Musubi tab for over an hour, then open a conversation; it should renew quietly.
 - [ ] **Know and tell users:** the app asks for `gmail.readonly` and `gmail.send` (whole mailbox, send as the user), so anyone
       who can run the backend or read the database and key can reach connected mailboxes. The tester guide says so.
 - [x] The OAuth consent screen is **Internal** and stays that way (DECIDED 2026-11-23: only Econz members use Musubi).
