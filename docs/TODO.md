@@ -32,7 +32,13 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 **Next**
 - [ ] **Import the last 12 months of mail and meetings when someone connects Google** (planned 2026-12-02, NOT started; waiting for the
       user's yes and three answers, section 7). Today only mail and events from the moment of connecting are tracked.
-- [ ] Automatic bug finding phases 2 and 3 are LIVE (2026-12-03, job `crm-workflow-check` every 15 minutes). Check the Bugs page after a day and tune noisy checks.
+- [x] Automatic bug finding phases 2 and 3 are LIVE (2026-12-03, job `crm-workflow-check` every 15 minutes; runs fine on Spring Boot 4). Bugs page checked
+      2026-12-04, two open issues:
+      - "Emails are waiting to be retried for too long" (last seen 2026-12-03 17:45): the emails parked by the deleted-record bug fixed on 12-03; the
+        check ran about 60 times since without finding it again. Nothing to fix: mark it resolved.
+      - "Failed to stop watch channel" (3 times on 12-04, Google connect callback): reconnecting Google tried to stop the calendar watch that the
+        disconnect had already stopped, and Google answered 404. Harmless (a new watch was created each time). FIXED on `dev` 2026-12-04: a 404
+        when stopping a watch is now logged as "already gone" (info), other failures still warn. Release pending; then mark it resolved.
 
 **Tested by the user 2026-12-01: good**
 - [x] Spring Boot 3.5 upgrade on the live site (merged into `main`); the non-admin linking fix; bug finding; the audit log entries.

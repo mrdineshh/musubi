@@ -418,8 +418,15 @@ public class GoogleCalendarService {
             Channel channel = new Channel().setId(channelId).setResourceId(resourceId);
             service.channels().stop(channel).execute();
             log.info("[GoogleCalendarService] Watch stopped: channelId={}", channelId);
+        } catch (com.google.api.client.http.HttpResponseException e) {
+            // 404: Google no longer knows the channel (already stopped on disconnect, or expired). That is the outcome we want.
+            if (e.getStatusCode() == 404) {
+                log.info("[GoogleCalendarService] Watch channel already gone: channelId={}", channelId);
+            } else {
+                log.warn("[GoogleCalendarService] Failed to stop watch channel {}: {}", channelId, e.getStatusCode());
+            }
         } catch (IOException e) {
-            log.warn("[GoogleCalendarService] Failed to stop watch channel {}: {}", channelId, e.getMessage());
+            log.warn("[GoogleCalendarService] Failed to stop watch channel {}: {}", channelId, e.getClass().getSimpleName());
         }
     }
 
