@@ -51,7 +51,6 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 **Decide**
 - [x] Automatic bug finding (decided 2026-11-30): Super Admins only, no email or other alerts, shown on the Bugs page, kept 90 days,
       assistant questions not recorded.
-- [ ] Get the initial bundle under 700 kB? That needs the app's styles to load after sign-in instead of up front (section 7).
 
 **Next few days (small, in your hands)**
 8. [x] Extension built as a folder (not a zip, decided 2026-11-30): `extension-dist/musubi-extension`, 3.7.3.
@@ -210,8 +209,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [x] Drive / Sheets on the consent screen: LEFT AS IT IS (decided 2026-12-04). Musubi does not ask for them; Google lists `drive.file` only because
       the sign-in request sets `include_granted_scopes` and the user's account approved it earlier. The Drive and Sheets APIs stay enabled on purpose.
 - [x] Consent screen app name set to **Econz** (2026-12-04, in Google Auth Platform > Branding; the project may serve other Econz tools).
-- [ ] Check single-use sign-in state once on the live site: connect Google, then reopen the callback address (Back button or pasted link); it must be refused
-      with `invalid_state` (deployed 2026-12-04, V83; not yet seen refusing).
+- [x] Single-use sign-in state checked on the live site (2026-12-04).
 - [ ] Extension 3.8.0 sign-in renewal: leave Gmail open with no Musubi tab for over an hour, then open a conversation; it should renew quietly.
 - [ ] **Know and tell users:** the app asks for `gmail.readonly` and `gmail.send` (whole mailbox, send as the user), so anyone
       who can run the backend or read the database and key can reach connected mailboxes. The tester guide says so.
@@ -226,7 +224,6 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       Alerting. To add a second address or a phone/Chat channel: Alerting > Edit notification channels, then add it to the policies.
 - [ ] Alert follow-ups: send a test notification once (Monitoring > Alerting > Notification channels > Musubi alerts > Send test), and
       tune the thresholds after a week of real use if they are too noisy or too quiet.
-- [ ] Re-check costs in the billing console once testers use the assistant (Vertex AI is the usage-based part).
 - [x] **Audit log retention: 12 months** (deployed 2026-11-30). The hourly `contract-reminders` job deletes older entries and logs
       `AUDIT_LOG_PURGED`; change with `AUDIT_RETENTION_MONTHS` (0 keeps everything). Nothing is that old yet (oldest 2026-10-16).
 - [ ] **Automatic bug finding, phase 1: DEPLOYED 2026-11-30** (V80 `system_issues`). Errors, failed jobs, Google and
@@ -315,8 +312,8 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       list; Gemini suggesting subject lines in several versions; a conditional check on more than the last email.
 - [ ] Bounce detection (parse mailer-daemon mail in the sender's inbox, or move to a mail provider).
 - [ ] Decide: keep sending through each owner's Gmail, or move campaigns to an email provider (which would also report bounces).
-- [ ] No record of a live test of: the unsubscribe page, stop-on-reply, the daily cap, and a reply from an uploaded (non-contact) person.
-- [ ] A postal address in the email footer (CAN-SPAM; needs the address from Pardhesh).
+- [ ] Put the postal address in the campaign email footer (CAN-SPAM): Ground Floor, No. 58, HM Towers, Brigade Road, Bengaluru, Karnataka 560001
+      (given 2026-12-04; campaign footer only, NOT on the privacy page).
 - [x] Sending is ON in production (decided 2026-11-23, see section 2). Setup notes: `deploy/README.md`. Plan: `Econz_CRM_Campaigns_Email_Plan.docx`.
 
 ## 7. Product: everything else
@@ -344,8 +341,6 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [ ] Email/calendar log noise noted 2026-11-18 (check whether it still happens): dropped client connections logged as errors, a 404
       warning when stopping a calendar watch on reconnect, Gmail watch set up twice per send, three syncs per CRM-created event, a
       page serialisation warning.
-- [x] **Musubi theme redesign 2026-11-23** (in-app colours now follow the logo and login page, Light and Dark; one token file `frontend/src/styles/tokens.css`, dark override files deleted; 0 low-contrast text of 7,138 checked). Rules and rollback: `docs/DESIGN_SYSTEM.md`. Rollback tag `pre-musubi-theme`, frontend revision `00167-vxp`. Lint: `node frontend/scripts/check-colors.js`.
-      **DEPLOYED**: frontend `econz-crm-frontend-00169-hrp` (rel-20261123-3; fixes: neutral modal scrim, emails on white in dark; earlier 00168-96j). Later replaced by the aurora theme (2026-11-24 to 25).
 - [x] **Design step 1 + localhost 2026-11-23**: light = cream + blue + green, dark = lighter navy + blue + green (tokens only). DEPLOYED frontend `00176-nvn` (rollback `00171-hz4`). **Localhost is ON for the UI series**: `cd frontend && npm start` -> http://localhost:4200, /api is proxied to the LIVE backend (same data as musubi.econz.ai; Origin stripped, no CORS change). `localhost` was added to the Firebase authorized domains and the browser API key referrers (`http://localhost:4200/*`). Remove both again when the UI series is finished. `npm run start:local` uses a backend on port 8080 instead (never against the prod DB).
 - [x] **Green accent + mails/sign page/extension 2026-11-23**: logo green is the secondary accent (`--accent*` tokens: header ribbon, active nav, toggles, checkboxes, faint canvas wash; buttons/confirm/delete/status unchanged). Contract mails (`ContractMailer`), the signing page and the Chrome extension (now 3.6.0, zip `extension-dist/musubi-extension-3.6.0.zip`; testers must reload/replace it) use the Musubi palette. DEPLOYED: frontend `00171-hz4` (email editor text fix; earlier 00170-swn), backend `00163-4rt` (rollback `00169-hrp` / `00162-5mx`).
 - [x] **2026-11-23 round DEPLOYED**: frontend `econz-crm-frontend-00167-vxp`, backend `econz-crm-backend-00162-5mx` (both image
@@ -359,21 +354,11 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [x] User test pass of the rebrand, login, animation and extension: done 2026-11-23, results good. New findings go here, one line each.
 - [x] Dead login CSS removed 2026-11-23 (`.login-wrapper`, `.login-card`, orbs, `.btn-google` and friends: 110 lines in `styles.css` and
       `styles/modern.css`; the generated dark file no longer exists). Nothing used them.
-- [ ] Rebrand leftovers, all optional: customer emails use a text header (MUSUBI), no logo image (mail clients strip
-      inline SVG; would need a hosted PNG); the old Econz logo files in `frontend/public` and
-      `frontend/src/assets` are unused but kept on purpose (campaign emails may embed them by URL); the in-app colours now follow
-      the Musubi design (see the theme redesign line above).
-- [ ] **Frontend bundle:** 783 kB against a 700 kB budget (was 811; 189 to 186 kB compressed). Unused and overridden CSS was removed
-      on 2026-11-30. The rest is Angular, Firebase and 221 kB of global CSS; going under 700 means loading the app's styles after
-      sign-in, which needs a visual check of every screen.
-- [ ] `node frontend/scripts/check-colors.js` reports 124 colour literals outside `tokens.css`.
-- [ ] No frontend unit-test runner is installed (`ng test` has nothing to run); only the backend (893 tests) is covered.
 
 ## 8. Documentation
 - [ ] Before a release that maps a new or restored column, check it against the live database: unit tests and the health check do not notice
       a missing one (that broke the first 2026-11-30 release). A test that builds the schema from the migrations needs the baseline (section 4).
 - [x] Tester guide sign-in section, testing runbook and design system doc updated (2026-11-30).
-- [ ] Verify the tester guide's screen names against the real UI once more after the domain change.
 
 ## 9. Not wanted / decided against
 - Sharing or teams for contracts, report builder and saved views for contracts.
