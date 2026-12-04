@@ -1,7 +1,7 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-12-03. **Live: backend 00182-zqw (rel-20261203-3), frontend 00205-8rq (rel-20261203-2); `main` = `dev`
-at the release commit, tag `rel-20261203-3`; schema V82.** Rollback targets: backend 00180-r8v, frontend 00204-49j. Work is committed on `dev`;
+The single to-do list. Last updated 2026-12-04. **Live: backend 00183-kwb (rel-20261204-1), frontend 00205-8rq (rel-20261203-2); `main` = `dev`
+at the release commit, tag `rel-20261204-1`; schema V83.** Rollback targets: backend 00182-zqw, frontend 00204-49j. Work is committed on `dev`;
 a release merges `dev` into `main` and deploys from `main` (see `CLAUDE.md`).
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
