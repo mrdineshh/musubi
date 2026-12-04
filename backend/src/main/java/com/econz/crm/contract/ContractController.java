@@ -273,6 +273,12 @@ public class ContractController {
         return ResponseEntity.ok(ApiResponse.of(catalog.catalog(user)));
     }
 
+    /** Switches the "prices need updating" notice on or off (contract.manage). */
+    @PutMapping("/catalog/price-notice")
+    public ResponseEntity<ApiResponse<PriceNotice>> setPriceNotice(@Valid @RequestBody PriceNoticeRequest req, @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(catalog.setPriceNotice(req.needsUpdate(), user)));
+    }
+
     @DeleteMapping("/catalog/skus/{id}")
     public ResponseEntity<Void> deleteSku(@PathVariable UUID id, @CurrentUser User user) {
         catalog.deleteSku(id, user);

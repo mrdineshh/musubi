@@ -25,6 +25,7 @@ import {
   AccountTeamRole,
   Contract,
   ContractCatalog,
+  PriceNotice,
   ContractFilter,
   LossImpact,
   ContractKind,
@@ -276,6 +277,10 @@ export class ContractApiService {
 
   catalog(): Observable<ApiResponse<ContractCatalog>> {
     return this.api.get<ApiResponse<ContractCatalog>>(`${this.base}/catalog`);
+  }
+
+  setPriceNotice(needsUpdate: boolean): Observable<ApiResponse<PriceNotice>> {
+    return this.api.put<ApiResponse<PriceNotice>>(`${this.base}/catalog/price-notice`, { needsUpdate });
   }
 
   updateDealType(code: string, partnerDiscount: number, active: boolean): Observable<ApiResponse<DealType>> {

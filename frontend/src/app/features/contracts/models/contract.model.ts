@@ -456,9 +456,17 @@ export interface ProductCategory {
   annexureText: string;
 }
 
+/** An administrator can mark the list prices as due for review; orders show a notice while it is on. */
+export interface PriceNotice {
+  needsUpdate: boolean;
+  changedAt: string | null;
+  changedByName: string | null;
+}
+
 export interface ContractCatalog {
   dealTypes: DealType[];
   categories: ProductCategory[];
+  priceNotice: PriceNotice;
 }
 
 export interface SkuRequest {

@@ -349,7 +349,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
         <!-- ═══ Step 2: products (orders) or NDA terms ═══ -->
         <section *ngIf="f.kind === 'ORDER'" [hidden]="step() !== 2">
           <h2 class="step-title">Commercials &amp; SKUs</h2>
-          <p class="sample-note" id="ctr-sample-prices">Sample prices: the catalogue holds example list prices for trying out orders, not Econz's real prices.</p>
+          <p class="sample-note" id="ctr-price-notice" *ngIf="catalog().priceNotice.needsUpdate">The catalogue prices are due for an update and may be out of date. Check them before relying on this order, and contact your administrator if you are unsure.</p>
           <p class="hint" *ngIf="!skuCount()">The catalogue has no SKUs yet. Someone with contract settings access needs to add them first.</p>
 
           <div class="cmp-card block product" *ngFor="let l of lines; let i = index" [attr.data-line]="i">
@@ -747,7 +747,7 @@ export class ContractFormPageComponent implements OnInit {
   readonly creatingCustomer = signal(false);
   readonly loading = signal(true);
   readonly saving = signal(false);
-  readonly catalog = signal<ContractCatalog>({ dealTypes: [], categories: [] });
+  readonly catalog = signal<ContractCatalog>({ dealTypes: [], categories: [], priceNotice: { needsUpdate: false, changedAt: null, changedByName: null } });
   readonly templateOptions = signal<TemplateOption[]>([]);
   readonly companyMatches = signal<Company[]>([]);
   readonly showCompanyMenu = signal(false);

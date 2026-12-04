@@ -13,7 +13,7 @@ import { formatIndianNumber } from '../../shared/utils/currency.utils';
 import { ContractsSubnavComponent } from './components/contracts-subnav.component';
 import {
   CURRENCIES, ContractCurrency, DealType, FxRate, PRODUCT_SCHEDULES, ProductCategory, ProductFamily, ProductSchedule,
-  SUBSCRIPTION_PLANS, Sku, SkuPrice, SubscriptionPlan
+  SUBSCRIPTION_PLANS, PriceNotice, Sku, SkuPrice, SubscriptionPlan
 } from './models/contract.model';
 import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
@@ -64,7 +64,16 @@ interface FamilyEdit { id: string | null; categoryId: string; name: string; acti
 
       <!-- ═══ Catalogue ═══ -->
       <section *ngIf="tab() === 'catalogue'">
-        <p class="sample" id="sample-prices-note"><strong>Sample prices.</strong> The list prices here are examples so orders can be tried out; they are not Econz's real prices. Replace them before go-live.</p>
+        <!-- "Prices need updating": an administrator switches it on while the prices are being reviewed; people building orders see a notice. -->
+        <div class="notice-bar" *ngIf="canManage()" [class.on]="priceNotice().needsUpdate" id="price-notice-bar">
+          <label class="chk"><input type="checkbox" [checked]="priceNotice().needsUpdate" (change)="setPriceNotice($any($event.target).checked)"
+            [disabled]="busy()" id="pr-price-notice" /> <strong>Prices need updating</strong></label>
+          <span class="notice-text">{{ priceNotice().needsUpdate
+            ? 'On: people creating an order see a notice that the prices may be out of date. Turn this off when you have updated them.'
+            : 'Off: no notice is shown. Turn this on when the prices must be reviewed.' }}</span>
+          <span class="notice-when" *ngIf="priceNotice().changedAt">Last changed by {{ priceNotice().changedByName || 'an administrator' }}, {{ priceNotice().changedAt | crmDate: 'datetime' }}</span>
+        </div>
+        <p class="sample" id="price-notice-note" *ngIf="!canManage() && priceNotice().needsUpdate"><strong>Prices are due for an update.</strong> The list prices here may be out of date. Contact your administrator before relying on them.</p>
 
         <div class="crumbs" aria-label="Where you are">
           <button type="button" class="crumb" (click)="openCategory(null)" [class.here]="!category()">Catalogue</button>
@@ -362,6 +371,11 @@ interface FamilyEdit { id: string | null; categoryId: string; name: string; acti
       padding: 9px 14px; margin-bottom: -1px; cursor: pointer; }
     .tabs button.on { color: var(--c-brand-3); border-bottom-color: var(--c-brand-3); }
     .tabs button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--c-brand-ring); border-radius: 6px; }
+    .notice-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 12px; padding: 9px 12px; border-radius: 10px;
+      font-size: 12.5px; background: var(--c-surface-2, transparent); border: 1px solid var(--c-line, var(--border-color)); color: var(--c-ink-2); }
+    .notice-bar.on { background: var(--c-warn-soft); color: var(--c-warn); border-color: color-mix(in srgb, var(--c-warn) 30%, transparent); }
+    .notice-bar .chk { font-size: 13px; color: inherit; }
+    .notice-when { margin-left: auto; font-size: 11.5px; opacity: .85; }
     .sample { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; font-size: 12.5px; background: var(--c-warn-soft); color: var(--c-warn);
       border: 1px solid color-mix(in srgb, var(--c-warn) 30%, transparent); }
     .crumbs { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 13px; flex-wrap: wrap; }
@@ -461,6 +475,7 @@ export class ContractSettingsPageComponent implements OnInit {
   readonly tab = signal<Tab>('catalogue');
   readonly categories = signal<ProductCategory[]>([]);
   readonly dealTypes = signal<DealType[]>([]);
+  readonly priceNotice = signal<PriceNotice>({ needsUpdate: false, changedAt: null, changedByName: null });
   readonly rates = signal<FxRate[]>([]);
   readonly busy = signal(false);
   readonly categoryId = signal<string | null>(null);
@@ -540,9 +555,24 @@ export class ContractSettingsPageComponent implements OnInit {
           this.loadedDealTypes = JSON.stringify(this.dealTypes());
         }
         this.categories.set(r.data.categories);
+        if (r.data.priceNotice) this.priceNotice.set(r.data.priceNotice);
         this.cdr.markForCheck();
       },
       error: err => this.toast.error(err, 'Could not load the catalogue')
+    });
+  }
+
+  /** Switches the "prices need updating" notice (recorded in the audit log). */
+  setPriceNotice(on: boolean): void {
+    this.busy.set(true);
+    this.api.setPriceNotice(on).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => {
+        this.priceNotice.set(r.data);
+        this.busy.set(false);
+        this.toast.success(on ? 'Orders now show that prices need updating' : 'The notice is off');
+        this.cdr.markForCheck();
+      },
+      error: err => { this.busy.set(false); this.toast.error(err, 'Could not change the notice'); this.cdr.markForCheck(); }
     });
   }
 

@@ -216,7 +216,12 @@ public final class ContractDtos {
 
     public record CategoryView(UUID id, String name, boolean active, List<FamilyView> families, String annexureText) {}
 
-    public record Catalog(List<DealTypeView> dealTypes, List<CategoryView> categories) {}
+    /** needsUpdate: an administrator has marked the list prices as due for review (orders show a notice while it is on). */
+    public record PriceNotice(boolean needsUpdate, java.time.LocalDateTime changedAt, String changedByName) {}
+
+    public record PriceNoticeRequest(@NotNull Boolean needsUpdate) {}
+
+    public record Catalog(List<DealTypeView> dealTypes, List<CategoryView> categories, PriceNotice priceNotice) {}
 
     /** annexureText: what the category's products add to an order agreement (template text); null leaves it as it is. */
     public record CategoryRequest(@NotBlank @Size(max = 200) String name, Boolean active, @Size(max = 100_000) String annexureText) {}

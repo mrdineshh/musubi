@@ -281,8 +281,13 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 
 ## 5. Product: Contracts
 **Waiting on Pardhesh** (2026-11-23: real data is not available yet, so these wait)
-- [ ] **Real list prices.** The 78 Orbit SKUs have SAMPLE prices (marked as sample). Replace them with Econz's real list price
-      per plan and currency before go-live (Products & rates, open a SKU).
+- [x] **"Prices need updating" switch** (built 2026-12-04, committed on `dev`, NOT yet released; V84 `contract_price_notice`): on Products & rates, an
+      administrator (contract.manage) turns **Prices need updating** on while the prices are reviewed; while it is on, people creating an order see a
+      notice that the prices may be out of date, and people without manage rights see it on Products & rates too. Off = no notice. It starts ON (the
+      catalogue still has sample prices). Switching it is written to the audit log (who, on/off), and saving a SKU now lists which prices changed
+      (old to new). Replaces the fixed "Sample prices" messages.
+- [ ] **Real list prices.** The 78 Orbit SKUs have SAMPLE prices. Replace them with Econz's real list price per plan and currency (Products & rates,
+      open a SKU), then turn **Prices need updating** off.
 - [ ] **Google Cloud SKUs.** Not in the catalogue yet (e.g. Compute Engine). Need the list and, if Google Cloud orders print
       their own annexures, their text (category dialog on Products & rates).
 - [ ] **Check the agreement wording.** Read the order and NDA previews on Contracts > Templates and edit if needed

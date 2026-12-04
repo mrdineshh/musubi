@@ -29,6 +29,7 @@ public class ContractCatalogService {
     private final ProductSkuRepository skus;
     private final RbacService rbac;
     private final AuditLogService audit;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @Transactional(readOnly = true)
     public Catalog catalog(User actor) {
@@ -52,7 +53,31 @@ public class ContractCatalogService {
         return new Catalog(
                 dealTypes.findAllByOrderByPositionAsc().stream()
                         .map(t -> new DealTypeView(t.getCode(), t.getLabel(), t.getPartnerDiscount(), t.isActive())).toList(),
-                tree);
+                tree, priceNotice());
+    }
+
+    // ─── "Prices need updating" notice ─────────────────────────────────────────
+
+    private PriceNotice priceNotice() {
+        return jdbc.query("SELECT needs_update, changed_at, changed_by_name FROM contract_price_notice WHERE id = 1",
+                rs -> rs.next()
+                        ? new PriceNotice(rs.getBoolean(1), rs.getTimestamp(2) == null ? null : rs.getTimestamp(2).toLocalDateTime(), rs.getString(3))
+                        : new PriceNotice(false, null, null));
+    }
+
+    /** Switches the notice on or off. Recorded in the audit log, with who did it. */
+    @Transactional
+    public PriceNotice setPriceNotice(boolean needsUpdate, User actor) {
+        rbac.requirePermission(actor, "contract.manage");
+        boolean before = priceNotice().needsUpdate();
+        jdbc.update("UPDATE contract_price_notice SET needs_update = ?, changed_at = now(), changed_by_name = ? WHERE id = 1",
+                needsUpdate, actor.getName());
+        if (before != needsUpdate) {
+            audit.log(actor, "CONTRACT_PRICE_NOTICE_CHANGED", "CONTRACT", null,
+                    needsUpdate ? "Prices marked as needing an update" : "Prices marked as up to date",
+                    Map.of("needsUpdate", before), Map.of("needsUpdate", needsUpdate), null);
+        }
+        return priceNotice();
     }
 
     // ─── Removing ──────────────────────────────────────────────────────────────
@@ -183,10 +208,36 @@ public class ContractCatalogService {
         if (req.partnerDiscount() != null) s.setPartnerDiscount(req.partnerDiscount());
         if (id == null) skus.save(s); // gets its id before the price rows reference it
 
+        Map<String, String> pricesBefore = priceMap(s);
         if (req.prices() != null) applyPrices(s, req.prices());
         skus.save(s);
-        audit.log(actor, "CONTRACT_CATALOG_CHANGED", "CONTRACT", s.getId(), "SKU saved: " + s.getName(), null, null, null);
+        Map<String, String> pricesAfter = priceMap(s);
+        String priceChanges = describePriceChanges(pricesBefore, pricesAfter);
+        audit.log(actor, "CONTRACT_CATALOG_CHANGED", "CONTRACT", s.getId(),
+                "SKU saved: " + s.getName() + (priceChanges.isEmpty() ? "" : ". Prices: " + priceChanges),
+                priceChanges.isEmpty() ? null : pricesBefore, priceChanges.isEmpty() ? null : pricesAfter, null);
         return skuView(s);
+    }
+
+    /** "USD/ANNUAL" to the price, for the audit log. */
+    private static Map<String, String> priceMap(ProductSku s) {
+        Map<String, String> m = new TreeMap<>();
+        for (ProductSkuPrice p : s.getPrices()) {
+            m.put(p.getId().getCurrency() + "/" + p.getId().getPlan(), p.getUnitPrice().stripTrailingZeros().toPlainString());
+        }
+        return m;
+    }
+
+    /** One short line per changed, added or removed price; empty when no price changed. */
+    static String describePriceChanges(Map<String, String> before, Map<String, String> after) {
+        List<String> out = new ArrayList<>();
+        for (Map.Entry<String, String> e : after.entrySet()) {
+            String old = before.get(e.getKey());
+            if (old == null) out.add(e.getKey() + " added at " + e.getValue());
+            else if (!old.equals(e.getValue())) out.add(e.getKey() + " " + old + " to " + e.getValue());
+        }
+        for (String k : before.keySet()) if (!after.containsKey(k)) out.add(k + " removed");
+        return String.join("; ", out);
     }
 
     /** Replaces the plans and currencies a SKU is sold in: one list price per plan and currency. */
