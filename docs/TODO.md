@@ -1,7 +1,7 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-12-04. **Live: backend 00185-6wx (rel-20261204-3, Spring Boot 4.1.3), frontend 00206-2z6 (rel-20261204-2); `main` = `dev`
-at the release commit, tag `rel-20261204-3`; schema V84.** Rollback targets: backend 00184-tf9 (Boot 3.5.16), frontend 00205-8rq. Work is committed on `dev`;
+The single to-do list. Last updated 2026-12-04. **Live: backend 00186-29s (rel-20261204-4, Spring Boot 4.1.3), frontend 00207-h6n (rel-20261204-4); `main` = `dev`
+at the release commit, tag `rel-20261204-4`; schema V84.** Rollback targets: backend 00185-6wx, frontend 00206-2z6. Work is committed on `dev`;
 a release merges `dev` into `main` and deploys from `main` (see `CLAUDE.md`).
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
@@ -29,7 +29,7 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 - [x] **Reminder:** give a draft a start date at least two days ahead, then leave it unscheduled: the day before it, between 9:00 and 9:15 IST,
       its owner gets one in-app notification (no email).
 
-**Round 2026-12-04b (on `dev`, NOT yet released; to test after the release)**
+**Round 2026-12-04b (LIVE 2026-12-04, rel-20261204-4; to test)**
 - [ ] Record Visibility: a person waiting for a role shows "View only, awaiting a role" and its own note (full view, cannot change anything),
       no longer the administrators' wording. Access itself is unchanged (intended).
 - [ ] Permissions > People: people waiting for a role are no longer listed; only people with a role can be selected.
@@ -39,7 +39,7 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
       Campaigns, mail, calendar, notifications, permissions, audit logs and bugs are never cached. Check that another person's edit still
       shows up within a few seconds.
 - [ ] Contracts and campaigns: about 55 subtitles, hints and notes shortened to what the user needs (no flow changes).
-- [ ] Calendar: reconnecting Google no longer logs "Failed to stop watch channel" (commit 7f8db59, image rel-20261204-4 built, not deployed).
+- [ ] Calendar: reconnecting Google no longer logs "Failed to stop watch channel" (live in backend 00186-29s).
 
 **Next**
 - [ ] **Import the last 12 months of mail and meetings when someone connects Google** (planned 2026-12-02, NOT started; waiting for the
@@ -49,8 +49,8 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
       - "Emails are waiting to be retried for too long" (last seen 2026-12-03 17:45): the emails parked by the deleted-record bug fixed on 12-03; the
         check ran about 60 times since without finding it again. Nothing to fix: mark it resolved.
       - "Failed to stop watch channel" (3 times on 12-04, Google connect callback): reconnecting Google tried to stop the calendar watch that the
-        disconnect had already stopped, and Google answered 404. Harmless (a new watch was created each time). FIXED on `dev` 2026-12-04: a 404
-        when stopping a watch is now logged as "already gone" (info), other failures still warn. Release pending; then mark it resolved.
+        disconnect had already stopped, and Google answered 404. Harmless (a new watch was created each time). FIXED and LIVE 2026-12-04 (00186-29s): a 404
+        when stopping a watch is now logged as "already gone" (info), other failures still warn. Mark it resolved.
 
 **Tested by the user 2026-12-01: good**
 - [x] Spring Boot 3.5 upgrade on the live site (merged into `main`); the non-admin linking fix; bug finding; the audit log entries.
