@@ -6,8 +6,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.engine.spi.SharedSessionContractImplementor;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
+import org.hibernate.engine.spi.TransactionCompletionCallbacks;
 import org.hibernate.event.service.spi.EventListenerRegistry;
-import org.hibernate.event.spi.EventSource;
 import org.hibernate.event.spi.EventType;
 import org.hibernate.event.spi.AbstractCollectionEvent;
 import org.hibernate.event.spi.PostCollectionRecreateEvent;
@@ -113,7 +113,7 @@ class RecordChangeListener implements PostInsertEventListener, PostUpdateEventLi
         return false;
     }
 
-    private void note(Object entity, EventSource session) {
+    private void note(Object entity, SharedSessionContractImplementor session) {
         try {
             Pending p = pendingFor(session);
             RecordChangeMapper.map(entity, p.changes::add, p.activityIds::add);
@@ -123,7 +123,7 @@ class RecordChangeListener implements PostInsertEventListener, PostUpdateEventLi
         }
     }
 
-    private Pending pendingFor(EventSource session) {
+    private Pending pendingFor(SharedSessionContractImplementor session) {
         synchronized (pending) {
             Pending p = pending.get(session);
             if (p == null) {
@@ -131,7 +131,8 @@ class RecordChangeListener implements PostInsertEventListener, PostUpdateEventLi
                 pending.put(session, p);
                 // Runs once the transaction is over; Hibernate clears the process afterwards, so the next
                 // transaction of the same session registers a fresh one.
-                session.getActionQueue().registerProcess((success, s) -> complete(session, success));
+                session.asEventSource().getActionQueue().registerCallback(
+                        (TransactionCompletionCallbacks.AfterCompletionCallback) (success, s) -> complete(session, success));
             }
             return p;
         }

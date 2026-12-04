@@ -420,7 +420,7 @@ public class QueryRecordsTool implements AssistantTool {
         /** LEFT JOIN custom_property_values ON value.entity_id = root.id AND value.property_id = :id */
         private From<?, ?> customJoin(Field f) {
             return joins.computeIfAbsent("custom:" + f.customPropertyId(), k -> {
-                JpaEntityJoin<CustomPropertyValue> join = ((JpaRoot<?>) root).join(CustomPropertyValue.class, SqmJoinType.LEFT);
+                JpaEntityJoin<?, CustomPropertyValue> join = ((JpaRoot<?>) root).join(CustomPropertyValue.class, SqmJoinType.LEFT);
                 join.on(cb.equal(join.get("entityId"), root.get("id")),
                         cb.equal(join.get("property").get("id"), f.customPropertyId()));
                 return join;

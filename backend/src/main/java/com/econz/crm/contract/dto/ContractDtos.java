@@ -84,7 +84,7 @@ public final class ContractDtos {
             @Size(max = 10) String customerTaxType,
             BillTo billTo,
             @Size(max = 1000) String ccEmails,
-            @Valid List<LineItemRequest> lineItems,
+            List<@Valid LineItemRequest> lineItems,
             /** The named agreement template to use; empty for the default of the kind. */
             UUID templateDocId,
             /** An order made without choosing a deal gets a new one: New Business or Existing Business (a renewal is always existing). */
@@ -233,7 +233,7 @@ public final class ContractDtos {
     /** code is optional. schedule: where the product is listed in the agreement. partnerDiscount: whether the deal type's discount applies. */
     public record SkuRequest(@NotNull UUID familyId, @Size(max = 80) String code,
                              @NotBlank @Size(max = 255) String name, @Size(max = 40) String unit, Boolean active,
-                             ProductSchedule schedule, Boolean partnerDiscount, @Valid List<PriceRequest> prices) {}
+                             ProductSchedule schedule, Boolean partnerDiscount, List<@Valid PriceRequest> prices) {}
 
     // ─── Account profile, team and domains ─────────────────────────────────────
 

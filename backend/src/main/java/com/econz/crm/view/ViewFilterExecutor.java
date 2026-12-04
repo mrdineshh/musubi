@@ -85,7 +85,7 @@ public class ViewFilterExecutor {
 
         List<SavedViewFilterGroup> groups = view != null ? view.getFilterGroups() : null;
         if (groups == null || groups.isEmpty()) {
-            return Specification.where(null);
+            return Specification.unrestricted();
         }
 
         return (root, query, cb) -> {

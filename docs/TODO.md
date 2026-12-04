@@ -72,7 +72,7 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 20. [ ] Close the localhost access opened for the UI changes, once they are finished (section 2).
 
 **When time allows**
-21. [ ] Spring Boot 4 (section 4).
+21. [ ] Spring Boot 4.1.3: releasing 2026-12-04 (section 4).
 22. [ ] Campaigns: bounce detection (section 6). The footer postal address is live.
 23. [x] Tester guide, testing runbook and design system doc brought up to date (2026-11-30).
 24. Smaller items (2026-12-04): [x] single-use sign-in `state` (V83, `OAuthStateUse`, live); [x] tests for the email-send and meeting-create access
@@ -255,8 +255,14 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       scratch (the old SQL in `db/legacy` cannot).
 - [x] **Spring Boot 3.5.16** (2026-12-01): tested by the user and merged into `main`. `spring-cloud-gcp-dependencies` is imported so
       the Google libraries are one matched set; do not pin gax or the Google HTTP clients by hand.
-- [ ] **Spring Boot 4** (later): 3.5 has had no free fixes since 2026-06-30. 4.1 is supported to July 2027 and is a bigger change
-      (Spring 7, Jackson 3, spring-cloud-gcp 8).
+- [ ] **Spring Boot 4.1.3** (branch `chore/spring-boot-4`, built and tested 2026-12-04, NOT merged, NOT deployed). Spring 7, Hibernate 7.4, Tomcat 11, Flyway 12.4
+      (also answers the old "Flyway 10.22 lists PostgreSQL up to 17" item), spring-cloud-gcp 8.3.1. Code changes were small: 3 Hibernate 7 spots,
+      `spring-boot-starter-webmvc` / `-flyway`, and the deprecated `spring-boot-jackson2` module so the code's Jackson 2 keeps working (answers stay
+      identical; moving the code to Jackson 3 is a separate later step before Boot 4.3). Checked: 958 unit tests; a 510-line behaviour comparison on a
+      throwaway Postgres, old against new, identical (329 routes, 870 mapped columns); Flyway 12 gives the same checksums as 10.22 for all 48
+      migrations; the app starts with Flyway on and applies a new migration; the packaged jar is healthy. **Still to do before a release:** a read-only load of every
+      entity from the live database with the new libraries (blocked 2026-12-04: Google refuses the application-default sign-in on this machine, run
+      `gcloud auth application-default login` again), then a release when you say.
 - [ ] Flyway OSS 10.22 only lists PostgreSQL up to 17 (Cloud SQL is 18): works with a warning; upgrade when a version supports 18.
 - Working rule: one live database, `econz-crm-prod`. For major changes clone it to a temporary instance, test there, deploy,
   delete the clone (see `deploy/README.md`). Never run a local backend against prod; no Google flows on a clone.

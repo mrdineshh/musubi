@@ -1,4 +1,8 @@
 spring:
+  http:
+    converters:
+      # Keep answering with Jackson 2, as before the Spring Boot 4 upgrade (same dates, same field handling).
+      preferred-json-mapper: jackson2
   application:
     name: econz-crm
 
