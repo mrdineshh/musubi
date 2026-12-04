@@ -41,7 +41,7 @@ import com.google.cloud.spring.pubsub.core.PubSubTemplate;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.io.BufferedReader;
@@ -102,7 +102,7 @@ public class Phase6EndToEndIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    @MockBean
+    @MockitoBean
     private PubSubTemplate pubSubTemplate;
 
     private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
