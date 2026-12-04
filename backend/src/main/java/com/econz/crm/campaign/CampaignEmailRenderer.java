@@ -37,6 +37,14 @@ public class CampaignEmailRenderer {
         this.signatures = signatures;
     }
 
+    /** Printed under every campaign email; the default is set here so the renderer also works on its own (tests). */
+    private String postalAddress = new CampaignProperties().getPostalAddress();
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setProperties(CampaignProperties properties) {
+        if (properties != null && properties.getPostalAddress() != null) this.postalAddress = properties.getPostalAddress().trim();
+    }
+
     /** {{senderSignature}}: the sender's default signature (HTML), or nothing when they have none. */
     private static final Pattern SIGNATURE_TAG = Pattern.compile("\\{\\{\\s*senderSignature\\s*}}", Pattern.CASE_INSENSITIVE);
     private static final String SIGNATURE_SLOT = "\u0000SENDER_SIGNATURE\u0000";
@@ -76,9 +84,13 @@ public class CampaignEmailRenderer {
         String footerHtml = "<p style=\"margin-top:24px;font-size:12px;color:#6b7280;\">"
                 + "If you no longer want to receive these emails, "
                 + "<a href=\"" + HtmlUtils.htmlEscape(tracking.unsubscribeUrl()) + "\">unsubscribe</a>.</p>";
+        // The postal address is always printed, also under a design that places its own unsubscribe link.
+        String addressHtml = postalAddress.isEmpty() ? ""
+                : "<p style=\"margin:4px 0 0;font-size:12px;color:#6b7280;\">" + HtmlUtils.htmlEscape(postalAddress) + "</p>";
         String pixel = tracking.openPixelUrl() == null ? ""
                 : "<img src=\"" + HtmlUtils.htmlEscape(tracking.openPixelUrl()) + "\" width=\"1\" height=\"1\" alt=\"\">";
-        String footerText = "\n\n--\nIf you no longer want to receive these emails, unsubscribe: " + tracking.unsubscribeUrl();
+        String footerText = "\n\n--\nIf you no longer want to receive these emails, unsubscribe: " + tracking.unsubscribeUrl()
+                + (postalAddress.isEmpty() ? "" : "\n" + postalAddress);
 
         String body = SIGNATURE_TAG.matcher(email.getBodyHtml() == null ? "" : email.getBodyHtml())
                 .replaceAll(Matcher.quoteReplacement(SIGNATURE_SLOT));
@@ -91,11 +103,12 @@ public class CampaignEmailRenderer {
             EmailCssInliner.inline(doc);
             trackLinks(doc, tracking.clickTracker(), tracking.unsubscribeUrl());
             if (!UNSUBSCRIBE_TAG.matcher(email.getBodyHtml()).find()) doc.body().append(footerHtml);
+            doc.body().append(addressHtml);
             if (!pixel.isEmpty()) doc.body().append(pixel);
             return new Rendered(subject, text + footerText, doc.outerHtml());
         }
         return new Rendered(subject, text + footerText,
-                trackLinks(filled, tracking.clickTracker()) + footerHtml + pixel);
+                trackLinks(filled, tracking.clickTracker()) + footerHtml + addressHtml + pixel);
     }
 
     /** Points every http(s) link at its tracking URL; mailto:, tel: and anchors are left alone. */

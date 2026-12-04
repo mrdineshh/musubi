@@ -71,6 +71,21 @@ class CampaignHtmlEmailTest {
         return new CampaignEmailRenderer.Tracking("https://x/u/t", "https://x/t/o/t", url -> "https://x/c/t?u=" + url.hashCode());
     }
 
+    @Test
+    void everyEmailCarriesThePostalAddress() {
+        CampaignEmail plain = new CampaignEmail();
+        plain.setContentType(CampaignEmail.ContentType.RICH_TEXT);
+        plain.setSubject("Hello");
+        plain.setBodyHtml("<p>Hi</p>");
+        CampaignEmailRenderer.Rendered r = renderer.render(plain, contact("Asha"), owner, tracking(), "Hi");
+        assertTrue(r.html().contains("Brigade Road, Bengaluru"), "html footer");
+        assertTrue(r.text().contains("Brigade Road, Bengaluru"), "text footer");
+
+        // A design that places its own unsubscribe link still gets the address.
+        CampaignEmailRenderer.Rendered d = renderer.render(design(DESIGN + "{{unsubscribeUrl}}"), contact("Asha"), owner, tracking(), "Hi");
+        assertTrue(d.html().contains("Brigade Road, Bengaluru"), "design footer");
+    }
+
     // ─── Cleaning ──────────────────────────────────────────────────────────────
 
     @Test

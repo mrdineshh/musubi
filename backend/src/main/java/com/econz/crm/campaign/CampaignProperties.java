@@ -36,4 +36,7 @@ public class CampaignProperties {
 
     /** Hour of the day (India time) at which a scheduled campaign starts on its start date. */
     private int scheduleStartHour = 9;
+
+    /** Postal address printed at the bottom of every campaign email (CAN-SPAM). Environment: APP_CAMPAIGNS_POSTAL_ADDRESS. */
+    private String postalAddress = "Econz IT Services Private Limited, Ground Floor, No. 58, HM Towers, Brigade Road, Bengaluru, Karnataka 560001";
 }

@@ -73,7 +73,7 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 
 **When time allows**
 21. [ ] Spring Boot 4 (section 4).
-22. [ ] Campaigns: footer postal address and bounce detection (section 6).
+22. [ ] Campaigns: bounce detection (section 6). The footer postal address is built, release pending.
 23. [x] Tester guide, testing runbook and design system doc brought up to date (2026-11-30).
 24. Smaller items (2026-12-04): [x] single-use sign-in `state` (V83, `OAuthStateUse`, live); [x] tests for the email-send and meeting-create access
        checks (6 tests); [x] frontend unit tests (Vitest + jsdom, `npm test`, 21 tests; run in `cloudbuild.yaml`); [x] extension 3.8.0: sign-in renews
@@ -314,8 +314,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       list; Gemini suggesting subject lines in several versions; a conditional check on more than the last email.
 - [ ] Bounce detection (parse mailer-daemon mail in the sender's inbox, or move to a mail provider).
 - [ ] Decide: keep sending through each owner's Gmail, or move campaigns to an email provider (which would also report bounces).
-- [ ] Put the postal address in the campaign email footer (CAN-SPAM): Ground Floor, No. 58, HM Towers, Brigade Road, Bengaluru, Karnataka 560001
-      (given 2026-12-04; campaign footer only, NOT on the privacy page).
+- [x] Postal address in the campaign email footer (built 2026-12-04, committed on `dev`, NOT yet released; setting `APP_CAMPAIGNS_POSTAL_ADDRESS`; not on the privacy page).
 - [x] Sending is ON in production (decided 2026-11-23, see section 2). Setup notes: `deploy/README.md`. Plan: `Econz_CRM_Campaigns_Email_Plan.docx`.
 
 ## 7. Product: everything else
