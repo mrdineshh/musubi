@@ -29,17 +29,17 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 - [x] **Reminder:** give a draft a start date at least two days ahead, then leave it unscheduled: the day before it, between 9:00 and 9:15 IST,
       its owner gets one in-app notification (no email).
 
-**Round 2026-12-04b (LIVE 2026-12-04, rel-20261204-4; to test)**
-- [ ] Record Visibility: a person waiting for a role shows "View only, awaiting a role" and its own note (full view, cannot change anything),
+**Round 2026-12-04b (LIVE 2026-12-04, rel-20261204-4; tested by the user 2026-12-04: all good)**
+- [x] Record Visibility: a person waiting for a role shows "View only, awaiting a role" and its own note (full view, cannot change anything),
       no longer the administrators' wording. Access itself is unchanged (intended).
-- [ ] Permissions > People: people waiting for a role are no longer listed; only people with a role can be selected.
-- [ ] Audit log: the table fills the page width.
-- [ ] In-memory cache: going back to a list, record, contract, dashboard or saved report is instant. Memory only, cleared on sign-out, on any
+- [x] Permissions > People: people waiting for a role are no longer listed; only people with a role can be selected.
+- [x] Audit log: the table fills the page width.
+- [x] In-memory cache: going back to a list, record, contract, dashboard or saved report is instant. Memory only, cleared on sign-out, on any
       change made in this browser, and on any change reported by the live-updates feed (others' edits); records live 3 minutes at most.
       Campaigns, mail, calendar, notifications, permissions, audit logs and bugs are never cached. Check that another person's edit still
       shows up within a few seconds.
-- [ ] Contracts and campaigns: about 55 subtitles, hints and notes shortened to what the user needs (no flow changes).
-- [ ] Calendar: reconnecting Google no longer logs "Failed to stop watch channel" (live in backend 00186-29s).
+- [x] Contracts and campaigns: about 55 subtitles, hints and notes shortened to what the user needs (no flow changes).
+- [x] Calendar: reconnecting Google no longer logs "Failed to stop watch channel" (live in backend 00186-29s).
 
 **Next**
 - [ ] **Import the last 12 months of mail and meetings when someone connects Google** (planned 2026-12-02, NOT started; waiting for the
@@ -49,7 +49,7 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
       - "Emails are waiting to be retried for too long" (last seen 2026-12-03 17:45): the emails parked by the deleted-record bug fixed on 12-03; the
         check ran about 60 times since without finding it again. Nothing to fix: mark it resolved.
       - "Failed to stop watch channel" (3 times on 12-04, Google connect callback): reconnecting Google tried to stop the calendar watch that the
-        disconnect had already stopped, and Google answered 404. Harmless (a new watch was created each time). FIXED and LIVE 2026-12-04 (00186-29s): a 404
+        disconnect had already stopped, and Google answered 404. Harmless (a new watch was created each time). FIXED, LIVE and checked 2026-12-04 (00186-29s): a 404
         when stopping a watch is now logged as "already gone" (info), other failures still warn. Mark it resolved.
 
 **Tested by the user 2026-12-01: good**
@@ -90,7 +90,7 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 20. [ ] Close the localhost access opened for the UI changes, once they are finished (section 2).
 
 **When time allows**
-21. [x] Spring Boot 4.1.3 is live (2026-12-04). Watch the logs and Bugs page for a few days; the Jackson 3 move is a later step (section 4).
+21. [x] Spring Boot 4.1.3 is live (2026-12-04) and tested by the user (all screens fine). Watch the logs and Bugs page for a few days; the Jackson 3 move is a later step (section 4).
 22. [ ] Campaigns: bounce detection (section 6). The footer postal address is live.
 23. [x] Tester guide, testing runbook and design system doc brought up to date (2026-11-30).
 24. Smaller items (2026-12-04): [x] single-use sign-in `state` (V83, `OAuthStateUse`, live); [x] tests for the email-send and meeting-create access
