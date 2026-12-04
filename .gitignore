@@ -41,3 +41,5 @@ extension-dist/
 
 # Local Claude Code skills (not part of the app)
 .claude/skills/
+# graphify knowledge graph output (local only)
+graphify-out/
