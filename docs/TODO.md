@@ -1,7 +1,7 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-12-07. **Live: backend 00186-29s (rel-20261204-4, Spring Boot 4.1.3), frontend 00209-zh6 (rel-20261207-2); `main` = `dev`
-at the release commit, tag `rel-20261207-2`; schema V84.** Rollback targets: backend 00185-6wx, frontend 00208-hjs. Work is committed on `dev`;
+The single to-do list. Last updated 2026-12-07. **Live: backend 00188-z7z (rel-20261207-3, Spring Boot 4.1.3), frontend 00210-xhb (rel-20261207-3); `main` = `dev`
+at the release commit, tag `rel-20261207-3`; schema V84.** Rollback targets: backend 00186-29s, frontend 00209-zh6. Work is committed on `dev`;
 a release merges `dev` into `main` and deploys from `main` (see `CLAUDE.md`).
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
@@ -29,7 +29,12 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 - [x] **Reminder:** give a draft a start date at least two days ahead, then leave it unscheduled: the day before it, between 9:00 and 9:15 IST,
       its owner gets one in-app notification (no email).
 
-**Round 2026-12-07 (LIVE 2026-12-07, frontend only; to be checked by the user)**
+**Round 2026-12-07 (LIVE 2026-12-07; to be checked by the user)**
+- [ ] **Campaign links on musubi.econz.ai** (rel-20261207-3, backend 00188-z7z): the load balancer sends `/api/v1/public/campaign/*` to
+      the backend; `CAMPAIGN_PUBLIC_BASE_URL=https://musubi.econz.ai`, `TRUSTED_PROXY_IPS=34.110.191.42`. Send a small campaign to
+      yourself: hover the unsubscribe link (musubi.econz.ai), open it (confirmation page), opens and clicks still counted. Do not
+      delete that campaign before testing (see "Next"). Older emails keep their run.app links, which still work.
+- [ ] **Property type icons** (rel-20261207-3, frontend 00210-xhb): New Property dialog and the properties table use line icons.
 - [ ] **Phone layout** (rel-20261207-1, frontend 00208-hjs): open the site on a phone. Check: record pages scroll as one page (Edit / Delete
       stay at the top); list tables slide sideways with the name column pinned; the search icon in the header opens search; the bell opens
       a full-width panel; the menu drawer; Musubi Assist is a round button bottom right; Teams cards show their buttons without hovering;
