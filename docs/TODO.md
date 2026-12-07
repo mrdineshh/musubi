@@ -121,8 +121,6 @@ Domain route status:
 - [x] 5. End-to-end sign-in test on the new address: passed (user, 2026-11-22; the only oddity was the signing page showing
       "link not valid" after a reload, fixed in `e39cfe0`, deployed 2026-11-22).
 - [x] 6. Cleanup: us-central1 frontend deleted, tester guide URL updated. The old asia-south1 frontend stays (old signing links).
-- [ ] Later, optional: put the backend behind the same load balancer as `api.musubi.econz.ai` (same IP, one more DNS line and
-      certificate name); Cloud Armor in front.
 
 ### Extension (Musubi) - tracking
 Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package-extension.ps1`), not published anywhere:
@@ -186,7 +184,6 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       person is refused on every request and signed out; running campaigns pause, Google is disconnected, they are not offered as owner,
       manager or team member, and contracts waiting for them go to RevOps. Activate restores sign-in (they connect Google again). Deleting
       still lets them sign up again, so use Deactivate to keep someone out.
-- [ ] Sub-domain addresses (for example `@demo.econz.net`) cannot sign up. Add them to `AUTH_ALLOWED_DOMAINS` only if wanted.
 - [x] View-only people get no change buttons (2026-11-30): list row Edit/Delete, ownership controls and report Save were the gaps found.
       Hide any other as it is found (the server refuses the change anyway).
 - [x] **Second project owner:** `sujeeth.k@econz.net` was given the Owner role on `testing-pardhesh` on 2026-11-30 (beside
