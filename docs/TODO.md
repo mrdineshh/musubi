@@ -1,7 +1,7 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-12-07. **Live: backend 00188-z7z (rel-20261207-3, Spring Boot 4.1.3), frontend 00210-xhb (rel-20261207-3); `main` = `dev`
-at the release commit, tag `rel-20261207-3`; schema V84.** Rollback targets: backend 00186-29s, frontend 00209-zh6. Work is committed on `dev`;
+The single to-do list. Last updated 2026-12-07. **Live: backend 00189-qqt (rel-20261207-4, Spring Boot 4.1.3), frontend 00210-xhb (rel-20261207-3); `main` = `dev`
+at the release commit, tag `rel-20261207-4`; schema V85.** Rollback targets: backend 00188-z7z, frontend 00209-zh6. Work is committed on `dev`;
 a release merges `dev` into `main` and deploys from `main` (see `CLAUDE.md`).
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
