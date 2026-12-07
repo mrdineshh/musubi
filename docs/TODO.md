@@ -1,7 +1,7 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-12-04. **Live: backend 00186-29s (rel-20261204-4, Spring Boot 4.1.3), frontend 00207-h6n (rel-20261204-4); `main` = `dev`
-at the release commit, tag `rel-20261204-4`; schema V84.** Rollback targets: backend 00185-6wx, frontend 00206-2z6. Work is committed on `dev`;
+The single to-do list. Last updated 2026-12-07. **Live: backend 00186-29s (rel-20261204-4, Spring Boot 4.1.3), frontend 00209-zh6 (rel-20261207-2); `main` = `dev`
+at the release commit, tag `rel-20261207-2`; schema V84.** Rollback targets: backend 00185-6wx, frontend 00208-hjs. Work is committed on `dev`;
 a release merges `dev` into `main` and deploys from `main` (see `CLAUDE.md`).
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
@@ -29,6 +29,15 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 - [x] **Reminder:** give a draft a start date at least two days ahead, then leave it unscheduled: the day before it, between 9:00 and 9:15 IST,
       its owner gets one in-app notification (no email).
 
+**Round 2026-12-07 (LIVE 2026-12-07, frontend only; to be checked by the user)**
+- [ ] **Phone layout** (rel-20261207-1, frontend 00208-hjs): open the site on a phone. Check: record pages scroll as one page (Edit / Delete
+      stay at the top); list tables slide sideways with the name column pinned; the search icon in the header opens search; the bell opens
+      a full-width panel; the menu drawer; Musubi Assist is a round button bottom right; Teams cards show their buttons without hovering;
+      on an iPhone, tapping a text box does not zoom the page. The laptop view should look unchanged.
+- [ ] **"A new version of Musubi is available"** (rel-20261207-2, frontend 00209-zh6): after the NEXT frontend deploy, an open tab shows
+      the notice within about 5 minutes (at once when you switch back to the tab); Reload loads the new version, Later hides it for
+      30 minutes. Tabs opened before 00209 do not have the notice yet. `theme-init.js` is no longer cached for a year.
+
 **Round 2026-12-04b (LIVE 2026-12-04, rel-20261204-4; tested by the user 2026-12-04: all good)**
 - [x] Record Visibility: a person waiting for a role shows "View only, awaiting a role" and its own note (full view, cannot change anything),
       no longer the administrators' wording. Access itself is unchanged (intended).
@@ -42,6 +51,12 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 - [x] Calendar: reconnecting Google no longer logs "Failed to stop watch channel" (live in backend 00186-29s).
 
 **Next**
+- [ ] **Unsubscribe links stop working when their campaign is deleted** (found 2026-12-07). Deleting a campaign, or one of its emails,
+      cascade-deletes its `campaign_sends` rows, and the unsubscribe link looks its code up there, so every link already sent answers
+      "Link not found" (also the one-click List-Unsubscribe that Gmail uses). Seen live: emails sent 2026-12-01 from a campaign deleted
+      at 11:41 UTC the same day; their unsubscribe clicks on 12-07 all returned 404. Fix: keep the unsubscribe codes (code, address,
+      campaign, sent date) in their own table that a delete does not touch (new migration, backfilled from `campaign_sends`), and give the
+      test email's placeholder link a page that says it is a test instead of "Link not found".
 - [ ] **Import the last 12 months of mail and meetings when someone connects Google** (planned 2026-12-02, NOT started; waiting for the
       user's yes and three answers, section 7). Today only mail and events from the moment of connecting are tracked.
 - [x] Automatic bug finding phases 2 and 3 are LIVE (2026-12-03, job `crm-workflow-check` every 15 minutes; runs fine on Spring Boot 4). Bugs page checked

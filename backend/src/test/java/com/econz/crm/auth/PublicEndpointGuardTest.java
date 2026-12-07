@@ -45,6 +45,23 @@ class PublicEndpointGuardTest {
     }
 
     @Test
+    @DisplayName("through our load balancer the client is the entry before its address; forged entries are ignored")
+    void clientIpBehindLoadBalancer() {
+        java.util.Set<String> lb = java.util.Set.of("34.110.191.42");
+        MockHttpServletRequest viaLb = new MockHttpServletRequest();
+        viaLb.addHeader("X-Forwarded-For", "6.6.6.6, 9.9.9.9, 34.110.191.42");   // forged, client, load balancer
+        assertEquals("9.9.9.9", FirebaseAuthFilter.clientIp(viaLb, lb));
+        MockHttpServletRequest direct = new MockHttpServletRequest();
+        direct.addHeader("X-Forwarded-For", "34.110.191.42, 9.9.9.9");           // run.app directly, forged LB entry
+        assertEquals("9.9.9.9", FirebaseAuthFilter.clientIp(direct, lb));
+        MockHttpServletRequest onlyLb = new MockHttpServletRequest();
+        onlyLb.addHeader("X-Forwarded-For", "34.110.191.42");
+        assertEquals("34.110.191.42", FirebaseAuthFilter.clientIp(onlyLb, lb));
+        assertEquals(java.util.Set.of("34.110.191.42"), new TrustedProxies(" 34.110.191.42 , ").addresses());
+        assertTrue(new TrustedProxies("").addresses().isEmpty());
+    }
+
+    @Test
     @DisplayName("each tier has its own per-address limit")
     void tiersLimitSeparately() {
         PublicRateLimiter limiter = new PublicRateLimiter(2, 3);

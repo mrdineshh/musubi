@@ -75,7 +75,7 @@ export interface OptionItem {
               </td>
               <td>
                 <span class="type-badge" [class]="'type-' + prop.dataType.toLowerCase()">
-                  <span class="type-icon">{{ typeIcon(prop.dataType) }}</span>
+                  <svg class="type-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path *ngFor="let d of typeIcon(prop.dataType)" [attr.d]="d"></path></svg>
                   {{ prop.dataType }}
                 </span>
                 <div *ngIf="prop.dataType === 'ENUM' && prop.enumOptions.length" class="enum-preview">
@@ -183,7 +183,7 @@ export interface OptionItem {
               <label *ngFor="let dt of dataTypes" class="type-radio"
                      [class.selected]="form.dataType === dt.value">
                 <input type="radio" [(ngModel)]="form.dataType" [value]="dt.value" name="dataType" style="display:none;">
-                <span class="type-radio-icon">{{ dt.icon }}</span>
+                <svg class="type-radio-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path *ngFor="let d of dt.icon" [attr.d]="d"></path></svg>
                 <span class="type-radio-label">{{ dt.label }}</span>
               </label>
             </div>
@@ -326,7 +326,7 @@ export interface OptionItem {
         background: var(--primary-100); color: var(--brand-text);
         border: 1px solid var(--border-dark);
       }
-      .type-icon { font-size: 8.5px; }
+      .type-icon { flex: none; color: var(--brand-text); }
       .type-text, .type-number, .type-boolean, .type-date, .type-datetime, .type-url, .type-phone, .type-enum {
         background: var(--primary-50); color: var(--text-heading); border: 1px solid var(--border-dark);
       }
@@ -482,7 +482,7 @@ export interface OptionItem {
       }
       .type-radio:hover { border-color: var(--border-dark); background: var(--bg-surface-hover); }
       .type-radio.selected { border-color: var(--primary); background: var(--primary-100); }
-      .type-radio-icon { font-size: 13px; }
+      .type-radio-icon { color: var(--brand-text); }
       .type-radio-label { font-size: 10px; font-weight: 600; color: var(--text-secondary); }
       .type-radio.selected .type-radio-label { color: var(--primary-800); }
 
@@ -569,14 +569,15 @@ export class AdminPropertiesPageComponent implements OnInit {
   ];
 
   dataTypes = [
-    { value: 'TEXT',     label: 'Text',     icon: '𝐓' },
-    { value: 'NUMBER',   label: 'Number',   icon: '＃' },
-    { value: 'BOOLEAN',  label: 'Boolean',  icon: '☑' },
-    { value: 'DATE',     label: 'Date',     icon: '📅' },
-    { value: 'DATETIME', label: 'DateTime', icon: '🕐' },
-    { value: 'URL',      label: 'URL',      icon: '🔗' },
-    { value: 'PHONE',    label: 'Phone',    icon: '📞' },
-    { value: 'ENUM',     label: 'Dropdown', icon: '▾' },
+    // Line icons (24 x 24, drawn with a 2px stroke), the same style as Note, Call and Email on the record pages.
+    { value: 'TEXT',     label: 'Text',     icon: ['M4 7V4h16v3', 'M9 20h6', 'M12 4v16'] },
+    { value: 'NUMBER',   label: 'Number',   icon: ['M4 9h16', 'M4 15h16', 'M10 3 8 21', 'M16 3l-2 18'] },
+    { value: 'BOOLEAN',  label: 'Boolean',  icon: ['M9 11l3 3L22 4', 'M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'] },
+    { value: 'DATE',     label: 'Date',     icon: ['M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M16 2v4', 'M8 2v4', 'M3 10h18'] },
+    { value: 'DATETIME', label: 'DateTime', icon: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', 'M12 6v6l4 2'] },
+    { value: 'URL',      label: 'URL',      icon: ['M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71', 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'] },
+    { value: 'PHONE',    label: 'Phone',    icon: ['M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'] },
+    { value: 'ENUM',     label: 'Dropdown', icon: ['M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M8 10l4 4 4-4'] },
   ];
 
   allProps = signal<CustomPropertyDef[]>([]);
@@ -606,8 +607,8 @@ export class AdminPropertiesPageComponent implements OnInit {
     return this.allProps().filter(p => p.entityType === et).length;
   }
 
-  typeIcon(dt: DataType): string {
-    return this.dataTypes.find(d => d.value === dt)?.icon ?? '·';
+  typeIcon(dt: DataType): string[] {
+    return this.dataTypes.find(d => d.value === dt)?.icon ?? [];
   }
 
   previewInternalName(): string {

@@ -63,8 +63,12 @@ live resources. Remember to test one backup restore.
 
 Campaigns can be built without any of this; **nothing is sent until sending is switched on.** To enable it on the live backend:
 
-1. Env vars on the backend service: `CAMPAIGN_SENDING_ENABLED=true` and `CAMPAIGN_PUBLIC_BASE_URL=<the backend's public https URL, no trailing slash>`
-   (the unsubscribe link in every email points at `<url>/api/v1/public/campaign/unsubscribe/<token>`; with it unset, queueing is refused).
+1. Env vars on the backend service: `CAMPAIGN_SENDING_ENABLED=true` and `CAMPAIGN_PUBLIC_BASE_URL=https://musubi.econz.ai`
+   (no trailing slash; the unsubscribe and open/click links in every email point at `<url>/api/v1/public/campaign/...`; with it unset,
+   queueing is refused). The load balancer `econz-crm-urlmap` sends `/api/v1/public/campaign/*` to the backend
+   (`econz-crm-backend-bes`, serverless NEG `econz-crm-backend-neg`); everything else goes to the frontend. Also set
+   `TRUSTED_PROXY_IPS=34.110.191.42` (the load balancer's address) so per-visitor limits on those pages see the visitor, not the
+   load balancer. Links sent earlier with the run.app address keep working.
 2. Two Cloud Scheduler jobs, every minute, like the other jobs (OIDC token, same service account and audience):
    `POST <backend>/api/v1/internal/jobs/campaign-send` (delivers queued emails, at most ~40 per run, `app.campaigns.batch-size`) and
    `POST <backend>/api/v1/internal/jobs/campaign-journey-tick` (moves contacts through journeys and queues their next email).

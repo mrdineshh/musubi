@@ -27,6 +27,7 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
     private final com.econz.crm.common.config.AllowedOrigins allowedOrigins;
     private final ApiRateLimiter rateLimiter;
     private final PublicRateLimiter publicRateLimiter;
+    private final TrustedProxies trustedProxies;
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request,
@@ -54,7 +55,7 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
         // Pages and links used without a CRM account are limited per client address.
         PublicRateLimiter.Tier tier = publicTier(path);
         if (tier != null) {
-            int retryAfter = publicRateLimiter.tryAcquire(clientIp(request), tier);
+            int retryAfter = publicRateLimiter.tryAcquire(clientIp(request, trustedProxies.addresses()), tier);
             if (retryAfter > 0) {
                 response.setHeader("Retry-After", String.valueOf(retryAfter));
                 sendError(request, response, 429, "RATE_LIMITED", "Too many requests. Please wait a moment and try again.");
@@ -176,11 +177,21 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
 
     /** Cloud Run appends the real client address as the LAST X-Forwarded-For entry; earlier ones can be forged. */
     static String clientIp(HttpServletRequest request) {
+        return clientIp(request, java.util.Set.of());
+    }
+
+    /**
+     * The same, for a request that may have come through our own load balancer: its address (and only that) is
+     * stepped over from the end, so the entry before it, the one the load balancer saw, is the client.
+     */
+    static String clientIp(HttpServletRequest request, java.util.Set<String> trustedProxies) {
         String xff = request.getHeader("X-Forwarded-For");
         if (xff != null && !xff.isBlank()) {
             String[] parts = xff.split(",");
-            String last = parts[parts.length - 1].trim();
-            if (!last.isEmpty()) return last;
+            int i = parts.length - 1;
+            while (i > 0 && trustedProxies.contains(parts[i].trim())) i--;
+            String client = parts[i].trim();
+            if (!client.isEmpty()) return client;
         }
         return request.getRemoteAddr();
     }

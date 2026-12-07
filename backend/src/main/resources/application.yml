@@ -140,13 +140,17 @@ app:
     # Ground rule: addresses on these domains (and their sub-domains) can never become CRM contacts. Comma separated.
     # The database trigger in V77 enforces the same rule underneath; change both together.
     blocked-domains: ${CONTACTS_BLOCKED_DOMAINS:econz.net}
+  # Our load balancer's address(es), comma separated (live: 34.110.191.42). Public pages reached through it find the
+  # visitor's address just before these in X-Forwarded-For, so per-visitor limits keep working. See TrustedProxies.
+  trusted-proxy-ips: ${TRUSTED_PROXY_IPS:}
   # Per-user API request cap per instance (0 disables). Generous: the web app and extension stay far below it.
   rate-limit:
     requests-per-minute: ${API_RATE_LIMIT_PER_MINUTE:600}
   campaigns:
     # Master switch for campaign sending. Off: campaigns can be built but not activated, and nothing is sent.
     sending-enabled: ${CAMPAIGN_SENDING_ENABLED:false}
-    # Public URL of this backend (no trailing slash); used for the unsubscribe link inside emails.
+    # Public URL (no trailing slash) for the unsubscribe and open/click links inside emails. Live: https://musubi.econz.ai,
+    # whose load balancer sends /api/v1/public/campaign/* to this backend (the run.app address also keeps working).
     public-base-url: ${CAMPAIGN_PUBLIC_BASE_URL:}
     # Campaign emails per sender per rolling 24 hours. Deliberately below Gmail's own caps (500 for a personal
     # account, 2000 for Workspace): sending at Google's maximum from a person's mailbox risks Google suspending that
