@@ -17,12 +17,20 @@ import java.util.Locale;
  * GET only shows a confirmation page, because mail scanners and link previewers fetch links and must not unsubscribe
  * anyone. The change happens on POST: the button on that page, or the one-click request mail clients send for the
  * List-Unsubscribe-Post header.
+ *
+ * The token is looked up in campaign_unsubscribe_links (V85), which outlives the send: a link keeps working after its
+ * campaign or campaign email has been deleted. A test email carries the placeholder token "test-preview", which gets
+ * a page saying so instead of "Link not found".
  */
 @RestController
 @RequestMapping("/api/v1/public/campaign/unsubscribe")
 @RequiredArgsConstructor
 public class CampaignUnsubscribeController {
 
+    /** The token in a test email's unsubscribe link (CampaignEmailTestService). */
+    static final String TEST_PREVIEW_TOKEN = "test-preview";
+
+    private final CampaignUnsubscribeLinkRepository links;
     private final CampaignSendRepository sends;
     private final EmailSuppressionRepository suppressions;
     private final CampaignOptOutRecorder optOuts;
@@ -30,9 +38,10 @@ public class CampaignUnsubscribeController {
     @GetMapping(value = "/{token}", produces = MediaType.TEXT_HTML_VALUE)
     @Transactional(readOnly = true)
     public ResponseEntity<String> confirm(@PathVariable String token) {
-        return sends.findByUnsubscribeToken(token)
-                .map(s -> page(HttpStatus.OK, "Unsubscribe",
-                        "<p>Stop receiving campaign emails at <strong>" + HtmlUtils.htmlEscape(mask(s.getToAddress())) + "</strong>?</p>"
+        if (TEST_PREVIEW_TOKEN.equals(token)) return testPreview();
+        return links.findById(token)
+                .map(l -> page(HttpStatus.OK, "Unsubscribe",
+                        "<p>Stop receiving campaign emails at <strong>" + HtmlUtils.htmlEscape(mask(l.getToAddress())) + "</strong>?</p>"
                                 + "<form method=\"post\"><button type=\"submit\">Unsubscribe</button></form>"))
                 .orElseGet(CampaignUnsubscribeController::notFound);
     }
@@ -40,16 +49,23 @@ public class CampaignUnsubscribeController {
     @PostMapping(value = "/{token}", produces = MediaType.TEXT_HTML_VALUE)
     @Transactional
     public ResponseEntity<String> unsubscribe(@PathVariable String token) {
-        return sends.findByUnsubscribeToken(token).map(s -> {
-            String address = s.getToAddress();
+        if (TEST_PREVIEW_TOKEN.equals(token)) return testPreview();
+        return links.findById(token).map(l -> {
+            String address = l.getToAddress();
             if (!suppressions.existsById(address)) {
-                suppressions.save(new EmailSuppression(address, EmailSuppression.Reason.UNSUBSCRIBED, s.getCampaign().getId()));
-                optOuts.unsubscribed(address, s.getCampaign());
+                suppressions.save(new EmailSuppression(address, EmailSuppression.Reason.UNSUBSCRIBED, l.getCampaignId()));
+                optOuts.unsubscribed(address, l.getCampaignId(), l.getCampaignName());
             }
             sends.skipQueuedFor(address);
             return page(HttpStatus.OK, "You are unsubscribed",
                     "<p><strong>" + HtmlUtils.htmlEscape(mask(address)) + "</strong> will not receive any more campaign emails.</p>");
         }).orElseGet(CampaignUnsubscribeController::notFound);
+    }
+
+    private static ResponseEntity<String> testPreview() {
+        return page(HttpStatus.OK, "This is a test email",
+                "<p>This link is in a test email, so nothing was changed. In the real campaign email, this link lets the "
+                        + "recipient unsubscribe from campaign emails.</p>");
     }
 
     private static ResponseEntity<String> notFound() {

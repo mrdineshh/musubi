@@ -94,7 +94,7 @@ public class CampaignEmailTestService {
 
         String base = props.getPublicBaseUrl() == null ? "" : props.getPublicBaseUrl().replaceAll("/+$", "");
         CampaignEmailRenderer.Tracking tracking = new CampaignEmailRenderer.Tracking(
-                base + "/api/v1/public/campaign/unsubscribe/test-preview", null, url -> url);
+                base + "/api/v1/public/campaign/unsubscribe/" + CampaignUnsubscribeController.TEST_PREVIEW_TOKEN, null, url -> url);
         CampaignEmailRenderer.Rendered r = renderer.render(email, sample, user, tracking,
                 htmlSanitizer.convertToPlainText(email.getBodyHtml()));
 

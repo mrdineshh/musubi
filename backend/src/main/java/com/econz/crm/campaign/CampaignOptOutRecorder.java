@@ -35,17 +35,27 @@ public class CampaignOptOutRecorder {
     /** Its own transaction: if writing the note fails, the unsubscribe that triggered it must still go through. */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void unsubscribed(String address, Campaign campaign) {
+        unsubscribed(address, campaign.getId(), campaign.getName());
+    }
+
+    /**
+     * The same for a link whose campaign may have been deleted since: then campaignId is null and the name is the one
+     * the campaign had when the email was sent.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void unsubscribed(String address, java.util.UUID campaignId, String campaignName) {
+        String name = campaignName == null || campaignName.isBlank() ? "a deleted campaign" : campaignName;
         try {
             List<Contact> matches = contacts.findByEmailLowerIn(Set.of(address.toLowerCase()));
-            auditLogService.log(null, "CAMPAIGN_UNSUBSCRIBED", "CAMPAIGN", campaign.getId(),
-                    "A recipient of the campaign \"" + campaign.getName() + "\" unsubscribed from campaign emails",
+            auditLogService.log(null, "CAMPAIGN_UNSUBSCRIBED", "CAMPAIGN", campaignId,
+                    "A recipient of the campaign \"" + name + "\" unsubscribed from campaign emails",
                     null, null,
                     Map.of("address", CampaignUnsubscribeController.mask(address), "crmContacts", matches.size()));
             for (Contact contact : matches) {
                 activityService.create(ActivityCreateRequest.builder()
                         .activityType(ActivityType.NOTE)
                         .subject("Unsubscribed from campaign emails")
-                        .body("Used the unsubscribe link in the campaign \"" + campaign.getName() + "\". "
+                        .body("Used the unsubscribe link in the campaign \"" + name + "\". "
                                 + "No more campaign emails will be sent to " + address + ". "
                                 + "One-to-one emails are not affected.")
                         .associations(List.of(AssociationRef.builder()
@@ -56,7 +66,7 @@ public class CampaignOptOutRecorder {
                         .build(), null);
             }
         } catch (Exception e) {
-            log.warn("[Campaign] Could not record the unsubscribe of a recipient of campaign {}: {}", campaign.getId(), e.getMessage());
+            log.warn("[Campaign] Could not record the unsubscribe of a recipient of campaign {}: {}", campaignId, e.getMessage());
         }
     }
 }

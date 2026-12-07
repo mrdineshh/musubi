@@ -56,7 +56,9 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 - [x] Calendar: reconnecting Google no longer logs "Failed to stop watch channel" (live in backend 00186-29s).
 
 **Next**
-- [ ] **Unsubscribe links stop working when their campaign is deleted** (found 2026-12-07). Deleting a campaign, or one of its emails,
+- [x] **FIXED 2026-12-07 (rel-20261207-4, V85): unsubscribe links keep working after their campaign or email is deleted** (codes kept in
+      `campaign_unsubscribe_links`; the test email's link says it is a test). Links of campaigns deleted before V85 stay dead.
+      Original finding: **Unsubscribe links stop working when their campaign is deleted** (found 2026-12-07). Deleting a campaign, or one of its emails,
       cascade-deletes its `campaign_sends` rows, and the unsubscribe link looks its code up there, so every link already sent answers
       "Link not found" (also the one-click List-Unsubscribe that Gmail uses). Seen live: emails sent 2026-12-01 from a campaign deleted
       at 11:41 UTC the same day; their unsubscribe clicks on 12-07 all returned 404. Fix: keep the unsubscribe codes (code, address,
