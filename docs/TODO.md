@@ -29,17 +29,17 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 - [x] **Reminder:** give a draft a start date at least two days ahead, then leave it unscheduled: the day before it, between 9:00 and 9:15 IST,
       its owner gets one in-app notification (no email).
 
-**Round 2026-12-07 (LIVE 2026-12-07; to be checked by the user)**
-- [ ] **Campaign links on musubi.econz.ai** (rel-20261207-3, backend 00188-z7z): the load balancer sends `/api/v1/public/campaign/*` to
+**Round 2026-12-07 (LIVE 2026-12-07; tested by the user 2026-12-07: all good)**
+- [x] **Campaign links on musubi.econz.ai** (rel-20261207-3, backend 00188-z7z): the load balancer sends `/api/v1/public/campaign/*` to
       the backend; `CAMPAIGN_PUBLIC_BASE_URL=https://musubi.econz.ai`, `TRUSTED_PROXY_IPS=34.110.191.42`. Send a small campaign to
       yourself: hover the unsubscribe link (musubi.econz.ai), open it (confirmation page), opens and clicks still counted. Do not
       delete that campaign before testing (see "Next"). Older emails keep their run.app links, which still work.
-- [ ] **Property type icons** (rel-20261207-3, frontend 00210-xhb): New Property dialog and the properties table use line icons.
-- [ ] **Phone layout** (rel-20261207-1, frontend 00208-hjs): open the site on a phone. Check: record pages scroll as one page (Edit / Delete
+- [x] **Property type icons** (rel-20261207-3, frontend 00210-xhb): New Property dialog and the properties table use line icons.
+- [x] **Phone layout** (rel-20261207-1, frontend 00208-hjs): open the site on a phone. Check: record pages scroll as one page (Edit / Delete
       stay at the top); list tables slide sideways with the name column pinned; the search icon in the header opens search; the bell opens
       a full-width panel; the menu drawer; Musubi Assist is a round button bottom right; Teams cards show their buttons without hovering;
       on an iPhone, tapping a text box does not zoom the page. The laptop view should look unchanged.
-- [ ] **"A new version of Musubi is available"** (rel-20261207-2, frontend 00209-zh6): after the NEXT frontend deploy, an open tab shows
+- [x] **"A new version of Musubi is available"** (rel-20261207-2, frontend 00209-zh6): after the NEXT frontend deploy, an open tab shows
       the notice within about 5 minutes (at once when you switch back to the tab); Reload loads the new version, Later hides it for
       30 minutes. Tabs opened before 00209 do not have the notice yet. `theme-init.js` is no longer cached for a year.
 
@@ -64,10 +64,8 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
       at 11:41 UTC the same day; their unsubscribe clicks on 12-07 all returned 404. Fix: keep the unsubscribe codes (code, address,
       campaign, sent date) in their own table that a delete does not touch (new migration, backfilled from `campaign_sends`), and give the
       test email's placeholder link a page that says it is a test instead of "Link not found".
-- [ ] **Import the last 12 months of mail and meetings when someone connects Google** (planned 2026-12-02, NOT started; waiting for the
-      user's yes and three answers, section 7). Today only mail and events from the moment of connecting are tracked.
 - [x] Automatic bug finding phases 2 and 3 are LIVE (2026-12-03, job `crm-workflow-check` every 15 minutes; runs fine on Spring Boot 4). Bugs page checked
-      2026-12-04, two open issues:
+      2026-12-04, two open issues (both marked resolved by the user 2026-12-07):
       - "Emails are waiting to be retried for too long" (last seen 2026-12-03 17:45): the emails parked by the deleted-record bug fixed on 12-03; the
         check ran about 60 times since without finding it again. Nothing to fix: mark it resolved.
       - "Failed to stop watch channel" (3 times on 12-04, Google connect callback): reconnecting Google tried to stop the calendar watch that the
@@ -365,22 +363,6 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [x] Sending is ON in production (decided 2026-11-23, see section 2). Setup notes: `deploy/README.md`. Plan: `Econz_CRM_Campaigns_Email_Plan.docx`.
 
 ## 7. Product: everything else
-- [ ] **12-month history import on connecting Google (planned, not started; user said "tell me first, then I will say whether to do it").**
-      Decided so far: fetch the last **12 months**; keep a **consent screen** before Google's own screen (Agree / Cancel; the 12-month wording
-      only once the import is switched on); a **progress bar** for emails and for invites (counted separately); imported past meetings are
-      marked **Completed** (cancelled ones skipped); **no duplicates** (a real email is stored once by its Message-ID; imports run one person
-      at a time); **no per-contact import button**.
-      How it would work: search Gmail for the contacts' addresses in batches of about 25 (`after:` date plus from/to/cc/bcc), then process
-      each match through the existing `processMailboxMessage` (headers first, full message only if a contact is involved). Calendar: list the
-      12 months and keep events the person took part in that have a contact attendee (the existing sync skips events that ended before
-      connecting; `trackingStartedAt` is the cut-off). Runs as a scheduled job every minute (the backend gets no CPU between requests, so a
-      background thread would stall), with a small progress table (new migration), resumable. Switched OFF by default; start on the first
-      connect only, plus a button "Import the last 12 months" on the Google connection card (also how it is tested on the user's account).
-      Open answers needed: (1) images in old mail: skip embedding or cap small (suggested: cap small); (2) offer the button to everyone or
-      first only to the user; (3) OK to create the new minute-by-minute Cloud Scheduler job.
-      Facts: disk 10 GB SSD, auto-grows with no limit, DB 73 MB on 2026-12-02; stored emails average about 275 KB (images embedded up to 4 MB
-      each and 8 MB per mail) so size is the main cost risk; instance is 1 CPU / 3.75 GB; backups with point-in-time recovery grow with it.
-      Cannot be tested locally (shared prod DB): ship dark, test live on the user's own account.
 - [x] Support / Tickets sample pages removed 2026-11-30.
 - [x] Bell: no dot wanted (decided 2026-11-30).
 - [x] Teams: view-only people see every active team and its members, and change nothing (deployed 2026-11-30).
@@ -412,6 +394,8 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - Sharing or teams for contracts, report builder and saved views for contracts.
 - Auto deploy from GitHub.
 - Tester-feedback destination in the tester guide (not needed).
+- Importing the last 12 months of mail and meetings when someone connects Google (dropped 2026-12-07: tracking from the moment
+  of connecting works well and is enough).
 
 ## 10a. Done recently (2026-11-24 to 12-01, all deployed)
 - 24 to 25: aurora light and dark theme across the app, extension, contract emails and signing page; own calendar, notifications,
