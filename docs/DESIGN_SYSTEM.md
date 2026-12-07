@@ -68,6 +68,15 @@ the same in both themes (in dark the values are re-chosen, not inverted).
 `ThemeService` stores `econz-theme` in localStorage and sets `data-theme` on `<html>`; the header switch toggles it. The
 login page follows the saved theme or the system preference. `modern.css` holds the switch control and the cross-fade.
 
+## Phones and small tablets
+`styles/mobile.css` is loaded last and holds layout only (no colours). It uses the app's existing breakpoints:
+991.98px (the menu becomes a drawer), 940px (record pages become one scrolling page) and 767.98px (phone). On a phone,
+list tables slide sideways with the first column pinned, the header has a search button that opens a search bar,
+the bell opens a full-width panel and Musubi Assist is a round button in the bottom corner. On touch screens
+(`hover: none`), controls that appear on mouse hover are always shown. A new screen should work at 360px wide:
+nothing wider than the screen, and nothing that only appears on hover. On iPhones, `public/theme-init.js` sets
+`maximum-scale=1` so Safari does not zoom in when someone taps a text box.
+
 ## Roll back
 The commit before the redesign is tagged **`pre-musubi-theme`** (2f65a23). Live frontend revision before the redesign:
 `econz-crm-frontend-00167-vxp`.

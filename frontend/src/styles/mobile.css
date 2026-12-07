@@ -1,0 +1,134 @@
+/* ══ Phones and small tablets ════════════════════════════════════════════════════════════════════════════════
+   Layout only: no colours here, so the light and dark themes stay exactly as they are. Every rule sits behind the
+   breakpoints the app already uses (991.98px: the menu becomes a drawer, 940px: record pages stack,
+   767.98px: phone), so a laptop screen is not touched. Page components keep their own styles; the rules below win
+   with !important only where a component's scoped style would otherwise keep its desktop size. */
+
+/* ── Touch screens (any width): controls that only appear on mouse hover are always shown ───────────────────── */
+@media (hover: none) {
+  app-teams-page .tc-actions,
+  crm-campaigns-page .r-actions,
+  crm-campaign-detail-page .rm,
+  crm-journey-chain .add,
+  crm-agreement-review .row-btn { opacity: 1 !important; transform: none !important; }
+  crm-agreement-review .add { opacity: 0.55 !important; }
+  /* A hover lift sticks after a tap on a phone; cards and buttons stay where they are. */
+  .team-card:hover, .kpi:hover, .btn:hover:not(:disabled) { transform: none !important; }
+}
+
+/* ── Menu drawer and page frame (the drawer breakpoint) ──────────────────────────────────────────────────── */
+@media (max-width: 991.98px) {
+  /* 100vh is taller than the visible page on phones (the browser's own toolbars); dvh is the part you can see. */
+  .app-shell { height: 100vh; height: 100dvh; }
+  .sidebar {
+    width: min(264px, 82vw) !important;
+    height: calc(100vh - var(--header-height));
+    height: calc(100dvh - var(--header-height));
+    padding: 10px 8px calc(10px + env(safe-area-inset-bottom)) !important;
+    overscroll-behavior: contain;
+  }
+  .sidebar .nav-item { min-height: 40px; padding: 6px 12px; gap: 10px; font-size: 13px; border-radius: 12px; }
+  .sidebar .nav-section-title { padding: 12px 12px 4px; font-size: 10px; }
+  .sidebar .nav-icon { width: 16px; height: 16px; }
+  .sidebar .nav-item:hover { transform: none; }
+}
+
+/* ── Record pages (Company, Contact, Deal): one long page instead of three scrolling columns ─────────────── */
+@media (max-width: 940px) {
+  /* The page frame stops being one screen tall, so the columns can grow and the page itself scrolls */
+  .app-content > :is(crm-company-detail-page, crm-contact-detail-page, crm-deal-detail-page) { height: auto !important; flex: none !important; }
+  .workspace-page-container { height: auto !important; flex: none !important; overflow: visible !important; }
+  .workspace-grid { height: auto !important; flex: none !important; overflow: visible !important; }
+  .workspace-col { height: auto !important; max-height: none !important; min-width: 0; overflow: visible !important; }
+  /* Note, Call, Task, Meeting, Email and the activity tabs: one row that slides sideways, never cut off */
+  .activity-creation-bar { flex-wrap: nowrap !important; overflow-x: auto !important; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .activity-creation-bar::-webkit-scrollbar { display: none; }
+  .activity-creation-bar > .btn-activity-create { flex: 0 0 auto !important; }
+  .activity-tabs-header { scrollbar-width: none; }
+}
+@media (max-width: 768px) {
+  /* One column as wide as the screen: a long row inside it slides sideways instead of widening the page */
+  .workspace-grid { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* ── Phones ───────────────────────────────────────────────────────────────────────────────────────────────── */
+@media (max-width: 767.98px) {
+  /* Header: logo, search, theme, bell and avatar fit one line */
+  .crm-header { padding: 0 10px !important; padding-left: max(10px, env(safe-area-inset-left)) !important; padding-right: max(10px, env(safe-area-inset-right)) !important; }
+  .header-actions { gap: 4px; }
+  .header-action-icon-btn { width: 34px; height: 34px; }
+  .header-user-name { display: none; }
+  .user-dropdown { width: min(260px, calc(100vw - 20px)); }
+
+  /* The bell opens a full-width panel under the header instead of a box hanging off the left edge */
+  .notification-popover {
+    position: fixed !important;
+    top: calc(var(--header-height) + 6px) !important;
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: calc(100dvh - var(--header-height) - 20px);
+  }
+
+  .app-content { padding: 12px 12px calc(76px + env(safe-area-inset-bottom)) !important; }
+
+  /* Page headers: the title on top, the buttons wrap below it */
+  .page-header-row, .workspace-top-bar { flex-wrap: wrap; gap: 8px; }
+  .page-header-row .header-actions { flex-wrap: wrap; }
+
+  /* List pages (Companies, Contacts, Deals): the whole page scrolls, the table slides sideways with the name
+     column pinned, so every column can still be reached and sorted. */
+  .app-content > :is(crm-contacts-page, crm-companies-page, crm-deals-page) { overflow: visible !important; flex: none !important; }
+  :is(crm-contacts-page, crm-companies-page, crm-deals-page) :is(.page-content, crm-data-table) { overflow: visible !important; flex: none !important; min-height: auto !important; }
+  :is(crm-contacts-page, crm-companies-page, crm-deals-page) .table-wrapper { flex: none !important; max-height: none !important; overflow-x: auto !important; overflow-y: visible !important; -webkit-overflow-scrolling: touch; }
+  :is(crm-contacts-page, crm-companies-page, crm-deals-page) .crm-table thead th { position: static; }
+  .crm-table :is(th, td):first-child { position: sticky; left: 0; z-index: 2; background: var(--bg-surface); }
+  .crm-table thead th:first-child { z-index: 4; background: color-mix(in srgb, var(--accent) 7%, var(--bg-surface-subtle)); }
+  .crm-table .btn-icon { min-width: 32px; min-height: 32px; }
+
+  /* Dashboard: two tiles per row instead of one long column */
+  crm-dashboard-page .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  crm-dashboard-page .kpi { min-width: 0; overflow: hidden; }
+
+  /* User management: the count tiles wrap two per row */
+  .stats-strip { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible !important; }
+  .stats-strip > * { min-width: 0 !important; }
+
+  /* Tabs that do not fit slide sideways without a visible scroll bar */
+  .profile-tabs, .activity-tabs-header { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .profile-tabs::-webkit-scrollbar { display: none; }
+  .profile-tabs > * { flex: 0 0 auto; }
+
+  /* Team cards: the footer wraps rather than running past the card's edge */
+  app-teams-page .team-card { min-width: 0; }
+  app-teams-page .team-card > :last-child { flex-wrap: wrap; row-gap: 6px; }
+
+  /* Dialogs: full width of the phone, the bottom buttons clear the home bar */
+  .crm-modal-container, .modal-box { width: calc(100vw - 16px) !important; max-width: none !important; max-height: calc(100dvh - 24px) !important; border-radius: 22px !important; }
+  .crm-modal-footer, .modal-footer { padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important; }
+
+  /* Toasts sit above the assistant button, across the width of the screen */
+  crm-toast .toast-container { left: 10px !important; right: 10px !important; bottom: calc(72px + env(safe-area-inset-bottom)) !important; top: auto !important; width: auto !important; max-width: none !important; }
+
+  /* Musubi Assist: a round button in the bottom corner instead of a tab halfway down the right edge, and a
+     full-screen panel when open */
+  .ai-trigger-btn {
+    top: auto !important;
+    right: max(14px, env(safe-area-inset-right)) !important;
+    bottom: calc(14px + env(safe-area-inset-bottom)) !important;
+    width: 46px; height: 46px; padding: 0 !important;
+    justify-content: center;
+    border: 1px solid var(--border-dark) !important;
+    border-radius: 50% !important;
+    box-shadow: var(--shadow-lg) !important;
+    cursor: pointer !important;
+  }
+  .ai-drawer-panel { width: 100vw !important; height: 100dvh !important; border-left: 0 !important; }
+}
+
+/* ── Small phones (360px and below) ─────────────────────────────────────────────────────────────────────── */
+@media (max-width: 380px) {
+  .header-brand-word { display: none; }
+  crm-dashboard-page .kpi { padding: 10px !important; }
+}

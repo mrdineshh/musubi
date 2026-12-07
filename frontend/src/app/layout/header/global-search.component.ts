@@ -59,7 +59,15 @@ interface Hit { kind: 'Contacts' | 'Companies' | 'Deals'; id: string; title: str
     .gs-hit-text { display: flex; flex-direction: column; min-width: 0; }
     .gs-hit-text b { font-size: 12px; font-weight: 700; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .gs-hit-text i { font-style: normal; font-size: 10.5px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    @media (max-width: 700px) { :host { display: none; } }
+    @media (max-width: 700px) {
+      :host { display: none; }
+      /* Opened from the header's search button: a full-width bar just under the header */
+      :host(.gs-mobile-open) { display: block; position: absolute; left: 10px; right: 10px; top: calc(100% + 6px); max-width: none; min-width: 0; margin: 0; z-index: 310; animation: gs-in 0.18s var(--ease-out, ease); }
+      :host(.gs-mobile-open) .gs { height: 42px; box-shadow: var(--shadow-pop); }
+      :host(.gs-mobile-open) .gs-input { font-size: 16px; }
+      :host(.gs-mobile-open) .gs-kbd { display: none; }
+      .gs-pop { max-height: calc(100dvh - 140px); }
+    }
   `]
 })
 export class GlobalSearchComponent {
@@ -103,6 +111,7 @@ export class GlobalSearchComponent {
   onType(v: string) { this.typed.next(v); if (v.trim().length > 1) { this.open.set(true); this.loading.set(true); } else { this.open.set(false); } }
   clear() { this.query = ''; this.hits.set([]); this.open.set(false); this.box?.nativeElement.focus(); }
   close() { this.open.set(false); this.box?.nativeElement.blur(); }
+  focus() { this.box?.nativeElement.focus(); }
   go(h: Hit) { this.open.set(false); this.query = ''; this.hits.set([]); this.router.navigate(h.link); }
   openFirst() { const h = this.hits()[0]; if (h) this.go(h); }
 

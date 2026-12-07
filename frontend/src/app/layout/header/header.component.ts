@@ -1,6 +1,7 @@
-import { Component, inject, ChangeDetectionStrategy, Input, Output, EventEmitter, HostListener, ElementRef, OnDestroy } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, ChangeDetectorRef, Input, Output, EventEmitter, HostListener, ElementRef, OnDestroy, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterModule } from '@angular/router';
+import { NavigationEnd, Router, RouterModule } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../core/auth/auth.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -41,11 +42,18 @@ import { GlobalSearchComponent } from './global-search.component';
         </a>
       </div>
 
-      <!-- Middle: search -->
-      <crm-global-search></crm-global-search>
+      <!-- Middle: search (on a phone it opens as a bar under the header from the search button) -->
+      <crm-global-search [class.gs-mobile-open]="searchOpen" id="header-global-search"></crm-global-search>
 
       <!-- Right: Theme, Notifications, User Avatar Pill -->
       <div class="header-actions">
+
+        <!-- Phones only: opens the search bar -->
+        <button type="button" class="header-action-icon-btn header-search-btn" id="header-search-btn"
+                [class.active]="searchOpen" [attr.aria-expanded]="searchOpen" aria-controls="header-global-search"
+                title="Search" aria-label="Search contacts, companies and deals" (click)="toggleSearch($event)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
+        </button>
 
         <!-- Light / dark switch (follows the OS until the user picks one) -->
         <button type="button" class="theme-switch" id="header-theme-switch" role="switch"
@@ -144,6 +152,9 @@ import { GlobalSearchComponent } from './global-search.component';
     </header>
   `,
   styles: [`
+    .header-search-btn { display: none; }
+    @media (max-width: 700px) { .header-search-btn { display: flex; } }
+
     .notification-menu-wrapper {
       position: relative;
     }
@@ -199,8 +210,12 @@ export class HeaderComponent implements OnDestroy {
   private elementRef = inject(ElementRef);
 
   private liveUpdates = inject(LiveUpdatesService);
+  private cdr = inject(ChangeDetectorRef);
+  @ViewChild(GlobalSearchComponent) private search?: GlobalSearchComponent;
 
   constructor() {
+    // A search result opens a record: the phone search bar closes behind it.
+    this.router.events.pipe(takeUntilDestroyed()).subscribe(e => { if (e instanceof NavigationEnd && this.searchOpen) { this.searchOpen = false; this.cdr.markForCheck(); } });
     this.notifService.start();
     // Pages pick up other users' changes from this feed (see LiveUpdatesService).
     this.liveUpdates.start();
@@ -219,6 +234,8 @@ export class HeaderComponent implements OnDestroy {
 
   open = false;
   notifOpen = false;
+  /** Phones: the search bar under the header is showing. */
+  searchOpen = false;
   avatarError = false;
 
   toggleDropdown(event?: Event): void {
@@ -226,6 +243,16 @@ export class HeaderComponent implements OnDestroy {
     this.open = !this.open;
     if (this.open) {
       this.notifOpen = false;
+    }
+  }
+
+  toggleSearch(event?: Event): void {
+    if (event) event.stopPropagation();
+    this.searchOpen = !this.searchOpen;
+    if (this.searchOpen) {
+      this.open = false;
+      this.notifOpen = false;
+      setTimeout(() => this.search?.focus());
     }
   }
 
@@ -243,6 +270,9 @@ export class HeaderComponent implements OnDestroy {
     const target = event.target as HTMLElement;
     const clickedInsideNotif = target.closest('#header-notification-wrapper');
     const clickedInsideUser = target.closest('#header-user-menu-wrapper');
+    if (!target.closest('#header-global-search, #header-search-btn')) {
+      this.searchOpen = false;
+    }
 
     if (!clickedInsideNotif) {
       this.notifOpen = false;
@@ -254,6 +284,7 @@ export class HeaderComponent implements OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    this.searchOpen = false;
     this.notifOpen = false;
     this.open = false;
   }
