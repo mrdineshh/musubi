@@ -12,6 +12,8 @@ import { ToastService } from '../../core/services/toast.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { BugReportUiService } from '../../core/services/bug-report-ui.service';
 import { BugReportModalComponent } from '../../shared/components/bug-report-modal/bug-report-modal.component';
+import { UpdateNoticeComponent } from '../../shared/components/update-notice/update-notice.component';
+import { AppVersionService } from '../../core/services/app-version.service';
 
 @Component({
   selector: 'crm-shell',
@@ -24,7 +26,8 @@ import { BugReportModalComponent } from '../../shared/components/bug-report-moda
     ToastComponent,
     GlobalConfirmDialogComponent,
     AiAssistantDrawerComponent,
-    BugReportModalComponent
+    BugReportModalComponent,
+    UpdateNoticeComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -89,6 +92,8 @@ import { BugReportModalComponent } from '../../shared/components/bug-report-moda
 
     <!-- Global Toast Notifications & Confirm Dialog -->
     <crm-toast></crm-toast>
+    <!-- After a deploy: "A new version of Musubi is available" with a Reload button -->
+    <crm-update-notice></crm-update-notice>
     <crm-bug-report-modal *ngIf="bugReport.isOpen()"></crm-bug-report-modal>
     <crm-global-confirm-dialog></crm-global-confirm-dialog>
   `,
@@ -208,6 +213,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   private toast = inject(ToastService);
   private theme = inject(ThemeService);
   private router = inject(Router);
+  private appVersion = inject(AppVersionService);
 
   // True while a route (and its lazy chunk) is loading - drives the thin top progress bar.
   // Only shown if navigation takes longer than 120ms so fast navigations don't flicker.
@@ -249,11 +255,15 @@ export class ShellComponent implements OnInit, OnDestroy {
     // the backend refreshes tokens itself and keeps syncing without the CRM being open.
     this.google.load();
     this.google.startWatching();
+
+    // Checks now and then whether a newer Musubi has been deployed since this page was loaded.
+    this.appVersion.start();
   }
 
   ngOnDestroy(): void {
     this.theme.deactivate();
     this.google.stopWatching();
+    this.appVersion.stop();
   }
 
   /** Record pages: a click on the heading of a card in the left or right column folds it up or opens it again. */

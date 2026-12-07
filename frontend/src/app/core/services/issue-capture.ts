@@ -3,6 +3,7 @@ import { ErrorHandler, Injectable, Injector, inject } from '@angular/core';
 import { tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
+import { AppVersionService } from './app-version.service';
 
 export type ClientIssueKind = 'CRASH' | 'REQUEST_FAILED' | 'SLOW_REQUEST' | 'OUTDATED_PAGE';
 
@@ -72,6 +73,7 @@ export class ClientIssueService {
 @Injectable()
 export class ReportingErrorHandler implements ErrorHandler {
   private issues = inject(ClientIssueService);
+  private appVersion = inject(AppVersionService);
 
   handleError(error: unknown): void {
     console.error(error);
@@ -83,6 +85,7 @@ export class ReportingErrorHandler implements ErrorHandler {
     if (/chrome-extension:|moz-extension:|ResizeObserver loop/.test(message + stack)) return;
     // after a new release an open tab can ask for a file that is gone
     const outdated = /dynamically imported module|ChunkLoadError|Importing a module script failed/i.test(message);
+    if (outdated) this.appVersion.markOutdated();   // the user is asked to reload
     this.issues.report(outdated ? 'OUTDATED_PAGE' : 'CRASH',
       outdated ? 'A page file could not be loaded (usually an open tab after a new release)' : message, stack);
   }
