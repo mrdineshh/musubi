@@ -90,7 +90,7 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 20. [ ] Close the localhost access opened for the UI changes, once they are finished (section 2).
 
 **When time allows**
-21. [x] Spring Boot 4.1.3 is live (2026-12-04) and tested by the user (all screens fine). Watch the logs and Bugs page for a few days.
+21. [x] Spring Boot 4.1.3 is live (2026-12-04) and tested by the user (all screens fine). Logs checked 2026-12-07: clean.
 22. [ ] Campaigns: bounce detection (section 6). The footer postal address is live.
 23. [x] Tester guide, testing runbook and design system doc brought up to date (2026-11-30).
 24. Smaller items (2026-12-04): [x] single-use sign-in `state` (V83, `OAuthStateUse`, live); [x] tests for the email-send and meeting-create access
@@ -277,8 +277,9 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       old "Flyway lists PostgreSQL up to 17" item is answered), spring-cloud-gcp 8.3.1. Released without the read-only entity load against the live
       database (the application-default sign-in is blocked by the Workspace admin; decided by the user). Flyway 12 accepted the live migration history
       at start-up. Checked before: 958 unit tests from a clean build; old-vs-new behaviour comparison identical (329 routes); packaged jar healthy.
-- [ ] Rollback note: backend 00184-tf9 (Boot 3.5.16) stays the rollback target while the new version settles; delete the `chore/spring-boot-4` branch
-      once it has proved itself.
+- [x] Settled (checked 2026-12-07): logs since the release show no application warnings or errors, all scheduled jobs run, the only
+      warnings are refused requests (extension sign-in renewals and one outside scan on 2026-12-06, all answered 401/404). The
+      `chore/spring-boot-4` branch was deleted (its work is in `main`). Backend 00184-tf9 (Boot 3.5.16) still exists on Cloud Run if ever needed.
 - [x] Flyway is now 12.4 (Spring Boot 4 manages it); the old PostgreSQL 17 limit of 10.22 no longer applies.
 - Working rule: one live database, `econz-crm-prod`. For major changes clone it to a temporary instance, test there, deploy,
   delete the clone (see `deploy/README.md`). Never run a local backend against prod; no Google flows on a clone.
