@@ -262,6 +262,12 @@ public class CalendarSyncService {
                             continue;
                         }
 
+                        // A full sync lists a year of occurrences. One with nobody but the user (focus time, reminders)
+                        // can never be logged on a record, so it is skipped before any database work.
+                        if (isInitialSync && !hasOtherAttendee(event, authenticatedCalendarEmail, user.getEmail())) {
+                            continue;
+                        }
+
                         // Tracking starts when the user connected: nothing that ended before is imported
                         if (isEventCompletelyBefore(event, trackingStartedAt)) {
                             log.debug("[CalendarSyncService] Skipping historical event id='{}' summary='{}' - ended before trackingStartedAt ({})",
@@ -506,6 +512,19 @@ public class CalendarSyncService {
             return startTime.isBefore(trackingStartedAt);
         }
 
+        return false;
+    }
+
+    /** True when someone other than the user (and not a room or other resource) is invited to the event. */
+    static boolean hasOtherAttendee(Event event, String calendarEmail, String userEmail) {
+        if (event == null || event.getAttendees() == null) return false;
+        for (EventAttendee a : event.getAttendees()) {
+            if (Boolean.TRUE.equals(a.getSelf()) || Boolean.TRUE.equals(a.getResource())) continue;
+            String e = a.getEmail();
+            if (e == null || e.isBlank()) continue;
+            if (e.equalsIgnoreCase(calendarEmail) || e.equalsIgnoreCase(userEmail)) continue;
+            return true;
+        }
         return false;
     }
 

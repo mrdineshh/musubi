@@ -78,7 +78,8 @@ public class GoogleConnectionService {
 
         // Calendar (state, watch channel, initial / incremental sync)
         try {
-            calendarAutoSetupService.autoSetupCalendar(user);
+            // The first import can take a minute; it runs as its own request from the Profile page, not in the callback.
+            calendarAutoSetupService.autoSetupCalendar(user, false);
         } catch (Exception e) {
             log.warn("[GoogleConnectionService] Calendar setup failed for userId={}: {}", userId, e.getMessage());
         }

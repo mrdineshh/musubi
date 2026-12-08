@@ -36,6 +36,15 @@ public class CalendarAutoSetupService {
      */
     @Transactional
     public void autoSetupCalendar(User user) {
+        autoSetupCalendar(user, true);
+    }
+
+    /**
+     * @param importNow run the first calendar import now. The Google connect callback passes false so the person is
+     *                  sent back to Musubi at once: the Profile page then starts the import as its own request, and
+     *                  otherwise the first change Google reports runs it (with no sync bookmark it is a full sync).
+     */
+    public void autoSetupCalendar(User user, boolean importNow) {
         if (user == null || user.getId() == null) {
             return;
         }
@@ -89,6 +98,7 @@ public class CalendarAutoSetupService {
             }
 
             // 3. Trigger initial or incremental sync
+            if (!importNow) return;
             try {
                 CalendarSyncTriggerType triggerType = isNew
                         ? CalendarSyncTriggerType.INITIAL_SYNC

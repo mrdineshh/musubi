@@ -148,6 +148,7 @@ public class CalendarSyncServiceUnitTest {
 
         Event eventNew = new Event()
                 .setId("g_evt_new")
+                .setAttendees(List.of(new com.google.api.services.calendar.model.EventAttendee().setEmail("john@customer.com")))
                 .setSummary("Sprint Planning")
                 .setStatus("confirmed")
                 .setOrganizer(organizer)
@@ -156,6 +157,7 @@ public class CalendarSyncServiceUnitTest {
 
         Event eventExisting = new Event()
                 .setId("g_evt_existing")
+                .setAttendees(List.of(new com.google.api.services.calendar.model.EventAttendee().setEmail("john@customer.com")))
                 .setSummary("Architecture Review")
                 .setStatus("confirmed")
                 .setOrganizer(organizer)
@@ -394,6 +396,7 @@ public class CalendarSyncServiceUnitTest {
         // Event 1: Completely before trackingStart (ended before trackingStart)
         Event historicalEvent = new Event()
                 .setId("g_hist_1")
+                .setAttendees(List.of(new com.google.api.services.calendar.model.EventAttendee().setEmail("john@customer.com")))
                 .setSummary("Old Meeting")
                 .setStatus("confirmed")
                 .setOrganizer(organizer)
@@ -403,6 +406,7 @@ public class CalendarSyncServiceUnitTest {
         // Event 2: After trackingStart
         Event validEvent = new Event()
                 .setId("g_valid_1")
+                .setAttendees(List.of(new com.google.api.services.calendar.model.EventAttendee().setEmail("john@customer.com")))
                 .setSummary("New Meeting")
                 .setStatus("confirmed")
                 .setOrganizer(organizer)
@@ -564,5 +568,22 @@ public class CalendarSyncServiceUnitTest {
 
         assertEquals(2, jobs.size());
         verify(syncJobRepository).findRecentJobsByUserId(eq(testUser.getId()), eq(PageRequest.of(0, 5)));
+    }
+
+    @Test
+    @DisplayName("hasOtherAttendee - only another person counts, not the user, a room or an empty list")
+    void hasOtherAttendee() {
+        Event solo = new Event();
+        assertFalse(CalendarSyncService.hasOtherAttendee(solo, "me@econz.net", "me@econz.net"));
+
+        Event selfAndRoom = new Event().setAttendees(List.of(
+                new com.google.api.services.calendar.model.EventAttendee().setEmail("me@econz.net").setSelf(true),
+                new com.google.api.services.calendar.model.EventAttendee().setEmail("room@resource.calendar.google.com").setResource(true)));
+        assertFalse(CalendarSyncService.hasOtherAttendee(selfAndRoom, "me@econz.net", "me@econz.net"));
+
+        Event withCustomer = new Event().setAttendees(List.of(
+                new com.google.api.services.calendar.model.EventAttendee().setEmail("ME@econz.net"),
+                new com.google.api.services.calendar.model.EventAttendee().setEmail("john@customer.com")));
+        assertTrue(CalendarSyncService.hasOtherAttendee(withCustomer, "me@econz.net", "me@econz.net"));
     }
 }

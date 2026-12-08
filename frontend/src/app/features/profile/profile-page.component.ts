@@ -2647,10 +2647,11 @@ export class ProfilePageComponent implements OnInit {
       this.activeTab.set(tab);
       this.router.navigate([], { queryParams: { tab: null }, queryParamsHandling: 'merge', replaceUrl: true });
     }
+    const connected = q.get('google') === 'connected';
     if (this.google.handleCallbackResult({ google: q.get('google'), reason: q.get('reason') })) {
       this.activeTab.set('integrations');
       this.router.navigate([], { queryParams: { google: null, reason: null }, queryParamsHandling: 'merge', replaceUrl: true });
-      setTimeout(() => this.loadCalendarStatus(), 3000); // calendar setup runs in the background after connecting
+      if (connected) this.importCalendarAfterConnect();
     }
   }
 
@@ -2814,6 +2815,19 @@ export class ProfilePageComponent implements OnInit {
       error: () => {
         // Calendar status is optional on this page.
       }
+    });
+  }
+
+  /**
+   * The first calendar import after connecting Google. The backend no longer runs it inside Google's redirect (it can
+   * take a minute), so it is started here as its own request; the page stays usable meanwhile. If this page is closed
+   * first, the first change Google reports runs the import instead.
+   */
+  private importCalendarAfterConnect(): void {
+    this.syncingCalendar.set(true);
+    this.meetingApi.syncCalendar().subscribe({
+      next: () => { this.syncingCalendar.set(false); this.loadCalendarStatus(); },
+      error: () => { this.syncingCalendar.set(false); this.loadCalendarStatus(); },
     });
   }
 

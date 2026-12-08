@@ -125,7 +125,7 @@ export class GoogleConnectionService {
   handleCallbackResult(params: { google?: string | null; reason?: string | null }): boolean {
     if (!params.google) return false;
     if (params.google === 'connected') {
-      this.toast.success('Google connected — Gmail and Calendar will now sync in the background.');
+      this.toast.success('Google connected. Your calendar is being imported; you can keep working.');
     } else {
       this.toast.error(CALLBACK_ERRORS[params.reason ?? ''] ?? 'Google connection failed. Please try again.');
     }
