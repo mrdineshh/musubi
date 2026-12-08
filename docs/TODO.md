@@ -1,8 +1,9 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-12-07. **Live: backend 00189-qqt (rel-20261207-4, Spring Boot 4.1.3), frontend 00210-xhb (rel-20261207-3); `main` = `dev`
-at the release commit, tag `rel-20261207-4`; schema V85.** Rollback targets: backend 00188-z7z, frontend 00209-zh6. Work is committed on `dev`;
-a release merges `dev` into `main` and deploys from `main` (see `CLAUDE.md`).
+The single to-do list. Last updated 2026-12-08. **Live: backend 00190-m9g, frontend 00211-zcq (rel-20261208-1: Home page replaces the Dashboard,
+Profile > Home tab); `main` = `dev` at the release commit, tag `rel-20261208-1`; schema V86.** Rollback targets: backend 00189-qqt,
+frontend 00210-xhb. Work is committed on `dev`; a release merges `dev` into `main` and deploys from `main` (see `CLAUDE.md`).
+**To check:** Home for each role with real data (rep, manager with several teams, RevOps, Marketing, admin), the Profile > Home tab.
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
