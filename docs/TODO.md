@@ -13,6 +13,10 @@ sync skips events with nobody but the user.
 - [ ] In a later release, remove `Google-Access-Token` from the CORS allowed headers (`WebMvcConfig`); it is kept only for tabs that
       were open on the old frontend.
 
+**Shareable summary:** `docs/Musubi Balance Work.pdf` explains section 1 for people outside the team (built by
+`docs/tools/balance_work_pdf.py`). When section 1 changes, update the script's text and rebuild the PDF. It leaves out on purpose:
+the sales incentive rule and closing localhost (internal items, still to do below).
+
 Tick an item off or delete it once it is done and checked. Finished work is not kept here: it is in the git history of this file,
 and decisions and how things work are in the project memory notes and `deploy/README.md`.
 
@@ -51,7 +55,7 @@ https://musubi.econz.ai/privacy.
       is also a separate sales incentive, give the rule.
 - [ ] **RevOps checks the documents.** The RevOps team reads the order and NDA previews on Contracts > Templates (legal form from the PAN,
       foreign customers by country, Flex "month-to-month", NDA term filled in; Bill To is not printed); edit what they find.
-- [ ] **Connect with Proposal Builder** (one of the Econz applications).
+- [ ] **Connect with Proposal Builder.**
 
 ### 1.4 Production rollout with the data import
 Rehearse the whole sequence first on a throwaway database (clone of `econz-crm-prod`, see `deploy/README.md`).
