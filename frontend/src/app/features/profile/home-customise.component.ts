@@ -43,14 +43,14 @@ const MAX_ACTIONS = 5;
             <div *ngFor="let s of sections(); let i = index; let first = first; let last = last" cdkDrag class="row" [class.row--off]="!s.on">
               <div class="row-line">
                 <span class="handle" cdkDragHandle title="Drag to move" aria-hidden="true">
-                  <svg width="14" height="20" viewBox="0 0 14 20" fill="currentColor"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="4" cy="16" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg>
+                  <svg width="10" height="15" viewBox="0 0 14 20" fill="currentColor"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="4" cy="16" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg>
                 </span>
                 <span class="row-title">{{ s.title }}</span>
                 <button type="button" class="ib" (click)="move(i, -1)" [disabled]="first" [attr.aria-label]="'Move ' + s.title + ' up'">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>
                 </button>
                 <button type="button" class="ib" (click)="move(i, 1)" [disabled]="last" [attr.aria-label]="'Move ' + s.title + ' down'">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                 </button>
                 <label class="toggle-switch" [title]="s.on ? 'Shown' : 'Hidden'">
                   <input type="checkbox" [checked]="s.on" (change)="toggle(i)" [attr.aria-label]="'Show ' + s.title" />
@@ -72,7 +72,7 @@ const MAX_ACTIONS = 5;
             <div class="chips">
               <button *ngFor="let a of available()" type="button" class="chip" [class.chip--on]="isPicked(a)"
                       [attr.aria-pressed]="isPicked(a)" [disabled]="!isPicked(a) && picked().length >= max" (click)="toggleAction(a)">
-                <svg *ngIf="isPicked(a)" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                <svg *ngIf="isPicked(a)" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
                 {{ label(a) }}
               </button>
               <span class="panel-sub" *ngIf="!available().length">Your role has no quick actions.</span>
@@ -100,8 +100,8 @@ const MAX_ACTIONS = 5;
       </div>
 
       <div class="hc-foot">
-        <button type="button" class="btn btn-primary" (click)="save()" [disabled]="saving() || !dirty()">{{ saving() ? 'Saving…' : 'Save' }}</button>
-        <button type="button" class="btn btn-secondary" (click)="cancel()" [disabled]="saving() || !dirty()">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" (click)="save()" [disabled]="saving() || !dirty()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="cancel()" [disabled]="saving() || !dirty()">Cancel</button>
         <button type="button" class="reset" (click)="reset()" [disabled]="saving() || !customised()">Reset to my role's default</button>
       </div>
     </div>
@@ -109,51 +109,51 @@ const MAX_ACTIONS = 5;
   `,
   styles: [`
     :host { display: block; }
-    .hc { display: flex; flex-direction: column; gap: 18px; }
-    .hc-head { display: flex; flex-direction: column; gap: 4px; padding-bottom: 14px; border-bottom: 1px solid var(--border-light); }
-    .hc-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--text-heading); }
-    .hc-sub { margin: 0; font-size: 13px; color: var(--text-secondary); }
+    .hc { display: flex; flex-direction: column; gap: 12px; }
+    .hc-head { display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--border-light); }
+    .hc-title { margin: 0; font-size: 12.5px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; }
+    .hc-sub { margin: 0; font-size: 10px; line-height: 1.4; color: var(--text-secondary); }
     .hc-sub a { color: var(--brand-text); font-weight: 600; text-decoration: none; }
-    .hc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; align-items: start; }
-    .side { display: flex; flex-direction: column; gap: 20px; }
-    .panel { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 14px; background: var(--bg-surface-subtle); border: 1px solid var(--border-light); }
-    .panel-head { display: flex; flex-direction: column; gap: 3px; }
+    .hc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 12px; align-items: start; }
+    .side { display: flex; flex-direction: column; gap: 12px; }
+    .panel { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--bg-surface-subtle); border: 1px solid var(--border-light); }
+    .panel-head { display: flex; flex-direction: column; gap: 2px; }
     .panel-head--row { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 12px; }
-    .panel-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-heading); }
-    .panel-sub { font-size: 13px; color: var(--text-muted); }
-    .count { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+    .panel-title { margin: 0; font-size: 11px; font-weight: 700; color: var(--text-primary); }
+    .panel-sub { font-size: 10px; color: var(--text-muted); }
+    .count { font-size: 9.5px; font-weight: 600; color: var(--text-secondary); }
 
-    .rows { display: flex; flex-direction: column; gap: 8px; }
-    .row { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--bg-surface); border: 1px solid var(--border); }
+    .rows { display: flex; flex-direction: column; gap: 6px; }
+    .row { display: flex; flex-direction: column; gap: 2px; padding: 7px 10px; border-radius: 8px; background: var(--bg-surface); border: 1px solid var(--border); }
     .row--off .row-title, .row--off .row-desc { opacity: 0.55; }
-    .row-line { display: flex; align-items: center; gap: 10px; }
+    .row-line { display: flex; align-items: center; gap: 6px; }
     .handle { color: var(--text-disabled); cursor: grab; display: inline-flex; }
-    .row-title { flex: 1; font-size: 14px; font-weight: 600; color: var(--text-heading); }
-    .row-desc { font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; padding-left: 24px; }
-    .ib { width: 32px; height: 32px; border: none; border-radius: 8px; background: transparent; color: var(--text-label); cursor: pointer;
+    .row-title { flex: 1; font-size: 12px; font-weight: 600; color: var(--text-primary); }
+    .row-desc { font-size: 10px; color: var(--text-secondary); line-height: 1.4; padding-left: 20px; }
+    .ib { width: 24px; height: 24px; border: none; border-radius: 6px; background: transparent; color: var(--text-label); cursor: pointer;
           display: inline-flex; align-items: center; justify-content: center; }
     .ib:hover:not(:disabled) { background: var(--bg-surface-hover); }
     .ib:disabled { opacity: 0.3; cursor: default; }
     .ib:focus-visible, .chip:focus-visible, .reset:focus-visible { outline: none; box-shadow: var(--ring-focus); }
-    .cdk-drag-preview { box-shadow: var(--shadow-lg); border-radius: 12px; }
+    .cdk-drag-preview { box-shadow: var(--shadow-lg); border-radius: 8px; }
     .cdk-drag-placeholder { opacity: 0.35; }
     .cdk-drag-animating, .rows.cdk-drop-list-dragging .row:not(.cdk-drag-placeholder) { transition: transform 200ms cubic-bezier(0, 0, 0.2, 1); }
 
-    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-dark);
-            background: var(--bg-surface); color: var(--text-primary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border-dark);
+            background: var(--bg-surface); color: var(--text-primary); font: inherit; font-size: 10.5px; font-weight: 600; cursor: pointer; }
     .chip--on { background: var(--bg-selected); border-color: var(--primary-300); color: var(--primary-900); }
     .chip:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .field { display: flex; flex-direction: column; gap: 6px; }
-    .field-label { font-size: 13px; font-weight: 600; color: var(--text-label); }
-    .field-select { max-width: 300px; }
-    .field-hint { font-size: 12px; color: var(--text-muted); }
-    .check { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text-primary); cursor: pointer; }
-    .check input { width: 16px; height: 16px; margin: 0; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field-label { font-size: 10.5px; font-weight: 600; color: var(--text-label); }
+    .field-select { max-width: 240px; }
+    .field-hint { font-size: 9.5px; color: var(--text-muted); }
+    .check { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-primary); cursor: pointer; }
+    .check input { width: 14px; height: 14px; margin: 0; }
 
-    .hc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 4px; }
-    .reset { border: none; background: transparent; color: var(--brand-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 8px 10px; border-radius: 8px; }
+    .hc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 2px; }
+    .reset { border: none; background: transparent; color: var(--brand-text); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; padding: 6px 8px; border-radius: 6px; }
     .reset:disabled { color: var(--text-disabled); cursor: default; }
   `]
 })

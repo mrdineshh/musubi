@@ -62,6 +62,9 @@ public class HomeService {
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
     private static final int UNSIGNED_DAYS = 7;
     private static final int SENT_BACK_DAYS = 30;
+    /** A team's deals: every deal whose Assigned team is the team, whoever owns it (user decision 2026-12-08). */
+    static final String TEAM_DEALS = "d.assignedTeam.id = :p";
+    private static final int TEAM_ROWS = 50;
     /** Notifications about the person's own records; reminders, admin notices and approval requests are left out. */
     static final List<String> CHANGE_TYPES = List.of("RECORD_ASSIGNED", "RECORD_REASSIGNED", "RECORD_SHARED", "NEW_DEAL",
             "DEAL_UPDATED", "DEAL_WON", "EMAIL_RECEIVED", "CAMPAIGN_LAUNCHED", "CAMPAIGN_UPDATED", "MEETING_UPDATED",
@@ -315,19 +318,40 @@ public class HomeService {
 
     private Numbers teamNumbers(Ctx ctx, List<Team> mine, UUID teamId) {
         Team team = mine.stream().filter(t -> t.getId().equals(teamId)).findFirst().orElse(mine.get(0));
-        List<DealRow> rows = dealRows("d.assignedTeam.id = :p", team.getId());
+        List<DealRow> rows = dealRows(TEAM_DEALS, team.getId());
         Map<UUID, LocalDateTime> last = lastActivity(openOnly(rows));
         Summary s = HomeFigures.summarise(rows, ctx.today(), ctx.rates(), last, ctx.stalledDays(), ctx.nowUtc());
-        List<HomeFigures.GroupRow> byRep = HomeFigures.groupBy(rows,
-                d -> d.ownerId() == null ? "" : d.ownerId().toString(),
-                d -> d.ownerName() == null ? "No owner" : d.ownerName(),
-                ctx.today(), ctx.rates(), last, ctx.stalledDays(), ctx.nowUtc());
+        List<List<String>> table = teamDealRows(ctx, rows, last);
         List<TeamChoice> choices = mine.stream().map(t -> new TeamChoice(t.getId(), t.getName())).toList();
         return new Numbers("TEAM", "Your team this month", "Deals whose Assigned team is this team", "Open team",
-                "/teams/" + team.getId(), dealStats(s, ctx.today(), "Open pipeline"), "By rep in this team",
-                byRep.isEmpty() ? null : "table", null,
-                List.of("Rep", "Open pipeline", "Won this month", "Past date", "Stalled"), groupRows(byRep),
+                "/teams/" + team.getId(), dealStats(s, ctx.today(), "Open pipeline"), "Open deals in this team",
+                table.isEmpty() ? null : "table", null,
+                List.of("Deal", "Stage", "Value", "Close date", "Status"), table,
                 choices, team.getId(), dealNotes(s));
+    }
+
+    /**
+     * The team's open deals, soonest close date first (no date last). A row carries its link as an extra cell only when
+     * the person may open that deal.
+     */
+    private List<List<String>> teamDealRows(Ctx ctx, List<DealRow> rows, Map<UUID, LocalDateTime> last) {
+        List<DealRow> open = new ArrayList<>(openOnly(rows));
+        open.sort(Comparator.comparing(DealRow::closeDate, Comparator.nullsLast(Comparator.naturalOrder())));
+        if (open.size() > TEAM_ROWS) open = open.subList(0, TEAM_ROWS);
+        Map<UUID, com.econz.crm.deal.Deal> loaded = new HashMap<>();
+        deals.findAllById(open.stream().map(DealRow::id).toList()).forEach(d -> loaded.put(d.getId(), d));
+        List<List<String>> out = new ArrayList<>();
+        for (DealRow d : open) {
+            BigDecimal v = HomeFigures.inr(d, ctx.rates(), new HashSet<>());
+            String status = HomeFigures.isPastDue(d, ctx.today()) ? "Past date"
+                    : HomeFigures.isStalled(d, last.get(d.id()), ctx.stalledDays(), ctx.nowUtc()) ? "Stalled" : "On track";
+            List<String> cells = new ArrayList<>(List.of(nz(d.name()), nz(d.stage()).isBlank() ? "No stage" : d.stage(),
+                    v == null ? "–" : HomeFigures.money(v), d.closeDate() == null ? "–" : day(d.closeDate()), status));
+            com.econz.crm.deal.Deal deal = loaded.get(d.id());
+            if (deal != null && access.canViewDeal(ctx.user(), deal)) cells.add("/deals/" + d.id());
+            out.add(cells);
+        }
+        return out;
     }
 
     private Numbers business(Ctx ctx) {
