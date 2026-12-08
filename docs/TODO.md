@@ -1,9 +1,10 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-12-08. **Live: backend 00190-m9g, frontend 00211-zcq (rel-20261208-1: Home page replaces the Dashboard,
-Profile > Home tab); `main` = `dev` at the release commit, tag `rel-20261208-1`; schema V86.** Rollback targets: backend 00189-qqt,
-frontend 00210-xhb. Work is committed on `dev`; a release merges `dev` into `main` and deploys from `main` (see `CLAUDE.md`).
-**To check:** Home for each role with real data (rep, manager with several teams, RevOps, Marketing, admin), the Profile > Home tab.
+The single to-do list. Last updated 2026-12-08. **Live: backend 00192-zgp, frontend 00212-m8d (rel-20261208-3: only the campaign
+owner changes a campaign; rel-20261208-2: Home team box shows the team's deals, smaller Profile > Home tab; rel-20261208-1: Home page
+replaces the Dashboard); `main` = `dev` at the release commit, tag `rel-20261208-3`; schema V86.** Rollback targets: backend 00191-46l
+(00190-m9g before the Home fix), frontend 00211-zcq. Work is committed on `dev`; a release merges `dev` into `main` and deploys from `main` (see `CLAUDE.md`).
+**To check:** the "Round 2026-12-08" list in section 0.
 Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
@@ -13,6 +14,18 @@ Sections: 1 Go-live · 2 Security and access · 3 Operations · 4 Data and platf
 ---
 
 ## 0. Remaining, in the order to do them
+**Round 2026-12-08 (LIVE 2026-12-08; to check)**
+- [ ] **Home page** (rel-20261208-1): open Home as a rep, a manager with several teams, RevOps, Marketing and an admin. Figures are real and
+      your own; no reply-needed emails, no tasks, no Ask Musubi; lists scroll inside their boxes; the team switcher is on the right.
+- [ ] **Team box** (rel-20261208-2): a manager's team box counts every deal whose Assigned team is that team, whoever owns it (same as the
+      admin view). The table "Open deals in this team" lists deal, stage, value, close date and status, soonest close date first; a row
+      opens the deal only if you may see it. Sujeeth's team no longer shows a row per person.
+- [ ] **Profile > Home tab** (rel-20261208-2): text and spacing match the other Profile tabs; change sections, quick actions, stalled days
+      and teams, Save, then check Home follows; Reset goes back to the role's default.
+- [ ] **Campaign editing is owner-only** (rel-20261208-3): open someone else's campaign as another Marketing person and as an admin. You see
+      it and its results but no Edit, Delete, status, audience, email, journey, approve or send buttons; the owner still has them all.
+      A campaign manager can still hand a campaign to someone else (who then becomes its only editor).
+
 **Tested by the user 2026-12-03: all good (deployed 2026-12-01 and 2-12)**
 - [x] **Word copy** of an order and an NDA in Google Docs (changed 2026-12-01: borders now have a thickness and colour, signature and title
       boxes are narrower and centred like the PDF). Check boxes, borders and the signature area against the PDF.
@@ -361,6 +374,9 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - [ ] Bounce detection (parse mailer-daemon mail in the sender's inbox, or move to a mail provider).
 - [ ] Decide: keep sending through each owner's Gmail, or move campaigns to an email provider (which would also report bounces).
 - [x] Postal address in the campaign email footer (LIVE 2026-12-04; setting `APP_CAMPAIGNS_POSTAL_ADDRESS`; not on the privacy page).
+- [x] **Only the owner changes a campaign** (2026-12-08, rel-20261208-3): editing, audience, emails, attachments, journey, approval, status,
+      test sends, sending and deleting are the owner's alone; everyone else who can see a campaign, admins and campaign managers included,
+      only views it. Handing a campaign over is still a campaign-manager action.
 - [x] Sending is ON in production (decided 2026-11-23, see section 2). Setup notes: `deploy/README.md`. Plan: `Econz_CRM_Campaigns_Email_Plan.docx`.
 
 ## 7. Product: everything else
@@ -397,6 +413,10 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - Tester-feedback destination in the tester guide (not needed).
 - Importing the last 12 months of mail and meetings when someone connects Google (dropped 2026-12-07: tracking from the moment
   of connecting works well and is enough).
+
+## 10a. Done recently (2026-12-08, all deployed)
+- Home page replaces the Dashboard (role-based, real data, Profile > Home tab to customise, V86); the manager's team box shows the team's
+  deals rather than a row per person; the Profile > Home tab sized like the other tabs; only a campaign's owner can change it.
 
 ## 10a. Done recently (2026-11-24 to 12-01, all deployed)
 - 24 to 25: aurora light and dark theme across the app, extension, contract emails and signing page; own calendar, notifications,
