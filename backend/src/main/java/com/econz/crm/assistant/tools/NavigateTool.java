@@ -29,7 +29,7 @@ public class NavigateTool implements AssistantTool {
     private static final Map<String, List<String>> STATIC_ROUTES = new LinkedHashMap<>();
 
     static {
-        STATIC_ROUTES.put("/dashboard", List.of("dashboard.view"));
+        STATIC_ROUTES.put("/home", null);
         STATIC_ROUTES.put("/contacts", List.of("contact.view"));
         STATIC_ROUTES.put("/companies", List.of("company.view"));
         STATIC_ROUTES.put("/deals", List.of("deal.view"));

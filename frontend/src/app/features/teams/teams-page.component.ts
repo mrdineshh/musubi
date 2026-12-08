@@ -2,7 +2,8 @@ import { Component, OnInit, inject, ChangeDetectorRef, ChangeDetectionStrategy }
 import { CommonModule } from '@angular/common';
 import { formatCrmDate } from '../../shared/utils/date.utils';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { takeCreateFlag } from '../../core/utils/create-flag';
 import { TeamApiService, TeamDetailDto } from '../../core/services/api/team-api.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -467,6 +468,7 @@ export class TeamsPageComponent implements OnInit {
   private confirmDialog = inject(ConfirmDialogService);
   private cdr = inject(ChangeDetectorRef);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   goTo(team: TeamDetailDto) { this.router.navigate(['/teams', team.id]); }
 
   teams: TeamDetailDto[] = [];
@@ -493,6 +495,8 @@ export class TeamsPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // Home quick action: open the new-record form straight away
+    if (takeCreateFlag(this.route, this.router) && this.rbac.can('team.create')) this.openCreateModal();
     this.loadTeams();
   }
 

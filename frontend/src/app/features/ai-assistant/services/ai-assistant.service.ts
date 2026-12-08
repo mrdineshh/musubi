@@ -138,7 +138,7 @@ export class AiAssistantService {
       }
     }
     if (!moduleName) {
-      if (parts.includes('dashboard')) moduleName = 'dashboard';
+      if (parts.includes('dashboard') || parts.includes('home')) moduleName = 'dashboard';
       else if (parts.includes('reports')) moduleName = 'reports';
       else if (parts.includes('admin')) moduleName = 'admin';
     }

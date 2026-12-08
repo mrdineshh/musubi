@@ -42,7 +42,7 @@ export class RbacService {
 
   /**
    * Resolves once the profile is known. Route guards await this: on a page reload they run before the shell
-   * exists, and deciding on an empty profile sent people to the dashboard instead of the page they reloaded.
+   * exists, and deciding on an empty profile sent people to Home instead of the page they reloaded.
    * Never rejects; a failed load leaves the profile empty and is retried on the next call.
    */
   ensureLoaded(): Promise<CurrentUserProfile | null> {
@@ -85,7 +85,7 @@ export class RbacService {
 
   /**
    * Runs the guards of the page that is open again. A guard that now says no (a UrlTree, or false) moves the user
-   * to its redirect target, or the dashboard.
+   * to its redirect target, or Home.
    */
   async recheckRoute(): Promise<void> {
     const state = this.router.routerState.snapshot;
@@ -96,7 +96,7 @@ export class RbacService {
         if (isObservable(result)) result = await firstValueFrom(result);
         else result = await result;
         if (result instanceof UrlTree) { void this.router.navigateByUrl(result); return; }
-        if (result === false) { void this.router.navigateByUrl('/dashboard'); return; }
+        if (result === false) { void this.router.navigateByUrl('/home'); return; }
       }
       route = route.firstChild;
     }

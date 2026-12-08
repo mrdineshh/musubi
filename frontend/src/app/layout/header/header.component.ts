@@ -36,7 +36,7 @@ import { GlobalSearchComponent } from './global-search.component';
           </svg>
         </button>
 
-        <a routerLink="/dashboard" class="header-brand-logo" id="header-brand-logo" title="Musubi" aria-label="Musubi, go to dashboard">
+        <a routerLink="/home" class="header-brand-logo" id="header-brand-logo" title="Musubi" aria-label="Musubi, go to Home">
           <crm-musubi-symbol id="header-brand-symbol" [size]="26" [decorative]="true" [style.visibility]="signInTransition.running() ? 'hidden' : 'visible'"></crm-musubi-symbol>
           <crm-musubi-wordmark [height]="17" class="header-brand-word"></crm-musubi-wordmark>
         </a>

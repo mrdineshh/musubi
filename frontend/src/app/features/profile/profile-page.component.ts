@@ -18,6 +18,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
 import { PhoneInputComponent } from '../../shared/components/phone-input/phone-input.component';
 import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
+import { HomeCustomiseComponent } from './home-customise.component';
 
 interface VisibilityDimension {
   key: string;
@@ -31,14 +32,14 @@ interface VisibilityDimension {
 @Component({
   selector: 'crm-profile-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, RichTextEditorComponent, CrmDatePipe, CrmPhonePipe, PhoneInputComponent],
+  imports: [CommonModule, FormsModule, RouterModule, RichTextEditorComponent, CrmDatePipe, CrmPhonePipe, PhoneInputComponent, HomeCustomiseComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="profile-page-container">
       <!-- Breadcrumbs & Top Header Bar -->
       <div class="page-header-row">
         <div class="breadcrumbs">
-          <a routerLink="/dashboard" class="breadcrumb-link">CRM</a>
+          <a routerLink="/home" class="breadcrumb-link">CRM</a>
           <span class="breadcrumb-sep">/</span>
           <span class="breadcrumb-current">User Profile</span>
         </div>
@@ -199,6 +200,19 @@ interface VisibilityDimension {
                 <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
               </svg>
               Notifications
+            </button>
+
+            <button
+              class="tab-btn"
+              [class.active]="activeTab() === 'home'"
+              (click)="activeTab.set('home')"
+              id="profile-tab-home"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 10.5 12 3l9 7.5"></path>
+                <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path>
+              </svg>
+              Home
             </button>
 
             <button
@@ -857,6 +871,13 @@ interface VisibilityDimension {
                 </button>
               </div>
             </ng-template>
+          </div>
+        </div>
+
+        <!-- ── TAB: HOME (customise the Home page) ───────────────────────────── -->
+        <div class="tab-pane" *ngIf="activeTab() === 'home'">
+          <div class="section-card">
+            <crm-home-customise />
           </div>
         </div>
 
@@ -2492,7 +2513,7 @@ export class ProfilePageComponent implements OnInit {
   settingPrimary = signal(false);
   showEditModal = signal(false);
   notifService = inject(NotificationService);
-  activeTab = signal<'teams' | 'visibility' | 'integrations' | 'details' | 'signatures' | 'notifications'>('teams');
+  activeTab = signal<'teams' | 'visibility' | 'integrations' | 'details' | 'signatures' | 'notifications' | 'home'>('teams');
 
   profile = signal<UserProfileDto | null>(null);
   calendarStatus = signal<CalendarStatusResponse | null>(null);
@@ -2620,6 +2641,12 @@ export class ProfilePageComponent implements OnInit {
 
     // Returning from Google's consent screen: show the result and open the Integrations tab.
     const q = this.route.snapshot.queryParamMap;
+    // Links from Home: ?tab=home (customise) or ?tab=integrations (connect Google)
+    const tab = q.get('tab');
+    if (tab === 'home' || tab === 'integrations') {
+      this.activeTab.set(tab);
+      this.router.navigate([], { queryParams: { tab: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
     if (this.google.handleCallbackResult({ google: q.get('google'), reason: q.get('reason') })) {
       this.activeTab.set('integrations');
       this.router.navigate([], { queryParams: { google: null, reason: null }, queryParamsHandling: 'merge', replaceUrl: true });

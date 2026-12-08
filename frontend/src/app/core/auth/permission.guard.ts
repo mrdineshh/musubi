@@ -3,14 +3,14 @@ import { CanActivateFn, Router } from '@angular/router';
 import { RbacService } from './rbac.service';
 
 // Every guard waits for the profile first. On a page reload the guards run before anything else has asked
-// for it, and judging an empty profile is what used to throw people back to the dashboard.
+// for it, and judging an empty profile is what used to throw people back to Home.
 
-/** Route guard for a single permission. Anyone without it is sent to the dashboard. */
+/** Route guard for a single permission. Anyone without it is sent to Home. */
 export const permissionGuard = (permission: string): CanActivateFn => async () => {
   const rbac = inject(RbacService);
   const router = inject(Router);
   await rbac.ensureLoaded();
-  return rbac.can(permission) ? true : router.createUrlTree(['/dashboard']);
+  return rbac.can(permission) ? true : router.createUrlTree(['/home']);
 };
 
 /** Marketing works on companies, contacts and campaigns only: no Contracts or Teams pages. */
@@ -18,7 +18,7 @@ export const notMarketingGuard: CanActivateFn = async () => {
   const rbac = inject(RbacService);
   const router = inject(Router);
   await rbac.ensureLoaded();
-  return rbac.isMarketing() ? router.createUrlTree(['/dashboard']) : true;
+  return rbac.isMarketing() ? router.createUrlTree(['/home']) : true;
 };
 
 /**
@@ -30,5 +30,5 @@ export const anyPermissionGuard = (permissions: string[], allowAdmin = false): C
   const router = inject(Router);
   await rbac.ensureLoaded();
   const ok = (allowAdmin && rbac.isAdmin()) || permissions.some(p => rbac.can(p));
-  return ok ? true : router.createUrlTree(['/dashboard']);
+  return ok ? true : router.createUrlTree(['/home']);
 };

@@ -27,11 +27,13 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./layout/shell/shell.component').then(m => m.ShellComponent),
     children: [
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      { path: '', redirectTo: 'home', pathMatch: 'full' },
       {
-        path: 'dashboard',
-        loadComponent: () => import('./features/dashboard/dashboard-page.component').then(m => m.DashboardPageComponent)
+        path: 'home',
+        loadComponent: () => import('./features/home/home-page.component').then(m => m.HomePageComponent)
       },
+      // The old address (bookmarks, the browser extension) keeps working
+      { path: 'dashboard', redirectTo: 'home', pathMatch: 'full' },
       {
         path: 'companies',
         canActivate: [permissionGuard('company.view')],

@@ -1,7 +1,8 @@
 import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { takeCreateFlag } from '../../core/utils/create-flag';
 import { Subject, debounceTime } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CampaignApiService } from '../../core/services/api/campaign-api.service';
@@ -325,6 +326,7 @@ export class CampaignsPageComponent implements OnInit {
   private api = inject(CampaignApiService);
   private userApi = inject(UserApiService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private toast = inject(ToastService);
   rbac = inject(RbacService);
 
@@ -363,6 +365,8 @@ export class CampaignsPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // Home quick action: open the new-record form straight away
+    if (takeCreateFlag(this.route, this.router) && this.rbac.can('campaign.create')) this.openCreateModal();
     this.load();
     this.loadSummary();
     this.userApi.listActive().subscribe({ next: res => this.users.set(res.data), error: () => {} });

@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { takeCreateFlag } from '../../core/utils/create-flag';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -260,6 +261,7 @@ export class CompaniesPageComponent implements OnInit {
   private userApi = inject(UserApiService);
   private toast = inject(ToastService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private auth = inject(AuthService);
   readonly rbac = inject(RbacService);
   private propApi = inject(CustomPropertyApiService);
@@ -414,6 +416,8 @@ export class CompaniesPageComponent implements OnInit {
   }
 
   ngOnInit() {
+    // Home quick action: open the new-record form straight away
+    if (takeCreateFlag(this.route, this.router) && this.rbac.can('company.create')) this.openCreate();
     this.loadOwnerOptions();
     this.loadCustomPropertyDefs();
     this.loadTeamOptions();
