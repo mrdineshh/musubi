@@ -1080,8 +1080,7 @@ export class ActivityItemComponent implements OnInit {
     const now = Date.now();
     if (!ActivityItemComponent.syncShared || now - ActivityItemComponent.lastSyncAt > 30000) {
       ActivityItemComponent.lastSyncAt = now;
-      const cachedToken = this.authService.getCachedGoogleToken() || undefined;
-      ActivityItemComponent.syncShared = this.meetingApi.syncCalendar(cachedToken).pipe(
+      ActivityItemComponent.syncShared = this.meetingApi.syncCalendar().pipe(
         catchError(() => of(null)),
         shareReplay(1)
       );
@@ -1120,8 +1119,7 @@ export class ActivityItemComponent implements OnInit {
 
   async onSyncMeeting(meetingId: string) {
     this.meetingBusy.set(true);
-    const googleToken = this.authService.getCachedGoogleToken() || undefined;
-    this.meetingApi.syncMeeting(meetingId, googleToken).subscribe({
+    this.meetingApi.syncMeeting(meetingId).subscribe({
       next: (res) => {
         if (res.data) this.activity.meeting = res.data as any;
         this.meetingBusy.set(false);
@@ -1155,8 +1153,7 @@ export class ActivityItemComponent implements OnInit {
 
     if (!confirmed) return;
     this.meetingBusy.set(true);
-    const googleToken = this.authService.getCachedGoogleToken() || undefined;
-    this.meetingApi.cancel(meetingId, googleToken).subscribe({
+    this.meetingApi.cancel(meetingId).subscribe({
       next: (res) => {
         this.meetingApi.getById(meetingId).subscribe({
           next: (getRes) => {

@@ -108,6 +108,8 @@ public class MeetingServiceUnitTest {
         }).when(tx).executeWithoutResult(any());
         lenient().when(eventRefRepository.findByUserIdAndGoogleEventId(any(), any())).thenReturn(Optional.empty());
         lenient().when(meetingRepository.findByEventKey(any())).thenReturn(Optional.empty());
+        // A connected Google account, so Google WOULD be called if nothing stopped the request first.
+        lenient().when(tokenService.getAccessToken(any())).thenReturn("a-google-token");
         testUser = User.builder()
                 .id(UUID.randomUUID())
                 .name("Sarah Sales")
@@ -139,7 +141,6 @@ public class MeetingServiceUnitTest {
 
     private MeetingCreateRequest meetingFor(AssociationRef... refs) {
         return MeetingCreateRequest.builder()
-                .googleAccessToken("a-google-token")   // so that Google WOULD be called if nothing stopped it
                 .title("Demo").startTime(Instant.now()).endTime(Instant.now().plus(1, ChronoUnit.HOURS)).timeZone("UTC")
                 .attendees(List.of(new MeetingCreateRequest.AttendeeRequest("john@customer.com", "John", AttendeeType.REQUIRED)))
                 .associations(List.of(refs))
@@ -331,9 +332,9 @@ public class MeetingServiceUnitTest {
 
         when(meetingRepository.findById(meetingId)).thenReturn(Optional.of(meeting));
         when(recordAccessService.canAccessActivity(testUser, activity)).thenReturn(true);
-        when(tokenService.resolveForRequest(testUser, null)).thenReturn("token123");
+        when(tokenService.getAccessToken(testUser)).thenReturn("token123");
 
-        String status = meetingService.cancel(meetingId, null, testUser);
+        String status = meetingService.cancel(meetingId, testUser);
 
         assertEquals("SYNCED", status);
         assertEquals(MeetingStatus.CANCELLED, meeting.getStatus());
@@ -674,7 +675,7 @@ public class MeetingServiceUnitTest {
         when(meetingRepository.findById(meetingId)).thenReturn(Optional.of(meeting));
         when(recordAccessService.canAccessActivity(testUser, activity)).thenReturn(true);
 
-        assertThrows(ForbiddenException.class, () -> meetingService.cancel(meetingId, null, testUser));
+        assertThrows(ForbiddenException.class, () -> meetingService.cancel(meetingId, testUser));
     }
 
     @Test

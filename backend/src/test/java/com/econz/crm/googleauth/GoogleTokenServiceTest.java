@@ -156,16 +156,6 @@ class GoogleTokenServiceTest {
     }
 
     @Test
-    @DisplayName("legacy browser token (no refresh token) works only until it expires")
-    void legacyBrowserToken() {
-        when(tokenRepository.findByUserId(user.getId())).thenReturn(Optional.of(row("browser", null, in(600))));
-        assertEquals("browser", service.getAccessToken(user));
-
-        when(tokenRepository.findByUserId(user.getId())).thenReturn(Optional.of(row("browser", null, in(-5))));
-        assertThrows(GoogleReauthRequiredException.class, () -> service.getAccessToken(user));
-    }
-
-    @Test
     @DisplayName("tokens inside the 2-minute skew window are refreshed early")
     void skewWindow() {
         UserOAuthToken t = row("almost-expired", "ref", in(60));
@@ -176,56 +166,11 @@ class GoogleTokenServiceTest {
     }
 
     @Test
-    @DisplayName("server-side connection always wins over a token supplied by the browser")
-    void serverConnectionWins() {
-        when(tokenRepository.findByUserId(user.getId())).thenReturn(Optional.of(row("server", "ref", in(1800))));
-        assertEquals("server", service.resolveForRequest(user, "browser-token"));
-        verify(tokenRepository, never()).save(any());
-    }
-
-    @Test
-    @DisplayName("browser token is remembered only for users without a server-side connection")
-    void browserTokenFallback() {
-        when(tokenRepository.findByUserId(user.getId())).thenReturn(Optional.empty());
-        when(tokenRepository.findByUserIdForUpdate(user.getId())).thenReturn(Optional.empty());
-        when(oauthApi.tokenOwnerEmail("browser-token")).thenReturn("A@econz.net");
-
-        assertEquals("browser-token", service.resolveForRequest(user, "browser-token"));
-        verify(tokenRepository).save(any(UserOAuthToken.class));
-    }
-
-    @Test
-    @DisplayName("a browser token that belongs to another Google account is refused and never stored")
-    void browserTokenOfSomeoneElseIsRefused() {
-        when(tokenRepository.findByUserId(user.getId())).thenReturn(Optional.empty());
-        when(oauthApi.tokenOwnerEmail("stolen")).thenReturn("victim@econz.net");
-
-        assertThrows(GoogleReauthRequiredException.class, () -> service.resolveForRequest(user, "stolen"));
-        service.rememberClientToken(user, "stolen");
-        verify(tokenRepository, never()).save(any());
-    }
-
-    @Test
-    @DisplayName("a browser token is refused when Google cannot confirm whose it is")
-    void browserTokenRefusedWhenGoogleUnreachable() {
-        when(tokenRepository.findByUserId(user.getId())).thenReturn(Optional.empty());
-        when(oauthApi.tokenOwnerEmail("unknown")).thenThrow(new GoogleTokenUnavailableException("down", null));
-
-        assertThrows(GoogleReauthRequiredException.class, () -> service.resolveForRequest(user, "unknown"));
-        verify(tokenRepository, never()).save(any());
-    }
-
-    @Test
-    @DisplayName("a browser token never overwrites a server-managed connection")
-    void rememberClientTokenDoesNotClobber() {
-        UserOAuthToken t = row("server", "ref", in(1800));
-        when(tokenRepository.findByUserIdForUpdate(user.getId())).thenReturn(Optional.of(t));
-        when(oauthApi.tokenOwnerEmail("browser-token")).thenReturn("a@econz.net");
-
-        service.rememberClientToken(user, "browser-token");
-
-        assertEquals("server", crypto.decrypt(t.getAccessToken()));
-        verify(tokenRepository, never()).save(any());
+    @DisplayName("a stored token without a refresh token (old browser-token row) is not a connection")
+    void leftoverBrowserTokenRowIsNotAConnection() {
+        when(tokenRepository.findByUserId(user.getId())).thenReturn(Optional.of(row("browser-token", null, in(1800))));
+        assertThrows(GoogleReauthRequiredException.class, () -> service.getAccessToken(user));
+        assertFalse(service.hasServerConnection(user));
     }
 
     @Test

@@ -233,7 +233,7 @@ public class CalendarSyncStateAndObservabilityTest {
     void testTriggerInitialSync() {
         when(calendarSyncService.initialSync(testUser)).thenReturn(CalendarSyncService.SyncOutcome.success(5));
 
-        var response = controller.triggerInitialSync(null, testUser);
+        var response = controller.triggerInitialSync(testUser);
 
         assertNotNull(response.getBody());
         var body = response.getBody().getData();
@@ -244,18 +244,17 @@ public class CalendarSyncStateAndObservabilityTest {
     }
 
     @Test
-    @DisplayName("triggerSync - stores token if provided and invokes syncForUser with MANUAL trigger")
+    @DisplayName("triggerSync - invokes syncForUser with MANUAL trigger")
     void testTriggerSyncWithToken() {
         when(calendarSyncService.syncForUser(testUser, CalendarSyncTriggerType.MANUAL))
                 .thenReturn(CalendarSyncService.SyncOutcome.success(3));
 
-        var response = controller.triggerSync("new_token_123", testUser);
+        var response = controller.triggerSync(testUser);
 
         assertNotNull(response.getBody());
         var body = response.getBody().getData();
         assertEquals("ok", body.get("status"));
         assertEquals(3, body.get("processed"));
-        verify(calendarSyncService).storeToken(testUser, "new_token_123");
         verify(calendarSyncService).syncForUser(testUser, CalendarSyncTriggerType.MANUAL);
     }
 

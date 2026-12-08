@@ -70,7 +70,6 @@ export interface MeetingCreateRequest {
   isAllDay?: boolean;
   attendees?: MeetingAttendeeRequest[];
   associations: AssociationRef[];
-  googleAccessToken?: string;
 }
 
 export interface MeetingOutcomeUpdateRequest {
@@ -89,7 +88,6 @@ export interface MeetingUpdateRequest {
   addGoogleMeet?: boolean;
   attendees?: MeetingAttendeeRequest[];
   associations?: AssociationRef[];
-  googleAccessToken?: string;
 }
 
 export interface SyncJobSummary {
@@ -169,13 +167,9 @@ export class MeetingApiService {
 
   /**
    * Pull latest Google Calendar changes and return the refreshed meeting.
-   * POST /api/v1/meetings/{id}/sync  (Google-Access-Token header optional)
+   * POST /api/v1/meetings/{id}/sync
    */
-  syncMeeting(id: string, googleToken?: string): Observable<ApiResponse<MeetingResponse>> {
-    if (googleToken) {
-      return this.api.postWithHeaders<ApiResponse<MeetingResponse>>(
-        `/meetings/${id}/sync`, {}, { 'Google-Access-Token': googleToken });
-    }
+  syncMeeting(id: string): Observable<ApiResponse<MeetingResponse>> {
     return this.api.post<ApiResponse<MeetingResponse>>(`/meetings/${id}/sync`, {});
   }
 
@@ -207,8 +201,8 @@ export class MeetingApiService {
    * Connect Google Calendar.
    * POST /api/v1/integrations/google/calendar/connect
    */
-  connectCalendar(googleAccessToken?: string): Observable<ApiResponse<CalendarStatusResponse>> {
-    return this.api.post<ApiResponse<CalendarStatusResponse>>('/integrations/google/calendar/connect', googleAccessToken ? { googleAccessToken } : {});
+  connectCalendar(): Observable<ApiResponse<CalendarStatusResponse>> {
+    return this.api.post<ApiResponse<CalendarStatusResponse>>('/integrations/google/calendar/connect', {});
   }
 
   /**
@@ -221,14 +215,9 @@ export class MeetingApiService {
 
   /**
    * Trigger Google Calendar synchronization (Calendar → CRM).
-   * Uses only the cached Google token (if available) — never triggers a browser popup.
    * POST /api/v1/integrations/google/calendar/sync
    */
-  syncCalendar(googleToken?: string): Observable<ApiResponse<CalendarSyncOutcome>> {
-    if (googleToken) {
-      return this.api.postWithHeaders<ApiResponse<CalendarSyncOutcome>>(
-        '/integrations/google/calendar/sync', {}, { 'Google-Access-Token': googleToken });
-    }
+  syncCalendar(): Observable<ApiResponse<CalendarSyncOutcome>> {
     return this.api.post<ApiResponse<CalendarSyncOutcome>>('/integrations/google/calendar/sync', {});
   }
 
@@ -236,11 +225,7 @@ export class MeetingApiService {
    * Trigger initial/full sync.
    * POST /api/v1/integrations/google/calendar/sync/initial
    */
-  syncCalendarFull(googleToken?: string): Observable<ApiResponse<CalendarSyncOutcome>> {
-    if (googleToken) {
-      return this.api.postWithHeaders<ApiResponse<CalendarSyncOutcome>>(
-        '/integrations/google/calendar/sync/initial', {}, { 'Google-Access-Token': googleToken });
-    }
+  syncCalendarFull(): Observable<ApiResponse<CalendarSyncOutcome>> {
     return this.api.post<ApiResponse<CalendarSyncOutcome>>('/integrations/google/calendar/sync/initial', {});
   }
 
@@ -254,13 +239,9 @@ export class MeetingApiService {
 
   /**
    * Cancel a meeting in CRM and Google Calendar (attendees are notified).
-   * DELETE /api/v1/meetings/{id}  (Google-Access-Token header optional)
+   * DELETE /api/v1/meetings/{id}
    */
-  cancel(id: string, googleToken?: string): Observable<ApiResponse<{ status: string; calendarSync: string }>> {
-    if (googleToken) {
-      return this.api.deleteWithHeaders<ApiResponse<{ status: string; calendarSync: string }>>(
-        `/meetings/${id}`, { 'Google-Access-Token': googleToken });
-    }
+  cancel(id: string): Observable<ApiResponse<{ status: string; calendarSync: string }>> {
     return this.api.delete<ApiResponse<{ status: string; calendarSync: string }>>(`/meetings/${id}`);
   }
 }

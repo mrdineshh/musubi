@@ -26,12 +26,7 @@ public class GmailWatchController {
     /** Set up or renew Gmail Watch for the currently authenticated CRM user. */
     @PostMapping
     public ResponseEntity<Map<String, Object>> setupWatch(
-            @CurrentUser User currentUser,
-            @RequestBody(required = false) Map<String, String> body) {
-        // The server-side Google connection is used when present; a browser token only matters for users
-        // who have not connected Google yet (legacy fallback, no background sync).
-        String clientToken = body != null ? body.get("googleAccessToken") : null;
-        gmailService.upsertOAuthToken(currentUser, clientToken);
+            @CurrentUser User currentUser) {
         try {
             gmailService.setupWatch(currentUser);
             GmailWatchState state = gmailWatchStateRepository

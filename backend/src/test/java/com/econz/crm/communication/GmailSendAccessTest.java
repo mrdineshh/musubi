@@ -85,7 +85,7 @@ class GmailSendAccessTest {
         assertThrows(ForbiddenException.class, () -> gmailService.sendEmail(request(ref(ObjectType.CONTACT, contact)), sender));
 
         org.mockito.InOrder order = inOrder(tokenService, txManager);
-        order.verify(tokenService).resolveForRequest(eq(sender), any());
+        order.verify(tokenService).getAccessToken(sender);
         order.verify(txManager).getTransaction(any());
     }
 }

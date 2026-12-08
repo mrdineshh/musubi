@@ -12,6 +12,8 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+// Tabs still running an older frontend may send the removed googleAccessToken field: ignore it.
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
 public class SendEmailRequest {
 
     /**
@@ -26,7 +28,6 @@ public class SendEmailRequest {
      * only a legacy fallback for users who have not connected yet, so it must never be required.
      */
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    private String googleAccessToken;
 
     /**
      * Recipient email address(es) (single or comma-separated).

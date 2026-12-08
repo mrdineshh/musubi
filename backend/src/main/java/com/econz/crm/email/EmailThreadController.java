@@ -211,11 +211,7 @@ public class EmailThreadController {
     @PostMapping("/{idOrGmailThreadId}/sync")
     public ResponseEntity<ApiResponse<EmailSyncService.SyncResult>> syncThread(
             @PathVariable String idOrGmailThreadId,
-            @RequestBody(required = false) Map<String, String> body,
             @CurrentUser User currentUser) {
-        if (body != null && body.containsKey("googleAccessToken") && body.get("googleAccessToken") != null && !body.get("googleAccessToken").isBlank()) {
-            gmailService.upsertOAuthToken(currentUser, body.get("googleAccessToken"));
-        }
         EmailSyncService.SyncResult result = emailSyncService.syncThreadByIdOrGmailId(idOrGmailThreadId, currentUser);
         return ResponseEntity.ok(ApiResponse.of(result));
     }

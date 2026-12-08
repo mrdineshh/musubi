@@ -3288,9 +3288,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
       }
     } catch { /* ignore parse errors */ }
 
-    // The backend uses the user's server-side Google connection. A cached browser token is only a legacy fallback
-    // for users who have not connected Google yet; no popup is ever opened from here.
-    const googleAccessToken: string | undefined = this.authService.getCachedGoogleToken() ?? undefined;
+    // The backend uses the user's server-side Google connection; no popup is ever opened from here.
 
     const attendeesReq = this.meetingAttendees()
       .filter(a => !!a.email && a.email.trim().includes('@'))
@@ -3328,8 +3326,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
       location: this.meetingLocationType === 'GOOGLE_MEET' ? undefined : (this.meetingLocation.trim() || undefined),
       addGoogleMeet: this.meetingLocationType === 'GOOGLE_MEET',
       attendees: attendeesReq.length > 0 ? attendeesReq : undefined,
-      associations: associationRefs,
-      googleAccessToken
+      associations: associationRefs
     };
 
     this.meetingApi.update(meetingRecord.id.toString(), req).subscribe({
@@ -3384,9 +3381,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
     }
 
     // No popup: the backend creates the Calendar event with the user's server-side Google connection.
-    const googleAccessToken: string | undefined = this.authService.getCachedGoogleToken() ?? undefined;
-
-    const calendarWillSync = this.googleConnection.connected() || !!googleAccessToken;
+    const calendarWillSync = this.googleConnection.connected();
 
     const associationRefs: AssociationRef[] = this.selectedAssociations().map(item => ({
       objectType: item.objectType,
@@ -3424,8 +3419,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
       location: this.meetingLocationType === 'GOOGLE_MEET' ? undefined : (this.meetingLocation.trim() || undefined),
       addGoogleMeet: this.meetingLocationType === 'GOOGLE_MEET',
       attendees: attendeesReq.length > 0 ? attendeesReq : undefined,
-      associations: associationRefs,
-      googleAccessToken
+      associations: associationRefs
     };
 
     this.meetingApi.create(req).subscribe({
@@ -3479,7 +3473,6 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
 
     // No popup: the email is sent through the user's server-side Google connection. If Google is not connected the
     // backend answers GOOGLE_REAUTH_REQUIRED and the error handler below tells the user what to do.
-    const googleAccessToken: string | undefined = this.authService.getCachedGoogleToken() ?? undefined;
 
     const associationRefs = this.selectedAssociations().map(item => ({
       objectType: item.objectType,
@@ -3517,7 +3510,6 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
     }));
 
     const req: SendEmailRequest = {
-      googleAccessToken,
       to: cleanTo,
       cc: cleanCc,
       bcc: cleanBcc,
@@ -3535,7 +3527,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
         this.toast.success('Email sent successfully');
         this.submitting.set(false);
         this.saved.emit(res.data.activity);
-        this.communicationApi.setupGmailWatch(googleAccessToken).subscribe({
+        this.communicationApi.setupGmailWatch().subscribe({
           error: () => { /* watch setup is best-effort */ }
         });
       },

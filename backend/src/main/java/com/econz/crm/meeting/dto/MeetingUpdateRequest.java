@@ -12,10 +12,11 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+// Tabs still running an older frontend may send the removed googleAccessToken field: ignore it.
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
 public class MeetingUpdateRequest {
 
     /** Required when updating Google Calendar. Null = don't update Calendar. */
-    private String googleAccessToken;
 
     private String title;
     private String description;

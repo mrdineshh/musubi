@@ -53,8 +53,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
         configuration.setAllowedMethods(List.of("GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"));
 
-        // Authorization carries the Firebase ID token. Google-Access-Token is the optional legacy browser-supplied
-        // Google token used by the meeting/calendar endpoints.
+        // Authorization carries the Firebase ID token. Google-Access-Token is no longer read (the browser-token path was
+        // removed 2026-12-08); it stays allowed so tabs still running an older frontend do not fail their preflight.
+        // Remove it from this list in a later release.
         configuration.setAllowedHeaders(List.of(
                 "Authorization",
                 "Content-Type",

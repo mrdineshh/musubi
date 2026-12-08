@@ -25,23 +25,8 @@ export class AuthService {
   private authReadyResolve!: () => void;
   private isAuthReady = false;
 
-  // ── Google OAuth token cache (Gmail + Calendar) ───────────────────────────
-  private cachedGoogleToken: string | null = null;
-  private googleTokenExpiresAt: number | null = null;
-  private inFlightGoogleTokenPromise: Promise<string> | null = null;
-
-  private setCachedGoogleToken(token: string): void {
-    this.cachedGoogleToken = token;
-    this.googleTokenExpiresAt = Date.now() + 55 * 60 * 1000;
-    try {
-      if (typeof sessionStorage !== 'undefined') {
-        sessionStorage.setItem('econz_google_access_token', token);
-        sessionStorage.setItem('econz_google_token_expires_at', String(this.googleTokenExpiresAt));
-      }
-    } catch {}
-  }
-
   constructor() {
+    this.clearLegacyGoogleToken();
     this.authReadyPromise = new Promise((resolve) => {
       this.authReadyResolve = resolve;
     });
@@ -73,7 +58,6 @@ export class AuthService {
               window.postMessage({
                 type: 'ECONZ_CRM_AUTH_SYNC',
                 token,
-                googleAccessToken: this.cachedGoogleToken,
                 user: {
                   uid: user.uid,
                   email: user.email,
@@ -92,7 +76,7 @@ export class AuthService {
   }
 
   /**
-   * Broadcasts the user's active session, Firebase ID token, and Google access token to the Chrome Extension bridge.
+   * Broadcasts the user's active session and Firebase ID token to the Chrome Extension bridge.
    */
   private async broadcastAuthStateToExtension(user: User | null): Promise<void> {
     if (typeof window === 'undefined') return;
@@ -103,7 +87,6 @@ export class AuthService {
         window.postMessage({
           type: 'ECONZ_CRM_AUTH_SYNC',
           token,
-          googleAccessToken: this.cachedGoogleToken,
           user: {
             uid: user.uid,
             email: user.email,
@@ -118,7 +101,6 @@ export class AuthService {
       window.postMessage({
         type: 'ECONZ_CRM_AUTH_SYNC',
         token: null,
-        googleAccessToken: null,
         user: null,
       }, window.location.origin);
     }
@@ -143,7 +125,7 @@ export class AuthService {
 
   async signOut(): Promise<void> {
     clearLocalCache();   // nothing cached for one person is ever shown to the next
-    this.clearGmailTokenCache();
+    this.clearLegacyGoogleToken();
     await signOut(this.auth);
   }
 
@@ -155,78 +137,10 @@ export class AuthService {
   }
 
   /**
-   * @deprecated Gmail/Calendar tokens are managed by the backend (see GoogleConnectionService). Kept only for
-   * legacy callers; do not use for new code.
-   *
-   * Returns a Google OAuth access token with Gmail and Google Calendar scopes.
-   * Cached for ~55 minutes.
-   * Deduplicates concurrent in-flight popup requests so only ONE popup opens.
+   * Gmail and Calendar access lives on the server (Profile > Connect Google). Older versions kept a Google token in
+   * this tab's session storage; remove any that is left over.
    */
-  async getGoogleAccessToken(): Promise<string> {
-    const cached = this.getCachedGoogleToken();
-    if (cached) {
-      return cached;
-    }
-
-    if (this.inFlightGoogleTokenPromise) {
-      return this.inFlightGoogleTokenPromise;
-    }
-
-    this.inFlightGoogleTokenPromise = (async () => {
-      const provider = new GoogleAuthProvider();
-      provider.addScope('https://www.googleapis.com/auth/gmail.send');
-      provider.addScope('https://www.googleapis.com/auth/gmail.readonly');
-      provider.addScope('https://www.googleapis.com/auth/calendar.events');
-      provider.addScope('https://www.googleapis.com/auth/calendar.readonly');
-
-      const result = await signInWithPopup(this.auth, provider);
-      const credential = GoogleAuthProvider.credentialFromResult(result);
-      if (!credential || !credential.accessToken) {
-        throw new Error('Could not retrieve Google Access Token for Gmail & Calendar.');
-      }
-
-      this.setCachedGoogleToken(credential.accessToken);
-      this.broadcastAuthStateToExtension(this._user() || null);
-      return credential.accessToken;
-    })().finally(() => {
-      this.inFlightGoogleTokenPromise = null;
-    });
-
-    return this.inFlightGoogleTokenPromise;
-  }
-
-  /** Returns the cached Google token only if it is still valid. Never triggers a popup. */
-  getCachedGoogleToken(): string | null {
-    if (this.cachedGoogleToken && this.googleTokenExpiresAt && Date.now() < this.googleTokenExpiresAt) {
-      return this.cachedGoogleToken;
-    }
-    try {
-      if (typeof sessionStorage !== 'undefined') {
-        const token = sessionStorage.getItem('econz_google_access_token');
-        const expStr = sessionStorage.getItem('econz_google_token_expires_at');
-        if (token && expStr) {
-          const exp = parseInt(expStr, 10);
-          if (Date.now() < exp) {
-            this.cachedGoogleToken = token;
-            this.googleTokenExpiresAt = exp;
-            return token;
-          }
-        }
-      }
-    } catch {}
-    return null;
-  }
-
-  /** Alias for backward compatibility */
-  async getGmailAccessToken(): Promise<string> {
-    return this.getGoogleAccessToken();
-  }
-
-  /** Call this on sign-out to clear the cached tokens. */
-  clearGmailTokenCache(): void {
-    this.cachedGoogleToken = null;
-    this.googleTokenExpiresAt = null;
-    this.inFlightGoogleTokenPromise = null;
+  private clearLegacyGoogleToken(): void {
     try {
       if (typeof sessionStorage !== 'undefined') {
         sessionStorage.removeItem('econz_google_access_token');

@@ -12,8 +12,6 @@ export interface EmailAttachmentRequest {
 }
 
 export interface SendEmailRequest {
-  /** Legacy only. The server uses the user's server-side Google connection; leave unset. */
-  googleAccessToken?: string;
   to: string;
   cc?: string;
   bcc?: string;
@@ -95,8 +93,8 @@ export class CommunicationApiService {
    * Called automatically after the first email send.
    * POST /api/v1/gmail/watch
    */
-  setupGmailWatch(googleAccessToken?: string): Observable<any> {
-    return this.api.post<any>('/gmail/watch', googleAccessToken ? { googleAccessToken } : {});
+  setupGmailWatch(): Observable<any> {
+    return this.api.post<any>('/gmail/watch', {});
   }
 
   /**
@@ -131,8 +129,8 @@ export class CommunicationApiService {
    * Force synchronize a CRM thread against Gmail.
    * POST /api/v1/email/threads/{threadId}/sync
    */
-  syncThread(threadId: string, googleAccessToken?: string): Observable<ApiResponse<any>> {
-    return this.api.post<ApiResponse<any>>(`/email/threads/${threadId}/sync`, googleAccessToken ? { googleAccessToken } : {});
+  syncThread(threadId: string): Observable<ApiResponse<any>> {
+    return this.api.post<ApiResponse<any>>(`/email/threads/${threadId}/sync`, {});
   }
 
   /**

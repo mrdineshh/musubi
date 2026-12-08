@@ -2821,9 +2821,7 @@ export class ProfilePageComponent implements OnInit {
     this.syncingCalendar.set(true);
     this.lastSyncResult.set(null);
 
-    const cachedToken = this.authService.getCachedGoogleToken();
-
-    this.meetingApi.syncCalendar(cachedToken ?? undefined).subscribe({
+    this.meetingApi.syncCalendar().subscribe({
       next: (res) => {
         this.syncingCalendar.set(false);
         const outcome = res?.data;

@@ -111,27 +111,6 @@ public class GoogleOAuthApiClient implements GoogleOAuthApi {
         }
     }
 
-    @Override
-    public String tokenOwnerEmail(String accessToken) {
-        if (accessToken == null || accessToken.isBlank()) return null;
-        try {
-            GenericUrl url = new GenericUrl("https://oauth2.googleapis.com/tokeninfo");
-            url.put("access_token", accessToken);
-            com.google.api.client.http.HttpResponse r = transport().createRequestFactory().buildGetRequest(url)
-                    .setThrowExceptionOnExecuteError(false).execute();
-            try {
-                if (!r.isSuccessStatusCode()) return null;   // Google says the token is not valid
-                com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(r.parseAsString()).getAsJsonObject();
-                boolean verified = o.has("email_verified") && "true".equalsIgnoreCase(o.get("email_verified").getAsString());
-                return (verified && o.has("email")) ? o.get("email").getAsString() : null;
-            } finally {
-                r.disconnect();
-            }
-        } catch (IOException e) {
-            throw new GoogleTokenUnavailableException("Could not reach Google to check the access token", e);
-        }
-    }
-
     private void requireConfigured() {
         if (!props.isConfigured()) {
             throw new GoogleTokenUnavailableException(

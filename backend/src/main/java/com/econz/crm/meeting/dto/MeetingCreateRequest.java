@@ -19,10 +19,11 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+// Tabs still running an older frontend may send the removed googleAccessToken field: ignore it.
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
 public class MeetingCreateRequest {
 
     /** Google OAuth2 access token with calendar.events scope. Optional — backend will fallback to stored token. */
-    private String googleAccessToken;
 
     @NotBlank(message = "Meeting title is required")
     private String title;

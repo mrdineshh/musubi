@@ -112,7 +112,7 @@ public class GmailService {
     public SendEmailResponse sendEmail(SendEmailRequest req, User currentUser) {
         // Resolve (and, if expired, refresh) the Google token BEFORE a database transaction is opened: a refresh needs
         // its own connection, and a request must never hold one connection while waiting for another.
-        tokenService.resolveForRequest(currentUser, req.getGoogleAccessToken());
+        tokenService.getAccessToken(currentUser);
         return new org.springframework.transaction.support.TransactionTemplate(txManager)
                 .execute(status -> doSendEmail(req, currentUser));
     }
@@ -127,8 +127,7 @@ public class GmailService {
                 }
             }
         }
-        // Server-side Google connection is authoritative; a browser token is only honoured for users who have not connected yet.
-        Gmail gmail = buildGmailClient(tokenService.resolveForRequest(currentUser, req.getGoogleAccessToken()));
+        Gmail gmail = buildGmailClient(tokenService.getAccessToken(currentUser));
 
         boolean isReply = req.getReplyToGmailThreadId() != null
                 && !req.getReplyToGmailThreadId().isBlank();
@@ -526,7 +525,7 @@ public class GmailService {
      * is kept running (as a logged send does) so the reply is noticed.
      */
     public UnloggedSend sendUnloggedWithThread(SendEmailRequest req, User user) {
-        Gmail gmail = buildGmailClient(tokenService.resolveForRequest(user, null));
+        Gmail gmail = buildGmailClient(tokenService.getAccessToken(user));
         Message sent = sendViaGmailApi(gmail, req, false, null, null);
         if (watchEnabled && tokenService.hasServerConnection(user)) {
             try {
@@ -1093,14 +1092,6 @@ public class GmailService {
     // ─────────────────────────────────────────────────────────────────────────
     // OAuth token helpers
     // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Remembers a browser-supplied access token for users who have not completed the server-side
-     * Google connection. Has no effect for connected users.
-     */
-    public void upsertOAuthToken(User user, String accessToken) {
-        tokenService.rememberClientToken(user, accessToken);
-    }
 
     /**
      * Resolves a valid access token for a user (refreshing it when needed).
@@ -1909,10 +1900,8 @@ public class GmailService {
         }
     }
 
-    public byte[] downloadAttachment(String gmailMessageId, String attachmentId, String accessToken, User user) throws IOException {
-        String token = tokenService.hasServerConnection(user)
-                ? tokenService.getAccessToken(user)
-                : ((accessToken != null && !accessToken.isBlank() && tokenService.belongsToUser(user, accessToken)) ? accessToken : resolveAccessToken(user));
+    public byte[] downloadAttachment(String gmailMessageId, String attachmentId, User user) throws IOException {
+        String token = resolveAccessToken(user);
         if (token == null || token.isBlank()) {
             throw new com.econz.crm.googleauth.GoogleReauthRequiredException(
                     "Google is not connected. Open your profile and click Connect Google.");

@@ -119,7 +119,7 @@ public class MeetingService {
         String googleMeetUrl = null;
         String googleIcalUid = null;
 
-        String accessToken = resolveAccessToken(req.getGoogleAccessToken(), currentUser);
+        String accessToken = resolveAccessToken(currentUser);
 
         if (accessToken != null && !accessToken.isBlank()) {
             try {
@@ -154,9 +154,6 @@ public class MeetingService {
                 // Do NOT throw — gracefully continue; meeting is saved in CRM without Google Calendar link
             }
 
-            if (req.getGoogleAccessToken() != null && !req.getGoogleAccessToken().isBlank()) {
-                persistOAuthToken(currentUser, req.getGoogleAccessToken());
-            }
         } else {
             log.info("[MeetingService] No Google OAuth token available for user {}. Creating meeting without Google Calendar event.", currentUser.getEmail());
         }
@@ -322,11 +319,7 @@ public class MeetingService {
     public MeetingResponse update(UUID meetingId, MeetingUpdateRequest req, User currentUser) {
         UpdateSnapshot snap = tx.execute(txStatus -> applyUpdate(meetingId, req, currentUser));
 
-        String providedToken = req.getGoogleAccessToken();
-        if (providedToken != null && !providedToken.isBlank()) {
-            persistOAuthToken(currentUser, providedToken);
-        }
-        String token = resolveAccessToken(providedToken, currentUser);
+        String token = resolveAccessToken(currentUser);
 
         String calendarSync;
         GoogleCalendarService.CalendarEventResult created = null;
@@ -475,7 +468,7 @@ public class MeetingService {
      * Cancels a Meeting from the CRM UI: sets status/outcome to CANCELLED, then pushes the cancellation to Google
      * Calendar if the event is linked. The Google call happens outside any database transaction.
      */
-    public String cancel(UUID meetingId, String googleAccessToken, User currentUser) {
+    public String cancel(UUID meetingId, User currentUser) {
         record CancelSnapshot(String eventId, String calendarId) {}
 
         CancelSnapshot snap = tx.execute(txStatus -> {
@@ -496,10 +489,7 @@ public class MeetingService {
 
         String calendarSync = "NOT_LINKED";
         if (snap.eventId() != null) {
-            if (googleAccessToken != null && !googleAccessToken.isBlank()) {
-                persistOAuthToken(currentUser, googleAccessToken);
-            }
-            String token = resolveAccessToken(googleAccessToken, currentUser);
+            String token = resolveAccessToken(currentUser);
             if (token == null) {
                 calendarSync = "NO_TOKEN";
             } else {
@@ -531,13 +521,13 @@ public class MeetingService {
     }
 
     /**
-     * Token for a Calendar call made on behalf of the user. The server-side Google connection always wins
-     * (refreshed automatically); a browser-supplied token is only used for users who have not connected yet.
-     * Returns null when the user has no usable Google connection - the meeting is then saved in the CRM only.
+     * Token for a Calendar call made on behalf of the user, from their server-side Google connection (refreshed
+     * automatically). Returns null when the user has no usable Google connection - the meeting is then saved in the
+     * CRM only.
      */
-    private String resolveAccessToken(String providedToken, User user) {
+    private String resolveAccessToken(User user) {
         try {
-            return tokenService.resolveForRequest(user, providedToken);
+            return tokenService.getAccessToken(user);
         } catch (GoogleReauthRequiredException e) {
             return null;
         }
@@ -1245,13 +1235,5 @@ public class MeetingService {
 
     private java.time.LocalDateTime toLocalDateTime(Instant instant) {
         return java.time.LocalDateTime.ofInstant(instant, java.time.ZoneOffset.UTC);
-    }
-
-    private void persistOAuthToken(User user, String accessToken) {
-        try {
-            tokenService.rememberClientToken(user, accessToken);
-        } catch (Exception e) {
-            log.warn("[MeetingService] Failed to remember Google token for user {}: {}", user.getId(), e.getMessage());
-        }
     }
 }

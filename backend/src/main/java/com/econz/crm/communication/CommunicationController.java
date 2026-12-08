@@ -26,7 +26,6 @@ public class CommunicationController {
      * a full CRM EMAIL activity on the specified associated records.
      *
      * The request body must include:
-     *   - googleAccessToken  : Google OAuth2 access token with gmail.send scope
      *   - to / subject / body: standard email fields
      *   - associations       : at least one CRM record to attach the activity to
      */
@@ -53,7 +52,7 @@ public class CommunicationController {
             @CurrentUser User currentUser) throws Exception {
 
         rbacService.requirePermission(currentUser, "activity.view");
-        byte[] data = gmailService.downloadAttachment(gmailMessageId, attachmentId, null, currentUser);
+        byte[] data = gmailService.downloadAttachment(gmailMessageId, attachmentId, currentUser);
         return ResponseEntity.ok()
                 .header("Content-Disposition", "inline; filename=\"attachment\"")
                 .body(data);

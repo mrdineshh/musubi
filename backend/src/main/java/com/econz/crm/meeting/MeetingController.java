@@ -78,11 +78,7 @@ public class MeetingController {
     @PostMapping("/{id}/sync")
     public ResponseEntity<ApiResponse<MeetingResponse>> sync(
             @PathVariable UUID id,
-            @RequestHeader(value = "Google-Access-Token", required = false) String googleToken,
             @CurrentUser User user) {
-        if (googleToken != null && !googleToken.isBlank()) {
-            calendarSyncService.storeToken(user, googleToken);
-        }
         CalendarSyncService.SyncOutcome outcome = calendarSyncService.syncForUser(user);
         MeetingResponse response = meetingService.getById(id, user);
         response.setCalendarSyncStatus(outcome.ok() ? "SYNCED"
@@ -95,8 +91,7 @@ public class MeetingController {
     /**
      * Update a Meeting from the CRM UI.
      * - Persists title, description, times, location, attendees in CRM.
-     * - If googleAccessToken is provided (or stored on the user), pushes the
-     *   update to Google Calendar and sends notifications to all attendees.
+     * - Pushes the update to Google Calendar through the user's Google connection and notifies all attendees.
      *
      * Only the organizer (or an admin) may update a meeting.
      */
@@ -116,18 +111,13 @@ public class MeetingController {
      * - Pushes a "cancelled" status to Google Calendar so attendees are notified.
      *
      * Only the organizer (or an admin) may cancel a meeting.
-     * Provide googleAccessToken in request body for Calendar push; if absent the
-     * server uses the stored OAuth token for the user.
+     * The push uses the user's server-side Google connection.
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Map<String, String>>> cancel(
             @PathVariable UUID id,
-            @RequestBody(required = false) MeetingCancelRequest req,
-            @RequestHeader(value = "Google-Access-Token", required = false) String googleToken,
             @CurrentUser User user) {
-        String token = (googleToken != null && !googleToken.isBlank()) ? googleToken
-                : (req != null ? req.getGoogleAccessToken() : null);
-        String calendarSync = meetingService.cancel(id, token, user);
+        String calendarSync = meetingService.cancel(id, user);
         return ResponseEntity.ok(ApiResponse.of(Map.of("status", "CANCELLED", "calendarSync", calendarSync)));
     }
 
@@ -171,14 +161,5 @@ public class MeetingController {
         // Same permission as every other activity list: without activity.view no meeting is shown either
         rbacService.requirePermission(user, "activity.view");
         return ResponseEntity.ok(ApiResponse.of(meetingService.getMeetingsForContact(contactId, user)));
-    }
-
-    // ─── Inner request DTO for cancel ─────────────────────────────────────────
-
-    @lombok.Getter
-    @lombok.Setter
-    @lombok.NoArgsConstructor
-    public static class MeetingCancelRequest {
-        private String googleAccessToken;
     }
 }

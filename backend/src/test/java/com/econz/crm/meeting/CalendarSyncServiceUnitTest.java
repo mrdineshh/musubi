@@ -68,14 +68,11 @@ public class CalendarSyncServiceUnitTest {
     }
 
     @Test
-    @DisplayName("storeToken - stores OAuth token and sets integration status to CONNECTED")
-    void testStoreToken() {
+    @DisplayName("ensureIntegrationState - creates the Calendar state as CONNECTED")
+    void testEnsureIntegrationState() {
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.empty());
 
-        calendarSyncService.storeToken(testUser, "valid_access_token");
-
-        // Token handling is delegated to GoogleTokenService (a no-op for users with a server-side connection).
-        verify(tokenService).rememberClientToken(testUser, "valid_access_token");
+        calendarSyncService.ensureIntegrationState(testUser);
 
         ArgumentCaptor<GoogleCalendarIntegrationState> stateCaptor = ArgumentCaptor.forClass(GoogleCalendarIntegrationState.class);
         verify(integrationStateRepository).save(stateCaptor.capture());
@@ -513,7 +510,7 @@ public class CalendarSyncServiceUnitTest {
 
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(existingState));
 
-        calendarSyncService.storeToken(testUser, "new_access_token");
+        calendarSyncService.ensureIntegrationState(testUser);
 
         assertEquals(originalStartedAt, existingState.getTrackingStartedAt());
         assertEquals(CalendarIntegrationStatus.CONNECTED, existingState.getIntegrationStatus());

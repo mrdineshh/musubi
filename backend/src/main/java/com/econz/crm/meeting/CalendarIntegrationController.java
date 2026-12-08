@@ -49,19 +49,15 @@ public class CalendarIntegrationController {
 
     /**
      * Connect the current user's Google Calendar to Musubi using the server-side Google connection
-     * (see GoogleConnectionController). A browser token in the body is only a legacy fallback.
+     * (see GoogleConnectionController).
      */
     @PostMapping("/connect")
-    public ResponseEntity<ApiResponse<CalendarStatusResponse>> connect(
-            @RequestBody(required = false) ConnectRequest req,
-            @CurrentUser User user) {
+    public ResponseEntity<ApiResponse<CalendarStatusResponse>> connect(@CurrentUser User user) {
 
         // Throws GoogleReauthRequiredException (HTTP 409 GOOGLE_REAUTH_REQUIRED) when the user has not connected Google.
-        String clientToken = (req != null && req.getGoogleAccessToken() != null && !req.getGoogleAccessToken().isBlank())
-                ? req.getGoogleAccessToken() : null;
-        String accessToken = tokenService.resolveForRequest(user, clientToken);
+        tokenService.getAccessToken(user);
 
-        calendarSyncService.storeToken(user, accessToken);
+        calendarSyncService.ensureIntegrationState(user);
         calendarAutoSetupService.autoSetupCalendar(user);
 
         GoogleCalendarIntegrationState state = integrationStateRepository.findByUserId(user.getId())
@@ -121,12 +117,7 @@ public class CalendarIntegrationController {
      * Trigger manual / incremental synchronization.
      */
     @PostMapping({"/sync", "/sync/incremental"})
-    public ResponseEntity<ApiResponse<Map<String, Object>>> triggerSync(
-            @RequestHeader(value = "Google-Access-Token", required = false) String googleToken,
-            @CurrentUser User user) {
-        if (googleToken != null && !googleToken.isBlank()) {
-            calendarSyncService.storeToken(user, googleToken);
-        }
+    public ResponseEntity<ApiResponse<Map<String, Object>>> triggerSync(@CurrentUser User user) {
         CalendarSyncService.SyncOutcome outcome = calendarSyncService.syncForUser(user, CalendarSyncTriggerType.MANUAL);
         return ResponseEntity.ok(ApiResponse.of(buildSyncOutcomeMap(outcome)));
     }
@@ -135,12 +126,7 @@ public class CalendarIntegrationController {
      * Trigger initial / full synchronization.
      */
     @PostMapping("/sync/initial")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> triggerInitialSync(
-            @RequestHeader(value = "Google-Access-Token", required = false) String googleToken,
-            @CurrentUser User user) {
-        if (googleToken != null && !googleToken.isBlank()) {
-            calendarSyncService.storeToken(user, googleToken);
-        }
+    public ResponseEntity<ApiResponse<Map<String, Object>>> triggerInitialSync(@CurrentUser User user) {
         CalendarSyncService.SyncOutcome outcome = calendarSyncService.initialSync(user);
         return ResponseEntity.ok(ApiResponse.of(buildSyncOutcomeMap(outcome)));
     }
@@ -522,15 +508,6 @@ public class CalendarIntegrationController {
     }
 
     // ─── DTOs ─────────────────────────────────────────────────────────────────
-
-    @Getter
-    @Setter
-    @NoArgsConstructor
-    public static class ConnectRequest {
-        private String googleAccessToken;
-        private String calendarEmail;
-        private String grantedScopes;
-    }
 
     @Getter
     @Builder

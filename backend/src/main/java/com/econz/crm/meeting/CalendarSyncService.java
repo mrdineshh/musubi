@@ -57,15 +57,10 @@ public class CalendarSyncService {
         public static SyncOutcome failure(String error) { return new SyncOutcome(false, error, 0); }
     }
 
-    /**
-     * Records a browser-supplied Google access token (legacy fallback for users who have not completed the
-     * server-side Google connection - it has no effect for connected users) and makes sure the
-     * Calendar integration state exists / is re-activated.
-     */
+    /** Makes sure the user's Calendar integration state exists, and re-activates it after a reconnect. */
     @Transactional
-    public void storeToken(User user, String accessToken) {
-        if (user == null || accessToken == null || accessToken.isBlank()) return;
-        tokenService.rememberClientToken(user, accessToken);
+    public void ensureIntegrationState(User user) {
+        if (user == null) return;
 
         GoogleCalendarIntegrationState existingState = integrationStateRepository.findByUserId(user.getId()).orElse(null);
         if (existingState == null) {
