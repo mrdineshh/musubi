@@ -176,13 +176,14 @@ class CampaignServiceTest {
     }
 
     @Test
-    void onlyOwnerOrManagerCanUpdate() {
+    void onlyTheOwnerCanUpdateEvenForCampaignManagers() {
         Campaign c = campaign(CampaignStatus.DRAFT);
-        when(rbac.hasPermission(other, "campaign.manage")).thenReturn(false);
-        assertThrows(ForbiddenException.class, () -> service.update(c.getId(), request("New", null, null), other));
-
         when(rbac.hasPermission(other, "campaign.manage")).thenReturn(true);
-        assertEquals("New", service.update(c.getId(), request("New", null, null), other).name());
+        when(rbac.hasPermission(other, "campaign.edit")).thenReturn(true);
+        assertThrows(ForbiddenException.class, () -> service.update(c.getId(), request("New", null, null), other));
+        assertFalse(service.get(c.getId(), other).canEdit());
+
+        assertEquals("New", service.update(c.getId(), request("New", null, null), owner).name());
     }
 
     @Test

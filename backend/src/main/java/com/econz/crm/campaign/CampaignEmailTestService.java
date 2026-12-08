@@ -53,7 +53,7 @@ public class CampaignEmailTestService {
     public TestSendResult sendTest(UUID campaignId, EmailRequest req, User user, UUID emailId) {
         Campaign campaign = campaignRepository.findById(campaignId)
                 .orElseThrow(() -> ResourceNotFoundException.of("Campaign", "id", campaignId));
-        if (!campaign.getOwner().getId().equals(user.getId()) && !rbacService.hasPermission(user, "campaign.manage")) {
+        if (!campaign.getOwner().getId().equals(user.getId())) {
             throw new ForbiddenException("Only the campaign owner can change this campaign.");
         }
         if (req == null || req.subject() == null || req.subject().isBlank()) {

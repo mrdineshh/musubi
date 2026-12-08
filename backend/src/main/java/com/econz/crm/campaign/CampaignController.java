@@ -29,7 +29,7 @@ import java.util.UUID;
  *   <li>GET|POST /{id}/emails, GET|PUT|DELETE /{id}/emails/{emailId}</li>
  * </ul>
  * Reading needs campaign.view; writes need campaign.create / campaign.edit / campaign.delete, and the service then
- * checks campaign ownership (or campaign.manage).
+ * checks that the user owns the campaign (only the owner changes it).
  */
 @RestController
 @RequestMapping("/api/v1/campaigns")

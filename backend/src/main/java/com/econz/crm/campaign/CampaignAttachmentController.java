@@ -21,7 +21,7 @@ import java.util.UUID;
  *   <li>POST /{id}/emails/{emailId}/attachments - attach a file (base64 in the body)</li>
  *   <li>DELETE /{id}/emails/{emailId}/attachments/{attachmentId} - remove one</li>
  * </ul>
- * Needs campaign.edit; the service then checks ownership (or campaign.manage) and that the campaign is editable. The
+ * Needs campaign.edit; the service then checks ownership and that the campaign is editable. The
  * list of files comes with the email itself.
  */
 @RestController

@@ -21,7 +21,7 @@ import java.util.UUID;
  *   <li>POST /{id}/audience/add-matching - add every contact a search, filters and saved view find</li>
  *   <li>DELETE /{id}/audience/{memberId} - remove one member (a contact or an uploaded person)</li>
  * </ul>
- * Needs campaign.edit; the service then checks ownership (or campaign.manage) and that the campaign is editable.
+ * Needs campaign.edit; the service then checks ownership and that the campaign is editable.
  */
 @RestController
 @RequestMapping("/api/v1/campaigns")

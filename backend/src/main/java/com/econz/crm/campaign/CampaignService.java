@@ -27,7 +27,8 @@ import java.util.stream.Collectors;
  *
  * <ul>
  *   <li>Everyone with campaign.view sees every campaign.</li>
- *   <li>Changing or deleting a campaign needs campaign.edit / campaign.delete and being its owner, or campaign.manage.</li>
+ *   <li>Changing or deleting a campaign needs campaign.edit / campaign.delete and being its owner. Everyone else who can
+ *       see it, campaign managers included, only views it (user decision 2026-12-08).</li>
  *   <li>Audience members must be contacts the user can see and that have an email address.</li>
  *   <li>Audience and emails are frozen once a campaign is completed or archived.</li>
  * </ul>
@@ -635,7 +636,7 @@ public class CampaignService {
     }
 
     private boolean canModify(Campaign c, User user) {
-        return c.getOwner().getId().equals(user.getId()) || rbacService.hasPermission(user, "campaign.manage");
+        return c.getOwner().getId().equals(user.getId());
     }
 
     private void requireCanModify(Campaign c, User user) {

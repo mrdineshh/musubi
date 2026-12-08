@@ -69,7 +69,7 @@ public class CampaignSendService {
         }
         Campaign campaign = campaignRepository.findById(campaignId)
                 .orElseThrow(() -> ResourceNotFoundException.of("Campaign", "id", campaignId));
-        if (!campaign.getOwner().getId().equals(user.getId()) && !rbacService.hasPermission(user, "campaign.manage")) {
+        if (!campaign.getOwner().getId().equals(user.getId())) {
             throw new ForbiddenException("Only the campaign owner can send this campaign.");
         }
         if (campaign.getStatus() != CampaignStatus.ACTIVE) {

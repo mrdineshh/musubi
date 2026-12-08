@@ -202,7 +202,7 @@ public class CampaignJourneyService {
     }
 
     private boolean canModify(Campaign c, User user) {
-        return c.getOwner().getId().equals(user.getId()) || rbacService.hasPermission(user, "campaign.manage");
+        return c.getOwner().getId().equals(user.getId());
     }
 
     private void requireCanModify(Campaign c, User user) {
