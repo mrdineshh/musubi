@@ -46,6 +46,7 @@ Musubi currently holds test data. The final step is to switch to real data.
 
 - Rehearse the whole rollout on a copy of the database first.
 - Take a full backup of the live database.
+- Make sure every user has clicked **Connect Google** in their Profile, so Gmail and Calendar work for them in Musubi.
 - Add a baseline database script, so a clean database can be built from scratch.
 - Remove all test data.
 - **Import the real data from HubSpot** (companies, contacts, deals and related records).

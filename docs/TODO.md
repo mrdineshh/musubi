@@ -1,9 +1,17 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-12-08. **Live: backend 00192-zgp, frontend 00212-m8d, tag `rel-20261208-3`, schema V86;
-`main` = `dev`.** Rollback targets: backend 00191-46l, frontend 00211-zcq. Work is committed on `dev`; a release merges `dev` into
-`main` and deploys from `main` (see `CLAUDE.md`). Nothing is waiting to be checked: every release up to rel-20261208-3 was tested by
-the user.
+The single to-do list. Last updated 2026-12-08. **Live: backend 00193-jch, frontend 00213-jcz, tag `rel-20261208-4`, schema V86;
+`main` = `dev`.** Rollback targets: backend 00192-zgp, frontend 00212-m8d. Work is committed on `dev`; a release merges `dev` into
+`main` and deploys from `main` (see `CLAUDE.md`).
+
+**To check (rel-20261208-4: the old browser Google token path is removed; Gmail and Calendar use only Profile > Connect Google):**
+- [ ] Run the "who is connected" query in Cloud SQL Studio (users left-joined to `user_oauth_tokens`; connected = refresh token present
+      and not `reauth_required`). Ask everyone not connected to click **Connect Google** in Profile.
+- [ ] As a connected user: send an email, create, update and cancel a meeting, sync a meeting and the calendar. All should work as before.
+- [ ] As a user who is not connected: sending an email shows the "Connect Google" message; a new meeting is saved in Musubi without a
+      Google Calendar event.
+- [ ] In a later release, remove `Google-Access-Token` from the CORS allowed headers (`WebMvcConfig`); it is kept only for tabs that
+      were open on the old frontend.
 
 Tick an item off or delete it once it is done and checked. Finished work is not kept here: it is in the git history of this file,
 and decisions and how things work are in the project memory notes and `deploy/README.md`.
