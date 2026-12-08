@@ -1,15 +1,15 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-12-08. **Live: backend 00193-jch, frontend 00213-jcz, tag `rel-20261208-4`, schema V86;
-`main` = `dev`.** Rollback targets: backend 00192-zgp, frontend 00212-m8d. Work is committed on `dev`; a release merges `dev` into
+The single to-do list. Last updated 2026-12-08. **Live: backend 00194-8ks, frontend 00214-94n, tag `rel-20261208-5`, schema V86;
+`main` = `dev`.** Rollback targets: backend 00193-jch, frontend 00213-jcz. Work is committed on `dev`; a release merges `dev` into
 `main` and deploys from `main` (see `CLAUDE.md`).
 
-**To check (rel-20261208-4: the old browser Google token path is removed; Gmail and Calendar use only Profile > Connect Google):**
-- [ ] Run the "who is connected" query in Cloud SQL Studio (users left-joined to `user_oauth_tokens`; connected = refresh token present
-      and not `reauth_required`). Ask everyone not connected to click **Connect Google** in Profile.
-- [ ] As a connected user: send an email, create, update and cancel a meeting, sync a meeting and the calendar. All should work as before.
-- [ ] As a user who is not connected: sending an email shows the "Connect Google" message; a new meeting is saved in Musubi without a
-      Google Calendar event.
+**Tested by the user 2026-12-08: good.** rel-20261208-4 removed the old browser Google token path (Gmail and Calendar use only Profile >
+Connect Google); a new person connected and everything worked. rel-20261208-5 makes Connect Google return in a few seconds: the first
+calendar import (it took about a minute and was flagged as a slow request) now runs from the Profile page as its own request, and a full
+sync skips events with nobody but the user.
+- [ ] Ask everyone who has not connected Google yet to click **Connect Google** in Profile (check with the "who is connected" query in
+      Cloud SQL Studio: users left-joined to `user_oauth_tokens`; connected = refresh token present and not `reauth_required`).
 - [ ] In a later release, remove `Google-Access-Token` from the CORS allowed headers (`WebMvcConfig`); it is kept only for tabs that
       were open on the old frontend.
 
@@ -51,6 +51,7 @@ https://musubi.econz.ai/privacy.
       is also a separate sales incentive, give the rule.
 - [ ] **RevOps checks the documents.** The RevOps team reads the order and NDA previews on Contracts > Templates (legal form from the PAN,
       foreign customers by country, Flex "month-to-month", NDA term filled in; Bill To is not printed); edit what they find.
+- [ ] **Connect with Proposal Builder** (one of the Econz applications).
 
 ### 1.4 Production rollout with the data import
 Rehearse the whole sequence first on a throwaway database (clone of `econz-crm-prod`, see `deploy/README.md`).

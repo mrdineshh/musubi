@@ -39,6 +39,7 @@ The contracts module (orders and NDAs) works end to end, but it still uses sampl
   - the layout
   - customer details (legal form, foreign customers, contract terms)
 - Fix anything RevOps finds.
+- Connect with **Proposal Builder**, one of the Econz applications.
 
 ## 4. Production rollout with the data import
 
