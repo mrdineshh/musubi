@@ -1,7 +1,7 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-12-08. **Live: backend 00194-8ks, frontend 00214-94n, tag `rel-20261208-5`, schema V86;
-`main` = `dev`.** Rollback targets: backend 00193-jch, frontend 00213-jcz. Work is committed on `dev`; a release merges `dev` into
+The single to-do list. Last updated 2026-12-10. **Live: backend 00195-nrl, frontend 00214-94n, tag `rel-20261210-1` (frontend `rel-20261208-5`), schema V86;
+`main` = `dev`.** Rollback targets: backend 00194-8ks, frontend 00213-jcz. Work is committed on `dev`; a release merges `dev` into
 `main` and deploys from `main` (see `CLAUDE.md`).
 
 **Tested by the user 2026-12-08: good.** rel-20261208-4 removed the old browser Google token path (Gmail and Calendar use only Profile >
