@@ -27,6 +27,18 @@ public class GoogleOAuthApiClient implements GoogleOAuthApi {
     private static final String REVOKE_URL = "https://oauth2.googleapis.com/revoke";
     private static final GsonFactory JSON = GsonFactory.getDefaultInstance();
 
+    /**
+     * Google's HTTP client waits 20 seconds by default. One stalled call to the token service then hangs whatever asked
+     * (the Profile page checks the connection live), and is reported as a slow request. Fail fast instead: callers
+     * already treat a timeout as "Google temporarily unavailable" and retry later.
+     */
+    private static final int CONNECT_TIMEOUT_MS = 3_000;
+    private static final int READ_TIMEOUT_MS = 5_000;
+    private static final com.google.api.client.http.HttpRequestInitializer SHORT_TIMEOUTS = request -> {
+        request.setConnectTimeout(CONNECT_TIMEOUT_MS);
+        request.setReadTimeout(READ_TIMEOUT_MS);
+    };
+
     private final GoogleOAuthProperties props;
     private volatile NetHttpTransport transport;
 
@@ -49,10 +61,11 @@ public class GoogleOAuthApiClient implements GoogleOAuthApi {
     public TokenGrant exchangeCode(String code) {
         requireConfigured();
         try {
-            GoogleTokenResponse r = new GoogleAuthorizationCodeTokenRequest(
+            GoogleAuthorizationCodeTokenRequest exchange = new GoogleAuthorizationCodeTokenRequest(
                     transport(), JSON, TOKEN_URL,
-                    props.getClientId(), props.getClientSecret(), code, props.getRedirectUri())
-                    .execute();
+                    props.getClientId(), props.getClientSecret(), code, props.getRedirectUri());
+            exchange.setRequestInitializer(SHORT_TIMEOUTS);
+            GoogleTokenResponse r = exchange.execute();
             String email = null;
             try {
                 if (r.getIdToken() != null) {
@@ -75,9 +88,10 @@ public class GoogleOAuthApiClient implements GoogleOAuthApi {
     public TokenGrant refresh(String refreshToken) {
         requireConfigured();
         try {
-            TokenResponse r = new GoogleRefreshTokenRequest(
-                    transport(), JSON, refreshToken, props.getClientId(), props.getClientSecret())
-                    .execute();
+            GoogleRefreshTokenRequest refresh = new GoogleRefreshTokenRequest(
+                    transport(), JSON, refreshToken, props.getClientId(), props.getClientSecret());
+            refresh.setRequestInitializer(SHORT_TIMEOUTS);
+            TokenResponse r = refresh.execute();
             return new TokenGrant(r.getAccessToken(), r.getRefreshToken(),
                     r.getExpiresInSeconds() != null ? r.getExpiresInSeconds() : 3600L, r.getScope(), null);
         } catch (TokenResponseException e) {
@@ -105,7 +119,7 @@ public class GoogleOAuthApiClient implements GoogleOAuthApi {
             HttpTransport t = transport();
             GenericUrl url = new GenericUrl(REVOKE_URL);
             url.put("token", token);
-            t.createRequestFactory().buildPostRequest(url, null).setThrowExceptionOnExecuteError(false).execute().disconnect();
+            t.createRequestFactory(SHORT_TIMEOUTS).buildPostRequest(url, null).setThrowExceptionOnExecuteError(false).execute().disconnect();
         } catch (Exception e) {
             log.warn("[GoogleOAuthApiClient] Token revocation failed (non-fatal): {}", e.getMessage());
         }
