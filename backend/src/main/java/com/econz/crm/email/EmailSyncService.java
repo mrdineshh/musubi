@@ -272,6 +272,15 @@ public class EmailSyncService {
      * for the user's Gmail thread removes only the user's references, never the other users' copies.
      */
     public SyncResult reconcileThreadWithGmail(EmailThread thread, Gmail gmail, User user) {
+        return reconcileThreadWithGmail(thread, gmail, user, Map.of());
+    }
+
+    /**
+     * @param knownMessageIds message ids of Gmail threads the caller has just read (empty set = the thread is gone),
+     *                        keyed by Gmail thread id; a thread not in the map is read from Gmail here
+     */
+    public SyncResult reconcileThreadWithGmail(EmailThread thread, Gmail gmail, User user,
+                                               Map<String, Set<String>> knownMessageIds) {
         List<EmailThreadMailbox> threadRefs = threadMailboxRepository.findByThreadIdAndUserId(thread.getId(), user.getId());
         if (threadRefs.isEmpty()) {
             return SyncResult.builder()
@@ -286,7 +295,11 @@ public class EmailSyncService {
             for (EmailThreadMailbox ref : threadRefs) {
                 Set<String> gmailMessageIds = new HashSet<>();
                 boolean gmailThreadGone = false;
-                try {
+                Set<String> known = knownMessageIds.get(ref.getGmailThreadId());
+                if (known != null) {
+                    gmailMessageIds.addAll(known);
+                    gmailThreadGone = known.isEmpty();
+                } else try {
                     Thread gmailThread = gmail.users().threads().get("me", ref.getGmailThreadId())
                             .setFormat("MINIMAL")
                             .execute();

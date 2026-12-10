@@ -228,4 +228,38 @@ class EmailSyncMailboxTest {
         assertEquals(MessageState.DELETED, message.getMessageState());
         verify(threadMailboxRepository, never()).delete(any());   // the Gmail thread itself still exists
     }
+
+    @Test
+    @DisplayName("message ids the caller already read are used as they are: no second Gmail call, deletion still detected")
+    void reconcileUsesKnownMessageIdsWithoutAskingGmailAgain() throws Exception {
+        EmailThreadMailbox aliceThreadRef = EmailThreadMailbox.builder().thread(thread).user(alice).gmailThreadId("A-thread").build();
+        when(threadMailboxRepository.findByThreadIdAndUserId(thread.getId(), alice.getId())).thenReturn(List.of(aliceThreadRef));
+        Gmail gmail = mock(Gmail.class);
+
+        EmailMessageMailbox aliceRef = msgRef(alice, "A-msg", "A-thread");
+        when(messageMailboxRepository.findByUserAndThread(alice.getId(), thread.getId())).thenReturn(List.of(aliceRef));
+        when(messageMailboxRepository.findByUserIdAndGmailMessageId(alice.getId(), "A-msg")).thenReturn(Optional.of(aliceRef));
+        when(messageMailboxRepository.countByMessageId(message.getId())).thenReturn(0L);
+
+        EmailSyncService.SyncResult r = service.reconcileThreadWithGmail(thread, gmail, alice,
+                java.util.Map.of("A-thread", java.util.Set.of("A-other-still-there")));
+
+        assertEquals(1, r.getDeletedCount());
+        verifyNoInteractions(gmail);
+        verify(threadMailboxRepository, never()).delete(any());
+    }
+
+    @Test
+    @DisplayName("an empty set of known message ids means the Gmail thread is gone: the user's thread reference is removed")
+    void reconcileKnownGoneThreadRemovesReference() throws Exception {
+        EmailThreadMailbox aliceThreadRef = EmailThreadMailbox.builder().thread(thread).user(alice).gmailThreadId("A-thread").build();
+        when(threadMailboxRepository.findByThreadIdAndUserId(thread.getId(), alice.getId())).thenReturn(List.of(aliceThreadRef));
+        Gmail gmail = mock(Gmail.class);
+        when(messageMailboxRepository.findByUserAndThread(alice.getId(), thread.getId())).thenReturn(List.of());
+
+        service.reconcileThreadWithGmail(thread, gmail, alice, java.util.Map.of("A-thread", java.util.Set.of()));
+
+        verifyNoInteractions(gmail);
+        verify(threadMailboxRepository).delete(aliceThreadRef);
+    }
 }

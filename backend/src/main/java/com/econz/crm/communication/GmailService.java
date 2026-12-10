@@ -1057,6 +1057,9 @@ public class GmailService {
             return;
         }
 
+        // What this pass learns about each Gmail thread (its message ids, or empty when it is gone), so the deletion
+        // pass below does not ask Gmail for the same thread a second time.
+        Map<String, Set<String>> knownMessageIds = new HashMap<>();
         for (EmailThreadMailbox ref : refs) {
             try {
                 com.google.api.services.gmail.model.Thread gmailThread = gmail.users().threads()
@@ -1065,6 +1068,11 @@ public class GmailService {
                         .setMetadataHeaders(HEADER_NAMES)
                         .execute();
                 if (gmailThread != null && gmailThread.getMessages() != null) {
+                    Set<String> ids = new HashSet<>();
+                    for (com.google.api.services.gmail.model.Message msg : gmailThread.getMessages()) {
+                        ids.add(msg.getId());
+                    }
+                    knownMessageIds.put(ref.getGmailThreadId(), ids);
                     for (com.google.api.services.gmail.model.Message msg : gmailThread.getMessages()) {
                         if (hasSkippedLabel(msg.getLabelIds())) continue;
                         if (messageMailboxRepository.findByUserIdAndGmailMessageId(user.getId(), msg.getId()).isEmpty()) {
@@ -1079,13 +1087,14 @@ public class GmailService {
                     return;
                 }
                 // 404: the user's Gmail thread is gone - the deletion pass below removes this mailbox's references.
+                knownMessageIds.put(ref.getGmailThreadId(), Set.of());
             } catch (IOException e) {
                 log.error("[GmailService] Failed to reconcile gmailThreadId={}: {}", ref.getGmailThreadId(), e.getMessage());
                 return;
             }
         }
 
-        emailSyncService.reconcileThreadWithGmail(emailThread, gmail, user);
+        emailSyncService.reconcileThreadWithGmail(emailThread, gmail, user, knownMessageIds);
     }
 
 
