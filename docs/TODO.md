@@ -1,7 +1,7 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-12-14. **Live: backend 00198-dbj, frontend 00214-94n, tag `rel-20261214-1` (frontend `rel-20261208-5`), schema V86;
-`main` = `dev`.** Rollback targets: backend 00197-qgs, frontend 00213-jcz. Work is committed on `dev`; a release merges `dev` into
+The single to-do list. Last updated 2026-12-14. **Live: backend 00199-dzq, frontend 00214-94n, tag `rel-20261214-2` (frontend `rel-20261208-5`), schema V86;
+`main` = `dev`.** Rollback targets: backend 00198-dbj, frontend 00213-jcz. Work is committed on `dev`; a release merges `dev` into
 `main` and deploys from `main` (see `CLAUDE.md`).
 
 Nightly Gmail reconciliation (3 AM IST) ran over the scheduler wait (alert 2026-12-10); the wait is now 900 s and rel-20261210-2 reads each thread once. That did not shorten it: it still takes about 210 s and the cause is not found (one thread of about 9 messages is re-fetched every night). Cloud Run request limit is 300 s: if the job nears 250 s, split it per user.
