@@ -228,6 +228,17 @@ public class AdminService {
         return running.size();
     }
 
+    /** Table and column pairs that point at a user without the database clearing them when the user is deleted. */
+    private static final String[][] HANDED_ON_COLUMNS = {
+            {"activities", "created_by"}, {"activities", "updated_by"},
+            {"campaign_sends", "sender_user_id"},
+            {"crm_custom_fields", "created_by"}, {"crm_custom_fields", "updated_by"},
+            {"crm_views", "created_by"}, {"crm_views", "updated_by"},
+            {"custom_properties", "created_by"},
+            {"email_threads", "initiated_by"},
+            {"record_team_access", "granted_by"}, {"record_user_shares", "granted_by"},
+    };
+
     @Transactional
     public void deleteUser(UUID userId, User actor) {
         User user = userRepository.findById(userId)
@@ -259,7 +270,7 @@ public class AdminService {
         // person's mailbox keeps pushing to the CRM and the grant stays valid at Google after their account is gone.
         // Best effort: a Google outage must not make it impossible to remove a user.
         try {
-            googleConnectionService.disconnect(user);
+            googleConnectionService.disconnectBeforeRemoval(user);
         } catch (Exception e) {
             log.warn("[AdminService] Could not disconnect Google for userId={} before deleting: {}", userId, e.getMessage());
         }
@@ -267,7 +278,8 @@ public class AdminService {
         // Find fallback primary administrator
         UUID fallbackAdminId = userRepository.findByEmailIgnoreCase("pardhesh.m@econz.net")
                 .map(User::getId)
-                .orElseGet(() -> actor != null ? actor.getId() : null);
+                .filter(id -> !id.equals(userId))
+                .orElseGet(() -> actor != null && !actor.getId().equals(userId) ? actor.getId() : null);
 
         if (fallbackAdminId != null) {
             jdbcTemplate.update("UPDATE companies SET owner_id = ? WHERE owner_id = ?", fallbackAdminId, userId);
@@ -285,6 +297,14 @@ public class AdminService {
             jdbcTemplate.update("UPDATE record_owner_history SET new_owner_id = ? WHERE new_owner_id = ?", fallbackAdminId, userId);
             jdbcTemplate.update("UPDATE record_owner_history SET previous_owner_id = ? WHERE previous_owner_id = ?", fallbackAdminId, userId);
             jdbcTemplate.update("UPDATE record_owner_history SET changed_by = ? WHERE changed_by = ?", fallbackAdminId, userId);
+
+            // Everything else that records who created, changed, shared or sent something. The database refuses to
+            // delete a user these still point at; they move to the primary administrator like the records above.
+            for (String[] c : HANDED_ON_COLUMNS) {
+                jdbcTemplate.update("UPDATE " + c[0] + " SET " + c[1] + " = ? WHERE " + c[1] + " = ?", fallbackAdminId, userId);
+            }
+            // Inactive teams do not block the delete, but their manager column still points at the user.
+            jdbcTemplate.update("UPDATE teams SET manager_user_id = ? WHERE manager_user_id = ?", fallbackAdminId, userId);
         } else {
             jdbcTemplate.update("UPDATE companies SET owner_id = NULL WHERE owner_id = ?", userId);
             jdbcTemplate.update("UPDATE companies SET created_by = NULL WHERE created_by = ?", userId);
@@ -298,6 +318,12 @@ public class AdminService {
             jdbcTemplate.update("UPDATE deals SET created_by = NULL WHERE created_by = ?", userId);
             jdbcTemplate.update("UPDATE deals SET updated_by = NULL WHERE updated_by = ?", userId);
         }
+
+        // Rows that belong to the user alone. The Gmail watch row has no automatic clean-up in the database, so it is removed here;
+        // the Google token was removed above for a connected user, and this catches an old leftover row.
+        jdbcTemplate.update("DELETE FROM gmail_watch_state WHERE user_id = ?", userId);
+        jdbcTemplate.update("DELETE FROM user_oauth_tokens WHERE user_id = ?", userId);
+        jdbcTemplate.update("DELETE FROM company_account_team WHERE user_id = ?", userId);
 
         // Clean up child tables and relational tables
         try {
