@@ -1,10 +1,10 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-12-10. **Live: backend 00196-qt5, frontend 00214-94n, tag `rel-20261210-2` (frontend `rel-20261208-5`), schema V86;
-`main` = `dev`.** Rollback targets: backend 00195-nrl, frontend 00213-jcz. Work is committed on `dev`; a release merges `dev` into
+The single to-do list. Last updated 2026-12-14. **Live: backend 00198-dbj, frontend 00214-94n, tag `rel-20261214-1` (frontend `rel-20261208-5`), schema V86;
+`main` = `dev`.** Rollback targets: backend 00197-qgs, frontend 00213-jcz. Work is committed on `dev`; a release merges `dev` into
 `main` and deploys from `main` (see `CLAUDE.md`).
 
-Nightly Gmail reconciliation (3 AM IST) read every thread twice and ran over the scheduler wait (alert 2026-12-10); rel-20261210-2 reads each once and the scheduler wait is 900 s. Cloud Run request limit is 300 s: if the job nears 250 s, split it per user.
+Nightly Gmail reconciliation (3 AM IST) ran over the scheduler wait (alert 2026-12-10); the wait is now 900 s and rel-20261210-2 reads each thread once. That did not shorten it: it still takes about 210 s and the cause is not found (one thread of about 9 messages is re-fetched every night). Cloud Run request limit is 300 s: if the job nears 250 s, split it per user.
 
 **Tested by the user 2026-12-08: good.** rel-20261208-4 removed the old browser Google token path (Gmail and Calendar use only Profile >
 Connect Google); a new person connected and everything worked. rel-20261208-5 makes Connect Google return in a few seconds: the first
@@ -12,8 +12,6 @@ calendar import (it took about a minute and was flagged as a slow request) now r
 sync skips events with nobody but the user.
 - [ ] Ask everyone who has not connected Google yet to click **Connect Google** in Profile (check with the "who is connected" query in
       Cloud SQL Studio: users left-joined to `user_oauth_tokens`; connected = refresh token present and not `reauth_required`).
-- [ ] In a later release, remove `Google-Access-Token` from the CORS allowed headers (`WebMvcConfig`); it is kept only for tabs that
-      were open on the old frontend.
 
 **Shareable summary:** `docs/Musubi Balance Work.pdf` explains section 1 for people outside the team (built by
 `docs/tools/balance_work_pdf.py`). When section 1 changes, update the script's text and rebuild the PDF. It leaves out on purpose:
